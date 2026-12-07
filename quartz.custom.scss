@@ -1,0 +1,199 @@
+// Retouches d'affichage du wiki, chargées après le thème. Fichier versionné : scripts/site.sh le lie
+// dans site/quartz/styles/custom.scss, qui est régénéré. Variables CSS seulement, sans @use, pour que
+// le lien symbolique compile.
+
+// Polices du système : Quartz ne sert pas les polices de la config (fontOrigin: local), et sans repli
+// le navigateur prenait un serif. Aucune requête externe.
+:root:root {
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  // Variables du plugin Fonts (couche quartz-fonts), qui nomment les polices sans repli.
+  --titleFont: var(--sans);
+  --headerFont: var(--sans);
+  --bodyFont: var(--sans);
+  --codeFont: var(--mono);
+  --font-text: var(--sans);
+  --font-monospace: var(--mono);
+  --h1-font: var(--sans);
+  --h2-font: var(--sans);
+  --h3-font: var(--sans);
+  --h4-font: var(--sans);
+  --h5-font: var(--sans);
+  --h6-font: var(--sans);
+}
+// Le plugin Fonts écrit aussi « h1…h6 { font-family: Schibsted Grotesk } » dans une feuille chargée
+// après celle-ci : « html » donne la priorité à notre règle.
+html :is(h1, h2, h3, h4, h5, h6, thead),
+html .page-title {
+  font-family: var(--headerFont);
+}
+body {
+  font-family: var(--bodyFont);
+}
+code,
+pre {
+  font-family: var(--codeFont);
+}
+
+// Nom du site : une ligne, couleur du texte, une pastille de la couleur d'accent devant.
+html .page-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  margin: 0 0 0.25rem;
+}
+html .page-title a {
+  color: var(--dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+html .page-title a::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+  background: var(--secondary);
+  flex: none;
+}
+html .page-title a:hover {
+  color: var(--secondary);
+}
+
+// Explorateur : un titre de document par ligne, coupé par des points de suspension.
+.explorer-content ul li > a,
+.explorer-content .folder-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.explorer-content ul li > a {
+  font-weight: 400;
+}
+
+// Grand écran : la colonne centrale garde sa place. Avec « auto », un long chemin cité dans une page
+// élargissait le centre et poussait la colonne de droite, graphe compris, hors de l'écran.
+@media (min-width: 1200px) {
+  .page[data-frame="default"] > #quartz-body {
+    grid-template-columns: 300px minmax(0, 1fr) 300px;
+  }
+}
+
+// Moins de vide en haut des colonnes (6rem dans le thème).
+.page > #quartz-body .page-header {
+  margin-top: 3rem;
+}
+#quartz-body .sidebar {
+  padding-top: 3rem;
+}
+
+// Les longs chemins et identifiants se coupent au lieu de déborder.
+article {
+  overflow-wrap: anywhere;
+}
+article code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+// Chemin d'une image citée sous une figure : plus discret que le texte.
+article p > code:only-of-type {
+  font-size: 0.8em;
+}
+
+// Ancre des titres : visible au survol seulement.
+article :is(h1, h2, h3, h4, h5, h6) > a[role="anchor"] {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+article :is(h1, h2, h3, h4, h5, h6):hover > a[role="anchor"],
+article :is(h1, h2, h3, h4, h5, h6) > a[role="anchor"]:focus-visible {
+  opacity: 1;
+}
+
+// Schémas Mermaid : dessinés à leur taille ; un schéma plus large que la colonne défile.
+article .mermaid-diagram {
+  overflow-x: auto;
+}
+
+// Tableaux larges : défilement dans leur cadre.
+article .table-container {
+  overflow-x: auto;
+}
+
+// Liens vers les pages : la couleur d'accent et un soulignement fin, sans pastille de fond ; avec des
+// dizaines de liens par page, les pastilles faisaient du texte une mosaïque.
+article a.internal:not(.broken) {
+  background: none;
+  padding: 0;
+  color: var(--secondary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, var(--secondary) 40%, transparent);
+}
+article a.internal:not(.broken):hover {
+  color: var(--tertiary);
+  text-decoration-color: currentColor;
+}
+
+// Citations des sources : liens morts voulus (raw/ n'est pas publié, AGENTS.md). Discrètes et sans
+// clic qui mènerait à une page 404.
+article a.internal.broken {
+  background: none;
+  padding: 0;
+  opacity: 1;
+  color: var(--gray);
+  font-size: 0.85em;
+  font-weight: 400;
+  text-decoration: none;
+  pointer-events: none;
+}
+
+// Titres : plus d'air au-dessus qu'en dessous.
+article :is(h2, h3) {
+  margin-top: 2.2em;
+  margin-bottom: 0.5em;
+}
+
+// Explorateur : dossiers en couleur du texte, page courante en couleur d'accent.
+.explorer-content .folder-title,
+.explorer-content .folder-button {
+  color: var(--dark);
+  font-weight: 600;
+}
+.explorer-content ul li > a.active {
+  color: var(--secondary);
+  font-weight: 600;
+  opacity: 1;
+}
+.explorer-content ul li > a:hover {
+  color: var(--secondary);
+  opacity: 1;
+}
+
+// Surfaces du navigateur, tirées de la palette.
+::selection {
+  background: color-mix(in srgb, var(--secondary) 25%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lightgray) transparent;
+}
+article :is(table, td, th) {
+  font-variant-numeric: tabular-nums;
+}
+
+// Schémas Mermaid : police du texte, pas la police du code (variable du rendu Mermaid).
+article :is(.mermaid-diagram, .mermaid) {
+  --pele-font: var(--sans) !important;
+}

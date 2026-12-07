@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# Test des hooks git pre-commit et pre-push et de leur installation. Lançable seul : tests/hooks_test.sh
+# Tout se passe dans des bases créées sous un dossier temporaire ; aucune donnée réelle.
+set -uo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/hooks-test.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+tmp=$(cd "$tmp" && pwd -P)
+fails=0
+unset KB_SANS_NOMS
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.invalid
+
+check() { # check "description" commande...
+  local what=$1; shift
+  "$@" >"$tmp/sortie" 2>&1 || { echo "ÉCHEC : $what"; cat "$tmp/sortie"; fails=$((fails + 1)); }
+}
+refuse() { # refuse "description" commande... : échoue, et dit donnee-perso
+  local what=$1; shift
+  if "$@" >"$tmp/sortie" 2>&1 || ! grep -q '^donnee-perso: ' "$tmp/sortie"; then
+    echo "ÉCHEC : $what"; cat "$tmp/sortie"; fails=$((fails + 1))
+  fi
+}
+same() { [[ "$1" == "$2" ]]; }
+
+kb="$tmp/ma base"
+check "new-kb.sh : réussit" bash "$repo/scripts/new-kb.sh" "$kb" demo
+check "new-kb.sh : hooks installés" same "$(git -C "$kb" config --local core.hooksPath)" scripts/hooks
+for h in pre-commit pre-push; do check "$h versionné et exécutable" test -x "$kb/scripts/hooks/$h"; done
+
+mkdir -p "$kb/raw/md" && : >"$kb/raw/md/noms-connus.txt" # comme après une première conversion
+git init -q --bare -b main "$tmp/distant.git"
+git -C "$kb" remote add origin "$tmp/distant.git"
+check "push sain : accepté" git -C "$kb" push -q origin main
+
+echo "Anatole de Brumagne" >"$kb/raw/md/noms-connus.txt"
+page="$kb/wiki/page été.md"
+commit() { git -C "$kb" add -A && git -C "$kb" commit -qm "$1"; }
+
+echo "Rien à signaler, J.S. (équipe Données)." >"$page"
+check "commit sain : accepté" commit sain
+
+echo "GSM 0470 12 34 56" >"$page"
+refuse "commit avec un numéro : refusé" commit numero
+echo "Vu avec Anatole de Brumagne." >"$page"
+refuse "commit avec un nom connu : refusé" commit nom
+
+# C'est ce qui est indexé qui compte, pas le fichier de travail.
+git -C "$kb" add -A
+echo "Corrigé." >"$page"
+refuse "donnée indexée mais corrigée sur le disque : refusée" git -C "$kb" commit -qm indexe
+git -C "$kb" add -A
+echo "x@exemple.org, pas encore indexé" >"$page"
+check "donnée non indexée : le commit passe" git -C "$kb" commit -qm propre
+git -C "$kb" checkout -q -- .
+check "push après commits sains : accepté" git -C "$kb" push -q origin main
+
+# Le push vérifie la dernière version de chaque fichier modifié dans ce qui est poussé.
+echo "x@exemple.org" >"$page"
+git -C "$kb" add -A && git -C "$kb" commit -qm fuite --no-verify
+echo "Autre page saine." >"$kb/wiki/saine.md"
+git -C "$kb" add -A && git -C "$kb" commit -qm saine --no-verify # pre-commit relit tout le wiki
+refuse "push dont un fichier modifié est fautif : refusé" git -C "$kb" push -q origin main
+refuse "push d'une nouvelle branche : refusé" git -C "$kb" push -q origin main:autre
+check "le dépôt distant n'a rien reçu" same \
+  "$(git -C "$tmp/distant.git" log --all --oneline -S'x@exemple.org' -- wiki | wc -l | tr -d ' ')" 0
+git -C "$kb" reset -q --hard HEAD~2
+
+# Une version intermédiaire corrigée, et un nom ajouté depuis à la liste qui ne figure que dans une
+# version ancienne : un nouveau dépôt distant n'est pas jugé sur tout l'historique.
+echo "Vu avec Lou Quintard." >"$page"
+check "avant l'ajout à la liste" commit ancien
+echo "Vu avec L.Q." >"$page"
+check "version corrigée" commit corrige
+echo "Lou Quintard" >>"$kb/raw/md/noms-connus.txt"
+git init -q --bare -b main "$tmp/neuf.git"
+git -C "$kb" remote add neuf "$tmp/neuf.git"
+check "push vers un nouveau distant : les dernières versions seules" git -C "$kb" push -q neuf main
+# Une page inchangée dans ce qui est poussé n'est pas relue.
+echo "Anatole Ancienpage" >"$kb/wiki/ancienne.md"
+check "page ancienne" commit ancienne
+check "page ancienne poussée" git -C "$kb" push -q neuf main
+echo "Anatole Ancienpage" >>"$kb/raw/md/noms-connus.txt"
+echo "Suite." >>"$page"
+git -C "$kb" add -A && git -C "$kb" commit -qm suite --no-verify # pre-commit, lui, la relit
+check "push : la page non modifiée n'est pas relue" git -C "$kb" push -q neuf main
+git -C "$kb" rm -q "wiki/ancienne.md" && git -C "$kb" commit -qm retrait --no-verify
+check "push d'une suppression : acceptée" git -C "$kb" push -q neuf main
+check "push vers origin : accepté" git -C "$kb" push -q origin main
+
+# Fusion sans pre-commit : c'est pre-push qui l'arrête.
+git -C "$kb" checkout -qb cote
+echo "GSM 0470 12 34 56" >"$kb/wiki/cote.md"
+git -C "$kb" add -A && git -C "$kb" commit -qm cote --no-verify
+git -C "$kb" checkout -q main
+check "fusion fautive : passe sans pre-commit" git -C "$kb" merge -q --no-ff --no-edit cote
+refuse "push de la fusion : refusé" git -C "$kb" push -q origin main
+git -C "$kb" reset -q --hard HEAD~1
+
+# --- Hors du wiki aussi : notes, tickets, relais ; pas les fixtures fictives de tests/ -----
+mkdir -p "$kb/docs/notes" "$kb/.scratch/sujet"
+echo "Contact : x@exemple.org" >"$kb/docs/notes/réunion.md"
+refuse "adresse dans une note : commit refusé" commit note
+git -C "$kb" reset -q && rm "$kb/docs/notes/réunion.md"
+echo "Vu avec Anatole de Brumagne." >"$kb/.scratch/sujet/ticket.md"
+refuse "nom connu dans un ticket : commit refusé" commit ticket
+git -C "$kb" reset -q && rm "$kb/.scratch/sujet/ticket.md"
+echo 'From: Anatole de Brumagne <x@exemple.org>' >"$kb/tests/fixture.eml"
+check "fixture fictive sous tests/ : commit accepté" commit fixture
+echo "GSM 0470 12 34 56" >"$kb/HANDOFF.md"
+git -C "$kb" add -A && git -C "$kb" commit -qm relais --no-verify
+refuse "numéro dans un fichier hors wiki : push refusé" git -C "$kb" push -q origin main
+git -C "$kb" reset -q --hard HEAD~1
+
+# --- Worktree lié, sans raw/ : la liste vient de la copie de travail principale ---------
+wt="$tmp/un worktree"
+check "worktree : créé" git -C "$kb" worktree add -q "$wt" -b lie
+echo "Vu avec Anatole de Brumagne." >"$wt/wiki/lie.md"
+git -C "$wt" add -A
+refuse "worktree : nom connu refusé" git -C "$wt" commit -qm nom
+echo "Vu avec A.B." >"$wt/wiki/lie.md"
+git -C "$wt" add -A
+check "worktree : commit sain accepté" git -C "$wt" commit -qm sain
+
+# --- Sans liste : refus clair, sauf renoncement explicite ---------------------
+mv "$kb/raw/md/noms-connus.txt" "$tmp/liste"
+sans_liste() { # sans_liste "description" commande... : échoue en disant quoi faire
+  local what=$1; shift
+  if "$@" >"$tmp/sortie" 2>&1 || ! grep -q 'noms-connus.txt' "$tmp/sortie" \
+    || ! grep -q 'KB_SANS_NOMS=1' "$tmp/sortie"; then
+    echo "ÉCHEC : $what"; cat "$tmp/sortie"; fails=$((fails + 1))
+  fi
+}
+for dossier in "$kb" "$wt"; do
+  echo "Suite." >>"$dossier/wiki/lie.md"
+  git -C "$dossier" add -A
+  sans_liste "sans liste : commit refusé" git -C "$dossier" commit -qm sans
+  check "KB_SANS_NOMS=0 : toujours refusé" bash -c '! KB_SANS_NOMS=0 git -C "$1" commit -qm sans' _ "$dossier"
+done
+sans_liste "sans liste : push refusé" git -C "$wt" push -q origin lie
+check "KB_SANS_NOMS=1 : commit accepté" env KB_SANS_NOMS=1 git -C "$wt" commit -qm sans
+check "KB_SANS_NOMS=1 : push accepté" env KB_SANS_NOMS=1 git -C "$wt" push -q origin lie
+echo "GSM 0470 12 34 56" >>"$wt/wiki/lie.md"
+git -C "$wt" add -A
+refuse "KB_SANS_NOMS=1 : les autres motifs restent bloqués" env KB_SANS_NOMS=1 git -C "$wt" commit -qm numero
+mv "$tmp/liste" "$kb/raw/md/noms-connus.txt"
+git -C "$kb" reset -q --hard
+
+check "suppression d'une branche distante : acceptée" bash -c '
+  git -C "$1" push -q origin origin/main:refs/heads/jetable && git -C "$1" push -q origin :jetable' _ "$kb"
+
+# --- L'annuaire local (noms complets) n'entre jamais dans git ------------------
+refus_annuaire() { # refus_annuaire "description" commande...
+  local what=$1; shift
+  if "$@" >"$tmp/sortie" 2>&1 || ! grep -q '^annuaire: ' "$tmp/sortie"; then
+    echo "ÉCHEC : $what"; cat "$tmp/sortie"; fails=$((fails + 1))
+  fi
+}
+echo "Tableau sans nom connu." >"$kb/raw/annuaire.md"
+check "annuaire sous raw/ : ignoré par git" same "$(git -C "$kb" status --porcelain)" ""
+check "commit avec l'annuaire en place : accepté" git -C "$kb" commit -qm vide --allow-empty
+for chemin in annuaire.md wiki/annuaire.md "docs/mes notes/Annuaire.MD" wiki/annuaire.md.bak \
+  "annuaire copie.md" "wiki/annuaire (2).md" "annuaire 2.md" "annuaire copy 3.md" "annuaire copie (2).md" \
+  "annuaire(1).md" "annuaire - Copie.md" .annuaire.md.tmp annuaire.md~; do
+  mkdir -p "$kb/$(dirname "$chemin")"
+  cp "$kb/raw/annuaire.md" "$kb/$chemin"
+  git -C "$kb" add -A
+  refus_annuaire "commit de « $chemin » : refusé" git -C "$kb" commit -qm annuaire
+  git -C "$kb" reset -q && rm "$kb/$chemin"
+done
+git -C "$kb" add -f raw/annuaire.md
+refus_annuaire "annuaire ajouté de force depuis raw/ : refusé" git -C "$kb" commit -qm force
+git -C "$kb" reset -q
+for page in "annuaire des services" "annuaire 2025 bilan" "annuaire 2025" "annuaire (2025)" \
+  "annuaire copie conforme" "mon annuaire"; do
+  echo "Une page sur les annuaires." >"$kb/wiki/$page.md"
+done
+check "des pages qui parlent d'annuaires : acceptées" commit services
+# Au push, toute version compte : la retirer ensuite ne l'efface pas de l'historique.
+git -C "$kb" checkout -qb fuite
+cp "$kb/raw/annuaire.md" "$kb/annuaire.md"
+git -C "$kb" add -A && git -C "$kb" commit -qm ajout --no-verify
+refus_annuaire "push de l'annuaire : refusé" git -C "$kb" push -q origin fuite
+git -C "$kb" rm -q annuaire.md && git -C "$kb" commit -qm retrait --no-verify
+refus_annuaire "push après son retrait : toujours refusé" git -C "$kb" push -q origin fuite
+git -C "$kb" checkout -q main && git -C "$kb" branch -qD fuite
+
+# --- install-hooks.sh : relançable, et il n'écrase pas un réglage existant ----
+check "relance : sans effet" bash "$kb/scripts/install-hooks.sh"
+git -C "$kb" config core.hooksPath mes-hooks
+check "autre core.hooksPath : échec" bash -c '! bash "$1/scripts/install-hooks.sh"' _ "$kb"
+check "autre core.hooksPath : laissé tel quel" same "$(git -C "$kb" config core.hooksPath)" mes-hooks
+
+# --- setup.sh installe les hooks (outils simulés ; rien n'est installé ni indexé) ---
+clone="$tmp/clone"
+git clone -q "$tmp/distant.git" "$clone"
+mkdir -p "$tmp/faux" "$tmp/nvm"
+echo 'nvm() { :; }' >"$tmp/nvm/nvm.sh"
+for outil in node brew uvx qmd cwebp; do printf '#!/bin/sh\nexit 0\n' >"$tmp/faux/$outil"; done
+printf '#!/bin/sh\necho pptx\n' >"$tmp/faux/pandoc"
+printf '#!/bin/sh\nexit 0\n' >"$clone/scripts/site.sh"
+chmod +x "$tmp/faux"/* "$clone/scripts/site.sh"
+check "clone : sans hooks au départ" same "$(git -C "$clone" config core.hooksPath)" ""
+check "setup.sh : réussit" env PATH="$tmp/faux:$PATH" NVM_DIR="$tmp/nvm" bash "$clone/scripts/setup.sh"
+check "setup.sh : hooks installés" same "$(git -C "$clone" config --local core.hooksPath)" scripts/hooks
+
+if ((fails)); then echo "$fails vérification(s) en échec"; exit 1; fi
+echo "hooks : toutes les vérifications passent"

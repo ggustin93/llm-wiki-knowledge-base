@@ -1,0 +1,11 @@
+# Fichiers que la conversion ignore ; ils apparaissent comme « exclu » dans raw/md/inventaire.txt.
+# Un motif glob par ligne, relatif au dossier des sources (raw/originals/).
+#
+# Ce n'est PAS la syntaxe de .gitignore : un motif doit couvrir le chemin entier. Pas de « / » en
+# tête (refusé), pas de négation « ! ». * et ? restent dans un dossier, ** en traverse plusieurs,
+# un « / » final vaut pour tout le contenu du dossier.
+# Exemples :
+#   *.tmp.docx        les .tmp.docx à la racine seulement
+#   **/*.tmp.docx     les .tmp.docx à toute profondeur
+#   Brouillons/       le dossier Brouillons de la racine
+#   **/Archives/**    tout dossier Archives, où qu'il soit

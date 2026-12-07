@@ -1,0 +1,8 @@
+# Sources brutes du client : jamais dans git
+raw/
+# Obsidian : état local de l'interface
+.obsidian/workspace*
+.obsidian/cache
+.DS_Store
+site/
+__pycache__/
