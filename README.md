@@ -2,6 +2,10 @@
 
 An LLM agent compiles a set of private documents into a version-controlled Markdown wiki in which every fact cites the document it comes from. The source documents stay out of git, and search and the web interface run on the local machine.
 
+![A source page in the local web interface](docs/assets/web-interface.png)
+
+*Mock-up of a source page, invented content: each fact names its source page; people appear as initials.*
+
 ## Problem
 
 Project knowledge sits in documents that cannot be published: reports, minutes, contracts, e-mails. A language model can answer questions about them, but two requirements are hard to meet together: a reader must be able to trace each statement to its source, and the documents must not spread further than necessary.
@@ -66,10 +70,6 @@ flowchart TB
 
 Blue marks what the person does, purple what the agent does. The dashed frame never enters git; the green frame is versioned.
 
-![A source page in the local web interface](docs/assets/web-interface.png)
-
-The local web interface, on a demonstration base with invented content, in French like the tooling. Each fact ends with the page of its source, and people appear as initials, role and organisation. The graph view is switched on for this capture; the template ships it disabled, because it loads two libraries from a CDN.
-
 ## Relation to RAG
 
 Question answering here is already retrieval-augmented. The agent reads the wiki, then queries the local index over the converted sources ([qmd](https://github.com/tobi/qmd): BM25 and vector search, fused and reranked by local models), and answers with citations. The difference from a conventional RAG pipeline lies in when the synthesis is made and in what is kept.
@@ -115,7 +115,7 @@ The tooling reduces the exposure of personal data. It does not establish complia
 
 ## Limitations
 
-- **A citation shows that the source exists, not that the fact is in it.** The automated check covers links, the index and the presence of sources. Citations point to a file, not to a page; accuracy is reviewed by a person, from the citations.
+- **A citation shows that the source exists, not that the fact is in it.** The automated check covers links, the index and the presence of sources. A citation links to the converted file and names the page, which no check verifies; accuracy is reviewed by a person, from the citations.
 - **Nothing is measured.** Neither retrieval nor answer accuracy has been evaluated. The embedding model is qmd's default, and multilingual retrieval is untested.
 - **A page can go stale.** The check does not see that a source changed after its page was last updated.
 - **Bounded scale.** The pattern's author estimates that the index alone holds up to about a hundred sources; local search extends this, by a margin that has not been measured.
