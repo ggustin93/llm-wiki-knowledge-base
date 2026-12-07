@@ -4,7 +4,7 @@ An LLM agent compiles a set of private documents into a version-controlled Markd
 
 ![A source page in the local web interface](docs/assets/web-interface.png)
 
-*Mock-up of a source page, invented content: each fact names its source page; people appear as initials.*
+*Mock-up of a source page, invented content: each fact names its source page; people appear as initials. The graph view is optional, off by default.*
 
 ## Problem
 
