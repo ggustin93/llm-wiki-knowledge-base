@@ -690,6 +690,18 @@ html 'Texte <a href="java'$'\n''   script:alert(1)">lien</a>'
 verdict "html-actif : javascript: coupé par une suite de paragraphe indentée" actif
 html '> - <a href="java'$'\n''>   script:alert(1)">lien</a>'
 verdict "html-actif : javascript: coupé dans une liste sous une citation" actif
+# Une page piégée ne doit pas bloquer le lint, donc les hooks : chaque caractère d'une coupure
+# d'adresse ne se lit que d'une façon. Dix secondes de délai, pour un contrôle qui prend un instant.
+borne() { # borne <expression Python donnant le texte>
+  python3 -I -c 'import signal, sys
+sys.path.insert(0, sys.argv[1])
+signal.alarm(10)
+import lint_wiki
+lint_wiki.active_html(eval(sys.argv[2]))' "$repo/scripts" "$1" 2>/dev/null
+}
+verdict "html-actif : suite de lignes indentées après un j, sans blocage" borne '"j" + "\n\t" * 50 + "x"'
+verdict "html-actif : longue suite de balises ouvertes, sans blocage" borne '"<a " * 20000'
+verdict "html-actif : longue balise jamais fermée, sans blocage" borne '"<a " + "b=c " * 200000'
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'

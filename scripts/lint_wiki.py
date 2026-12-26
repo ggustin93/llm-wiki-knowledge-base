@@ -91,7 +91,8 @@ ACTIVE_TAG_RE = re.compile(r"<\s*(?:%s)\b" % "|".join(sorted(ACTIVE_TAGS)), re.I
 EVENT_ATTRIBUTE_RE = re.compile(r"<[a-z][^<>]*[\s/\"']on[a-z]+\s*=", re.I)
 # Un navigateur retire tabulations et fins de ligne d'une adresse ; Markdown retire, en tête de la
 # ligne suivante, l'indentation d'une liste et les « > » de citation.
-URL_BREAK = r"(?:[\t\r]|\n[ \t>]*)*"
+# Chaque caractère ne s'y lit que d'une façon : pas de retour arrière en cascade sur une page piégée.
+URL_BREAK = r"[\t\r]*(?:\n[ \t\r\n>]*)?"
 JAVASCRIPT_RE = re.compile(URL_BREAK.join("javascript") + URL_BREAK + ":", re.I)
 # « \: » : Markdown retire la barre oblique devant un signe de ponctuation.
 MARKDOWN_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
@@ -131,8 +132,8 @@ QUOTE_PREFIX_RE = re.compile(r"^(?:[ \t]*>)+[ \t]?", re.M)
 HTML_SPACE = "\t\n\f\r "  # les seuls blancs d'une balise : une espace insécable n'en est pas un
 
 
-def tag_at(text: str) -> tuple[str, list[str]]:
-    """(nom, noms des attributs) de la balise ouvrante par laquelle le texte commence.
+def tag_at(text: str, start: int) -> tuple[str, list[str], int]:
+    """(nom, noms des attributs, fin) de la balise ouvrante dont le « < » est à la position start.
 
     Découpage d'un navigateur (WHATWG), et non celui de html.parser, qui a changé d'une version de
     Python à l'autre : une valeur n'est entre guillemets que si le guillemet suit le « = » et des
@@ -149,8 +150,8 @@ def tag_at(text: str) -> tuple[str, list[str]]:
             i += 1
         return i
 
-    i = upto(1, HTML_SPACE + "/>")
-    tag, names = text[1:i].lower(), []
+    i = upto(start + 1, HTML_SPACE + "/>")
+    tag, names = text[start + 1:i].lower(), []
     while i < len(text) and text[i] != ">":
         if text[i] in HTML_SPACE + "/":
             i += 1
@@ -165,7 +166,7 @@ def tag_at(text: str) -> tuple[str, list[str]]:
             i = upto(i + 1, text[i]) + 1
         else:
             i = upto(i, HTML_SPACE + ">")
-    return tag, names
+    return tag, names, i
 
 
 def active_html(text: str) -> list[tuple[int, str]]:
@@ -183,12 +184,20 @@ def active_html(text: str) -> list[tuple[int, str]]:
     for variant in (text, QUOTE_PREFIX_RE.sub("", text)):
         # Chaque « < » suivi d'une lettre est lu comme le début d'une balise, à neuf : ce qui
         # précède (commentaire ouvert, guillemet non fermé, <style> cité) ne peut pas la cacher.
+        # Une balise se ferme en quelques caractères. Des « < » sans « > » font relire chaque fois
+        # le texte jusqu'au bout : au-delà de ce budget de lecture, la page est refusée sans être
+        # lue plus loin, plutôt que de bloquer le lint et les hooks.
+        budget = 50 * len(variant) + 10_000
         for start in TAG_START_RE.finditer(variant):
-            tag, attributes = tag_at(variant[start.start():])
+            tag, attributes, end = tag_at(variant, start.start())
             if tag in ACTIVE_TAGS:
                 found.add((line_of(start), "balise active"))
             if any(name.startswith("on") for name in attributes):
                 found.add((line_of(start), "attribut on…"))
+            budget -= end - start.start()
+            if budget < 0:
+                found.add((line_of(start), "balises non fermées, trop nombreuses pour être lues"))
+                break
         # Filet : une balise que la lecture ci-dessus découperait autrement.
         found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
         found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
