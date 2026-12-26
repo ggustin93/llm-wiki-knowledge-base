@@ -666,6 +666,14 @@ for avant in '`<style>`' '`<textarea>`' '`<!--`' '<a title="'; do
     verdict "html-actif : attribut on… après $avant, avec « $valeur » entre guillemets" actif_au_moins
   done
 done
+# Une valeur n'est entre guillemets que si le guillemet suit le « = » et des blancs ASCII : sinon
+# elle s'arrête au premier blanc, et ce qui suit est un attribut, comme le lit un navigateur.
+html '<div a=="<1 onmouseover=alert(1) c">texte</div>'
+verdict "html-actif : attribut on… après un double « = »" actif
+html '<div a='$'\302\240''"<1 onmouseover=alert(1) c">texte</div>'
+verdict "html-actif : attribut on… après une espace insécable et un guillemet" actif
+html '<div =a onmouseover=alert(1)>texte</div>'
+verdict "html-actif : attribut on… après un nom qui commence par « = »" actif
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'

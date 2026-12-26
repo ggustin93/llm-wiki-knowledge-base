@@ -43,7 +43,6 @@ import os
 import re
 import sys
 import unicodedata
-from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # « python3 -I » ne l'ajoute pas
@@ -126,37 +125,44 @@ def strip_code(text: str) -> str:
 TAG_START_RE = re.compile(r"<(?=[a-z])", re.I)
 
 
-class FirstTag(HTMLParser):
-    """S'arrête au premier événement, et ne retient qu'une balise ouvrante placée en tête du texte."""
-
-    class Done(Exception):
-        """Premier événement reçu : la suite du texte n'est pas lue."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.tag = ""
-        self.attributes: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if self.getpos() == (1, 0):
-            self.tag, self.attributes = tag, [name for name, _ in attrs]
-        raise FirstTag.Done
-
-    def stop(self, *args: object) -> None:
-        raise FirstTag.Done
-
-    handle_endtag = handle_data = handle_comment = handle_decl = handle_pi = unknown_decl = stop
+HTML_SPACE = "\t\n\f\r "  # les seuls blancs d'une balise : une espace insécable n'en est pas un
 
 
 def tag_at(text: str) -> tuple[str, list[str]]:
-    """(nom, noms des attributs) de la balise ouvrante par laquelle le texte commence, ou ("", [])."""
-    parser = FirstTag()
-    try:
-        parser.feed(text)
-        parser.close()
-    except FirstTag.Done:
-        pass
-    return parser.tag, parser.attributes
+    """(nom, noms des attributs) de la balise ouvrante par laquelle le texte commence.
+
+    Découpage d'un navigateur (WHATWG), et non celui de html.parser, qui a changé d'une version de
+    Python à l'autre : une valeur n'est entre guillemets que si le guillemet suit le « = » et des
+    blancs, sinon elle s'arrête au premier blanc ; un « = » en tête d'attribut fait partie du nom.
+    Une balise non fermée est lue jusqu'au bout du texte.
+    """
+    def upto(i: int, stops: str) -> int:
+        while i < len(text) and text[i] not in stops:
+            i += 1
+        return i
+
+    def past_spaces(i: int) -> int:
+        while i < len(text) and text[i] in HTML_SPACE:
+            i += 1
+        return i
+
+    i = upto(1, HTML_SPACE + "/>")
+    tag, names = text[1:i].lower(), []
+    while i < len(text) and text[i] != ">":
+        if text[i] in HTML_SPACE + "/":
+            i += 1
+            continue
+        end = upto(i + 1, HTML_SPACE + "/>=")
+        names.append(text[i:end].lower())
+        i = past_spaces(end)
+        if text[i:i + 1] != "=":
+            continue
+        i = past_spaces(i + 1)
+        if text[i:i + 1] in ("\"", "'"):
+            i = upto(i + 1, text[i]) + 1
+        else:
+            i = upto(i, HTML_SPACE + ">")
+    return tag, names
 
 
 def active_html(text: str) -> list[tuple[int, str]]:
