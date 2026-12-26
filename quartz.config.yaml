@@ -11,10 +11,6 @@ configuration:
     - private
     - templates
     - .obsidian
-    # Du wiki, Quartz ne lit que les pages .md : tout autre fichier serait copié tel quel dans le
-    # site, sans passer ni par le lint ni par le filtre, et un .js y remplacerait un script des
-    # pages. Les .png restent : le motif vaut aussi pour les fichiers de Quartz, dont son icône.
-    - "**/*.!(md|*.md|png)"
   theme:
     fontOrigin: local # polices servies localement, aucune requête vers Google
     cdnCaching: false

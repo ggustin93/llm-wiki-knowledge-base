@@ -28,6 +28,11 @@ check "quartz.ts l'ajoute après le chargement de la config" \
 check "quartz.ts place le filtre du HTML écrit avant tous les autres transformateurs" \
   grep -qF 'transformers.unshift(SanitizeMarkdown())' "$ts"
 check "quartz.ts s'arrête si la config n'a plus la forme attendue" grep -q 'throw new Error' "$ts"
+# Quartz copierait dans le site tout fichier du wiki qui n'est pas une page, sans lint ni filtre.
+check "quartz.ts retire l'émetteur qui copie les fichiers du wiki" \
+  grep -qF 'config.plugins.emitters = emitters.filter((emitter) => emitter.name !== "Assets")' "$ts"
+check "quartz.ts s'arrête si cet émetteur est introuvable" \
+  bash -c '[[ $(grep -c "throw new Error" "$1") -ge 2 ]] && grep -q "emitter.name === \"Assets\"" "$1"' _ "$ts"
 
 # --- Config : rien ne fabrique une page hors du chemin que le filtre et le lint couvrent -----
 # canvas-page, bases-page et excalidraw rendent un fichier .canvas, .base ou .excalidraw que le lint
@@ -36,11 +41,6 @@ for plugin in canvas-page bases-page obsidian-plugin-excalidraw encrypted-pages;
   check "quartz.config.yaml : $plugin désactivé" \
     bash -c 'grep -A1 -F -- "- source: \"@quartz-community/$1\"" "$2" | grep -q "^ *enabled: false"' _ "$plugin" "$repo/quartz.config.yaml"
 done
-
-# --- Config : Quartz ne lit du wiki que les pages .md (et les images .png) -------------------
-# Tout autre fichier serait copié tel quel dans le site, où un .js peut remplacer un script des pages.
-check "quartz.config.yaml : les fichiers du wiki autres que .md et .png sont ignorés" \
-  grep -qF -- '- "**/*.!(md|*.md|png)"' "$repo/quartz.config.yaml"
 
 # --- Le transformateur ------------------------------------------------------------------------
 if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' 2>/dev/null; then

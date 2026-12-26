@@ -210,7 +210,8 @@ JSON
   # Des fichiers que Quartz copierait tels quels dans le site : en mode serveur, un prescript.js y
   # remplacerait le script que toutes les pages chargent, sans passer ni par le lint ni par le filtre.
   mkdir -p "$reel/wiki/acteurs"
-  for fichier in prescript.js postscript.js index.css libre.svg libre.html tableau.json acteurs/note.md.js; do
+  for fichier in prescript.js postscript.js index.css libre.svg libre.html tableau.json acteurs/note.md.js \
+                 libre acteurs/html acteurs/image.png; do
     echo "COPIE-TELLE-QUELLE" >"$reel/wiki/$fichier"
   done
   # Une page dont le nom porte deux points reste une page.
@@ -246,7 +247,7 @@ JSON
   check "vrai Quartz : aucun fichier du wiki n'est copié tel quel dans le site" \
     bash -c '! grep -rqF COPIE-TELLE-QUELLE "$1"' _ "$pub"
   check "vrai Quartz : une page au nom à deux points est rendue" test -f "$pub/rapport.v2.html"
-  check "vrai Quartz : l'icône du site, un .png de Quartz, reste servie" test -f "$pub/static/icon.png"
+  check "vrai Quartz : les fichiers de Quartz lui-même restent servis" test -f "$pub/static/icon.png"
   check "vrai Quartz : aucune adresse javascript: dans le site rendu" \
     bash -c '! grep -rqiF --include="*.html" "href=\"javascript:" "$1"' _ "$pub"
   for motif in 'callout' '<table' 'mermaid' '<details' '<kbd' 'href="https://example.org/a?b=1#c"' 'href="./actif"'; do
@@ -255,12 +256,12 @@ JSON
 fi
 
 if [[ ${VRAI_QUARTZ:-} == 1 ]]; then
-  # Seconde barrière : si Quartz lisait de nouveau un canvas et que son plugin était réactivé, la
-  # page passerait par le filtre, par le crochet que Quartz réserve à ces pages
+  # Seconde barrière : si le plugin des canvas était réactivé, leur page passerait par le filtre,
+  # par le crochet que Quartz réserve à ces pages
   # (virtualPageHtmlPlugins). Ce contrôle le dira si une version le renomme. Le canvas seul le
   # prouve : la base et le dessin d'essai ne mettent aucune adresse dans leur page.
   sed -i.bak -e '/@quartz-community\/canvas-page"/{' -e n -e 's/enabled: false/enabled: true/' -e '}' \
-    -e '/"\*\*\/\*\.!(md/d' "$reel/quartz.config.yaml"
+    "$reel/quartz.config.yaml"
   rm -f "$reel/quartz.config.yaml.bak"
   check "canvas réactivé : site.sh --prepare réussit" bash "$reel/scripts/site.sh" --prepare
   check "canvas réactivé : le site se construit" \

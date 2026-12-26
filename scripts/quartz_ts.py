@@ -10,7 +10,8 @@ la règle de nommage du gabarit (scripts/templates/page-source.md), et un libell
 de premier niveau. Sans raw/md/ (clone neuf), seuls ces libellés s'appliquent.
 
 Il y branche aussi les deux transformateurs de scripts/quartz/sanitize-html.js : le premier filtre
-le HTML écrit dans une page, le dernier nettoie la page rendue.
+le HTML écrit dans une page, le dernier nettoie la page rendue. Et il retire l'émetteur de Quartz
+qui copie dans le site les fichiers du wiki qui ne sont pas des pages.
 
 Usage : python3 -I scripts/quartz_ts.py <racine du dépôt> <fichier quartz.ts à écrire>
 """
@@ -96,6 +97,14 @@ if (!Array.isArray(config?.plugins?.transformers)) {{
 }}
 config.plugins.transformers.unshift(SanitizeMarkdown())
 config.plugins.transformers.push(SanitizeHtml())
+// Quartz copie dans le site, tel quel, tout fichier du wiki qui n'est pas une page : ni le lint ni
+// le filtre ne le voient, et en mode serveur un prescript.js y remplacerait le script que toutes
+// les pages chargent. Son émetteur « Assets » est retiré ; introuvable, le build s'arrête.
+const emitters = config.plugins.emitters
+if (!Array.isArray(emitters) || !emitters.some((emitter) => emitter.name === "Assets")) {{
+  throw new Error("quartz.ts : émetteur Assets introuvable, les fichiers du wiki seraient copiés dans le site sans contrôle")
+}}
+config.plugins.emitters = emitters.filter((emitter) => emitter.name !== "Assets")
 export default config
 export const layout = await loadQuartzLayout()
 """

@@ -13,10 +13,11 @@
 // adresses hors http, https, mailto et tel). Une liste de refus, en seconde barrière.
 //
 // Une page que Quartz fabrique à partir d'un autre fichier (.canvas, .base, .excalidraw) ne suit
-// pas ce chemin. quartz.config.yaml l'empêche deux fois : Quartz ne lit du wiki que les .md, et
-// les plugins qui font ces pages sont désactivés. Si tout cela était défait, SanitizeHtml
-// nettoierait encore le corps de ces pages, par le crochet que Quartz leur réserve ; pas une vue
-// de base incluse dans une note, que son plugin rend après tout filtre.
+// pas ce chemin : les plugins qui font ces pages sont désactivés dans quartz.config.yaml. Si l'un
+// d'eux était réactivé, SanitizeHtml nettoierait encore le corps de ses pages, par le crochet que
+// Quartz leur réserve ; pas une vue de base incluse dans une note, que son plugin rend après tout
+// filtre. Aucun autre fichier du wiki n'atteint le site : scripts/quartz_ts.py retire l'émetteur
+// de Quartz qui les y copierait tels quels.
 //
 // scripts/quartz_ts.py les place dans site/quartz.ts ; ils ne figurent pas dans quartz.config.yaml
 // et ne s'y désactivent pas. Sans dépendance : ce fichier est hors de site/, d'où aucun module de
