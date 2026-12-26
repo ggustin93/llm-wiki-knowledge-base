@@ -679,6 +679,10 @@ html '> <div'$'\n''> onmouseover=alert(1)>texte</div>'
 verdict "html-actif : attribut on… sur la ligne suivante d'une citation" actif_au_moins
 html '- point'$'\n''  > > <div title="a'$'\n''  > > " onmouseover=alert(1)>texte</div>'
 verdict "html-actif : attribut on… dans une citation imbriquée, sous une liste" actif_au_moins
+html '> <a href="java'$'\n''> script:alert(1)">lien</a>'
+verdict "html-actif : javascript: coupé par une marque de citation" actif
+html '> > <a href="java'$'\n''> > script:alert(1)">lien</a>'
+verdict "html-actif : javascript: coupé par deux marques de citation" actif
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'

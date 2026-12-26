@@ -190,10 +190,10 @@ def active_html(text: str) -> list[tuple[int, str]]:
         # Filet : une balise que la lecture ci-dessus découperait autrement.
         found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
         found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
-    # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
-    # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
-    address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", text))
-    found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
+        # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
+        # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
+        address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", variant))
+        found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
     return sorted(found)
 
 
