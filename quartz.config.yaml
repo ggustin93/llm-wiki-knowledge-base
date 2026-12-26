@@ -138,7 +138,7 @@ plugins:
   - source: "@quartz-community/cname"
     enabled: false
   - source: "@quartz-community/canvas-page"
-    enabled: true
+    enabled: false # il ferait une page d'un fichier .canvas, que le lint ne lit pas : un nœud « link » y devient un <iframe>
   - source: "@quartz-community/content-page"
     enabled: true
   - source: "@quartz-community/folder-page"
@@ -232,7 +232,7 @@ plugins:
       priority: 25
       display: mobile-only
   - source: "@quartz-community/bases-page"
-    enabled: true
+    enabled: false # il ferait une page d'un fichier .base, que le lint ne lit pas
     options: {}
     order: 50
   - source: "@quartz-community/note-properties"
@@ -251,7 +251,7 @@ plugins:
       priority: 15
       display: all
   - source: "@quartz-community/obsidian-plugin-excalidraw"
-    enabled: true
+    enabled: false # il ferait une page d'un fichier .excalidraw, que le lint ne lit pas
     options:
       enableInteraction: true
       darkMode: auto

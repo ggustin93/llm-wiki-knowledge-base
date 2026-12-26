@@ -12,6 +12,10 @@
 // ce que les autres transformateurs auraient laissé ou produit (éléments actifs, attributs on…,
 // adresses hors http, https, mailto et tel). Une liste de refus, en seconde barrière.
 //
+// Une page que Quartz fabrique à partir d'un autre fichier (.canvas, .base, .excalidraw) ne suit
+// pas ce chemin : les plugins qui le font sont désactivés dans quartz.config.yaml, et SanitizeHtml
+// nettoie aussi ces pages, par le crochet que Quartz leur réserve, si l'un d'eux était réactivé.
+//
 // scripts/quartz_ts.py les place dans site/quartz.ts ; ils ne figurent pas dans quartz.config.yaml
 // et ne s'y désactivent pas. Sans dépendance : ce fichier est hors de site/, d'où aucun module de
 // Quartz ne se résout. scripts/lint_wiki.py (html-actif) signale le HTML actif à l'écriture.
@@ -149,6 +153,10 @@ export function SanitizeHtml() {
   return {
     name: "SanitizeHtml",
     htmlPlugins() {
+      return [() => sanitizeTree]
+    },
+    // Le corps rendu d'une page fabriquée à partir d'un fichier, que htmlPlugins ne voit pas.
+    virtualPageHtmlPlugins() {
       return [() => sanitizeTree]
     },
   }

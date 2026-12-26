@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test de scripts/quartz/sanitize-html.js, le transformateur qui retire le HTML actif des pages
-# rendues, et de son branchement par scripts/quartz_ts.py. Lançable seul : tests/sanitize_html_test.sh
+# rendues, de son branchement par scripts/quartz_ts.py, et des plugins que quartz.config.yaml doit
+# laisser désactivés. Lançable seul : tests/sanitize_html_test.sh
 # Hors ligne et sans Quartz : le transformateur est appliqué à des arbres de page écrits à la main.
 # Le rendu par le vrai Quartz se vérifie dans tests/site_test.sh, sur demande.
 set -uo pipefail
@@ -27,6 +28,14 @@ check "quartz.ts l'ajoute après le chargement de la config" \
 check "quartz.ts place le filtre du HTML écrit avant tous les autres transformateurs" \
   grep -qF 'transformers.unshift(SanitizeMarkdown())' "$ts"
 check "quartz.ts s'arrête si la config n'a plus la forme attendue" grep -q 'throw new Error' "$ts"
+
+# --- Config : rien ne fabrique une page hors du chemin que le filtre et le lint couvrent -----
+# canvas-page, bases-page et excalidraw rendent un fichier .canvas, .base ou .excalidraw que le lint
+# ne lit pas ; encrypted-pages remet en place le contenu d'une page tel qu'avant son nettoyage.
+for plugin in canvas-page bases-page obsidian-plugin-excalidraw encrypted-pages; do
+  check "quartz.config.yaml : $plugin désactivé" \
+    bash -c 'grep -A1 -F -- "- source: \"@quartz-community/$1\"" "$2" | grep -q "^ *enabled: false"' _ "$plugin" "$repo/quartz.config.yaml"
+done
 
 # --- Le transformateur ------------------------------------------------------------------------
 if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' 2>/dev/null; then
@@ -120,6 +129,13 @@ const [attacher] = plugin.htmlPlugins()
 const arbre = { type: "root", children: [el("script"), el("p")] }
 attacher()(arbre)
 check("transformateur : un nom, et un plugin qui nettoie l'arbre", plugin.name === "SanitizeHtml" && tags(arbre).join() === "p")
+// Une page que Quartz fabrique à partir d'un fichier (.canvas, .base…) ne passe pas par htmlPlugins
+// mais par virtualPageHtmlPlugins : le même nettoyage s'y applique.
+const [attacherFichier] = plugin.virtualPageHtmlPlugins?.() ?? [() => (tree) => tree]
+const fichier = { type: "root", children: [el("a", { href: "javascript:x" }, text("lien")), el("iframe")] }
+attacherFichier()(fichier)
+check("page fabriquée à partir d'un fichier : nettoyée aussi",
+  tags(fichier).join() === "a" && !("href" in fichier.children[0].properties))
 
 // --- Le HTML écrit dans une page, avant tout autre transformateur ------------------------------
 // Arbre Markdown : seules des balises nues d'une courte liste restent du HTML ; le reste devient
