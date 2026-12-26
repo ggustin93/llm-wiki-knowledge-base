@@ -117,6 +117,7 @@ The tooling reduces the exposure of personal data. It does not establish complia
 
 - **A citation shows that the source exists, not that the fact is in it.** The automated check covers links, the index and the presence of sources. A citation links to the converted file and names the page, which no check verifies; accuracy is reviewed by a person, from the citations.
 - **Nothing is measured.** Neither retrieval nor answer accuracy has been evaluated. The embedding model is qmd's default, and multilingual retrieval is untested.
+- **Page HTML is rendered as written.** The check refuses the usual active markup (`<script>`, `<iframe>`, `on…=` attributes, `javascript:` addresses); it is a deny-list, and the site does not sanitise HTML at render time.
 - **A page can go stale.** The check does not see that a source changed after its page was last updated.
 - **Bounded scale.** The pattern's author estimates that the index alone holds up to about a hundred sources; local search extends this, by a margin that has not been measured.
 - **Scanned PDFs.** Character recognition is applied to a PDF as a whole, not page by page; files that yield little text are reported.

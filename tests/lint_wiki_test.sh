@@ -637,12 +637,32 @@ html '[cliquer](javascript:alert(1))'
 verdict "html-actif : lien javascript:" actif
 html '<a href="JavaScript:alert(1)">cliquer</a>'
 verdict "html-actif : href javascript:" actif
+html '<img/onerror=alert(1) src=x>'
+verdict "html-actif : attribut on… après une barre" actif
+html '<svg/onload=alert(1)>'
+verdict "html-actif : <svg/onload>" actif
+html '<a href="java&#115;cript:alert(1)">cliquer</a>'
+verdict "html-actif : javascript: écrit avec une entité" actif
+html $'<a href="java\tscript:alert(1)">cliquer</a>'
+verdict "html-actif : javascript: coupé par une tabulation" actif
+html '[cliquer][ref]'$'\n\n''[ref]: javascript:alert(1)'
+verdict "html-actif : javascript: dans une définition de lien" actif
+html '<javascript:alert(1)>'
+verdict "html-actif : javascript: en lien automatique" actif
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
+html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'
+verdict "html-actif : en parler, « < » écrit en entité, passe" sort_propre
+# Le code n'est pas exempté : ce que ce script tiendrait pour du code, l'interface web peut le rendre
+# (accent grave échappé, bloc à l'intérieur d'un bloc HTML).
 html $'```html\n<script>alert(1)</script>\n```'
-verdict "html-actif : ignoré dans un bloc de code" sort_propre
+verdict "html-actif : refusé aussi dans un bloc de code" actif
 html 'La balise `<iframe>` est refusée.'
-verdict "html-actif : ignoré dans un segment de code" sort_propre
+verdict "html-actif : refusé aussi dans un segment de code" actif
+html '\`<script>alert(1)</script>\`'
+verdict "html-actif : accents graves échappés" actif
+html $'<div>\n```\n<script>alert(1)</script>\n```\n</div>'
+verdict "html-actif : bloc de code dans un bloc HTML" actif
 printf '\n<script>x</script>\n' >>"$tmp/html/wiki/log.md"
 html 'Rien.'
 verdict "html-actif : le journal et l'index sont lus aussi" signale 1 "html-actif: $tmp/html/wiki/log.md:"
@@ -657,7 +677,14 @@ python3 -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nGSM 0470 12 34 56\
   "$tmp/nul/wiki/notes.txt"
 run "$tmp/nul"
 verdict "donnee-perso : fichier en UTF-16" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:2"
-rm "$tmp/nul/wiki/notes.txt"
+printf 'Zoé Vandersmissen-Roux\n' >"$tmp/nul/raw/md/noms-connus.txt"
+for codage in utf-16 utf-16-le utf-16-be; do
+  python3 -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nVu avec Zoé Vandersmissen-Roux.\n".encode(sys.argv[2]))' \
+    "$tmp/nul/wiki/notes.txt" "$codage"
+  run "$tmp/nul"
+  verdict "donnee-perso : nom accentué en $codage" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:2 (nom connu)"
+done
+rm "$tmp/nul/wiki/notes.txt" "$tmp/nul/raw/md/noms-connus.txt"
 printf 'prenom.nom@exemple.org\0' >"$tmp/nul/wiki/fausse.png"
 run "$tmp/nul"
 verdict "donnee-perso : l'extension .png ne suffit pas" signale 1 "donnee-perso: $tmp/nul/wiki/fausse.png:1"

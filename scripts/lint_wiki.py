@@ -14,7 +14,8 @@ Une ligne par problème sur stdout, préfixée par sa catégorie :
   source-disparue    une citation [[raw/md/...]], ou un chemin de sources: du frontmatter, pointe
                      vers une conversion absente
   html-actif         une page contient du HTML que l'interface web exécuterait : <script>,
-                     <iframe>, <object>, <embed>, attribut on…=, lien javascript:
+                     <iframe>, <object>, <embed>, attribut on…=, adresse javascript: ; le code
+                     n'en est pas exempté (pour en parler, écrire « &lt; »)
   sections           une page type: source n'a pas les sections du gabarit, dans l'ordre
   donnee-perso       adresse e-mail, téléphone, IBAN belge, numéro de registre national ou nom de
                      la liste locale (noms-connus.txt, sous les conversions) ; la valeur n'est
@@ -29,18 +30,20 @@ Les liens se résolvent comme Quartz 5 en mode « chemin le plus court » : slug
 en minuscules, espaces remplacés par des tirets, un [[nom]] vaut pour n'importe
 quelle page de ce nom (ou le dossier nom/index), un [[dossier/nom]] pour un
 chemin qui finit par dossier/nom, avec priorité au dossier de la page liante.
-Les parties #titre et |alias sont ignorées. Le contenu des blocs et des
-segments de code est ignoré.
+Les parties #titre et |alias sont ignorées. Pour les liens, le contenu des blocs et
+des segments de code est ignoré.
 """
 
 from __future__ import annotations
 
 import datetime
+import html
 import json
 import os
 import re
 import sys
 import unicodedata
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # « python3 -I » ne l'ajoute pas
@@ -81,12 +84,12 @@ CODESPAN_RE = re.compile(r"`[^`\n]*`")
 FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$")
 # L'interface web rend le HTML des pages tel quel, et une page reprend du texte de documents reçus.
 # ponytail: liste de refus, pas un nettoyeur HTML ; elle couvre les voies usuelles d'exécution, pas
-# toutes (une feuille de style distante, un <meta> de redirection passent).
-ACTIVE_HTML = [
-    ("balise active", re.compile(r"<\s*(?:script|iframe|object|embed)\b", re.I)),
-    ("attribut on…", re.compile(r"<[a-z][^<>]*\son[a-z]+\s*=", re.I)),
-    ("lien javascript:", re.compile(r"(?:\]\(|(?:href|src)\s*=\s*[\"']?)\s*javascript:", re.I)),
-]
+# toutes (une feuille de style distante, un <meta> de redirection passent). La vraie barrière serait
+# de nettoyer le HTML au rendu, dans l'interface web.
+ACTIVE_TAGS = {"script", "iframe", "object", "embed"}
+ACTIVE_TAG_RE = re.compile(r"<\s*(?:%s)\b" % "|".join(sorted(ACTIVE_TAGS)), re.I)
+# Un navigateur ignore tabulations et sauts de ligne au milieu d'une adresse.
+JAVASCRIPT_RE = re.compile(r"[\t\n\r]*".join("javascript") + r"[\t\n\r]*:", re.I)
 
 
 # --- lecture des fichiers -------------------------------------------------
@@ -116,18 +119,39 @@ def strip_code(text: str) -> str:
     return CODESPAN_RE.sub("", FENCE_RE.sub("", text))
 
 
-def blank(match: re.Match) -> str:
-    """Le texte trouvé, remplacé par des espaces : les numéros de ligne de la suite ne bougent pas."""
-    return re.sub(r"[^\n]", " ", match.group())
+class ActiveHtmlParser(HTMLParser):
+    """Relève les balises actives et les attributs on…, comme un navigateur lit les balises."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.found: set[tuple[int, str]] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        line = self.getpos()[0]
+        if tag in ACTIVE_TAGS:
+            self.found.add((line, "balise active"))
+        if any(name.startswith("on") for name, _ in attrs):
+            self.found.add((line, "attribut on…"))
 
 
 def active_html(text: str) -> list[tuple[int, str]]:
-    """(ligne, nature) de chaque HTML actif du texte, hors blocs et segments de code."""
-    visible = CODESPAN_RE.sub(blank, FENCE_RE.sub(blank, text))
-    return sorted({
-        (visible.count("\n", 0, m.start()) + 1, kind)
-        for kind, pattern in ACTIVE_HTML for m in pattern.finditer(visible)
-    })
+    """(ligne, nature) de chaque HTML actif du texte.
+
+    Le code n'est pas exempté : ce que ce script tiendrait pour un bloc ou un segment de code,
+    l'interface web peut le rendre (accent grave échappé, bloc à l'intérieur d'un bloc HTML).
+    """
+    def line_of(match: re.Match) -> int:
+        return match.string.count("\n", 0, match.start()) + 1
+
+    parser = ActiveHtmlParser()
+    parser.feed(text)
+    parser.close()
+    found = parser.found
+    # Une balise que l'analyseur n'aurait pas reconnue (non fermée en fin de page).
+    found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(text)}
+    # Entités décodées : « java&#115;cript: » est lu « javascript: » par un navigateur.
+    found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(html.unescape(text))}
+    return sorted(found)
 
 
 # --- frontmatter ----------------------------------------------------------
@@ -461,6 +485,10 @@ def name_patterns(conversions: Path) -> list[re.Pattern]:
 def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
     """(ligne, catégorie) de chaque donnée personnelle du texte."""
     found = []
+
+    def blank(match: re.Match) -> str:
+        return re.sub(r"[^\n]", " ", match.group())
+
     rest = text
     for kind, pattern, ignored in PERSONAL_PATTERNS:
         for m in pattern.finditer(rest):
@@ -486,6 +514,17 @@ def is_image(data: bytes) -> bool:
     return data.startswith(IMAGE_MAGIC) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
 
 
+def decodings(data: bytes) -> list[str]:
+    """Les lectures possibles du fichier : UTF-8, et UTF-16 dans les deux sens s'il a des octets nuls.
+
+    ponytail: toutes sont cherchées, plutôt que de deviner le codage ; l'UTF-32 n'est pas lu.
+    """
+    texts = [data.replace(b"\0", b"").decode("utf-8", errors="replace")]
+    if b"\0" in data:
+        texts += [data.decode(codec, errors="replace").lstrip("\ufeff") for codec in ("utf-16-le", "utf-16-be")]
+    return texts
+
+
 def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
     """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
     leurs chemins."""
@@ -502,14 +541,15 @@ def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
         problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
         data = path.read_bytes()
         # ponytail: une image n'est pas lue (ni ses métadonnées, ni le texte qu'elle montre). Tout
-        # autre fichier l'est, octets nuls retirés : un fichier en UTF-16 se lit alors comme son
-        # texte, et un octet nul glissé dans une page ne la sort plus du contrôle. Un autre binaire
-        # peut donner une fausse alerte : elle se lève en le sortant du dépôt.
+        # autre fichier l'est : un octet nul glissé dans une page ne la sort plus du contrôle. Un
+        # autre binaire peut donner une fausse alerte : elle se lève en le sortant du dépôt.
         if is_image(data):
             continue
         # Le texte brut en entier : frontmatter, blocs de code et chemins cités compris.
-        text = data.replace(b"\0", b"").decode("utf-8", errors="replace").replace("\r\n", "\n")
-        problems += [f"donnee-perso: {label}:{line} ({kind})" for line, kind in personal_data(text, names)]
+        found: set[tuple[int, str]] = set()
+        for text in decodings(data):
+            found |= set(personal_data(text.replace("\r\n", "\n"), names))
+        problems += [f"donnee-perso: {label}:{line} ({kind})" for line, kind in sorted(found)]
     return problems
 
 

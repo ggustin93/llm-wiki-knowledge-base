@@ -14,12 +14,14 @@ trap 'rm -rf "$liste"' EXIT
 # qu'ils sont dans <commit>. -m compare aussi une fusion à chacun de ses parents.
 relire() {
   local f
+  # « || return 1 » : appelée devant « || », la fonction ne s'arrête pas d'elle-même à une erreur, et
+  # une liste vide passerait pour « rien à vérifier ».
   git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames -z \
-    | hors_du_controle >"$liste/touches"
+    | hors_du_controle >"$liste/touches" || return 1
   # Ceux qui existent dans cette version.
   while IFS= read -r -d '' f; do
     if git cat-file -e "$1:$f" 2>/dev/null; then printf '%s\0' "$f"; fi
-  done <"$liste/touches" | sort -zu >"$liste/presents"
+  done <"$liste/touches" | sort -zu >"$liste/presents" || return 1
   [[ ! -s $liste/presents ]] || verifier "$1" "$liste/presents"
 }
 
@@ -30,9 +32,9 @@ while read -r ref local_sha _ _; do
   [[ $local_sha =~ [^0] ]] || continue # suppression d'une branche distante
   bout=$(git rev-parse --verify "$local_sha^{commit}")
   # Les commits que ce distant n'a pas encore (URL directe : tous), du plus ancien au plus récent.
-  git rev-list --reverse "$bout" --not --remotes="$distant" >"$liste/commits"
+  git rev-list --reverse "$bout" --not --remotes="$distant" >"$liste/commits" || refus ""
   git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames --diff-filter=d -z \
-    <"$liste/commits" >"$liste/ajoutes"
+    <"$liste/commits" >"$liste/ajoutes" || refus ""
   { refuser_annuaire <"$liste/ajoutes" && refuser_hors_git <"$liste/ajoutes"; } || refus ""
   if [[ ${KB_HISTORIQUE:-} == 1 ]]; then
     relire "$bout" <"$liste/commits" || refus ""

@@ -9,7 +9,8 @@ conversions=$(dirname "$commun")/raw/md
 # numéros. raw/ n'y est pas : rien ne s'y versionne, refuser_hors_git l'arrête avant.
 hors_controle='^tests/'
 # hors_du_controle : filtre une liste de chemins séparés par des octets nuls.
-hors_du_controle() { grep -zEv "$hors_controle" || true; }
+# grep sort avec 1 quand il ne retient rien : ce n'est pas une erreur. Au-delà, c'en est une.
+hors_du_controle() { grep -zEv "$hors_controle" || [[ $? -eq 1 ]]; }
 
 # verifier <arbre ou commit> [<liste de chemins, séparés par des octets nuls>] : donnee-perso sur tous
 # ses fichiers versionnés hors tests/, ou seulement sur ceux de la liste.
@@ -39,17 +40,21 @@ verifier() {
 # refuser_hors_git : lit des chemins séparés par des octets nuls, et refuse ce qui ne se versionne
 # jamais : tout fichier sous raw/ (sources, conversions, listes locales), même ajouté de force, et les
 # copies des listes locales (noms connus, mots propres à la base), où qu'elles soient. Un chemin sous
-# raw/ n'est pas réaffiché : il peut contenir un nom.
+# raw/ n'est pas réaffiché : il peut contenir un nom. Casse ignorée, comme sur un disque qui l'ignore ;
+# les copies se reconnaissent comme celles de l'annuaire (« noms-connus 2.txt », « .noms-connus.txt.swp »).
 refuser_hors_git() {
   local chemin code=0 sous_raw=0
+  local motif='^\.?(noms-connus|termes-prives)([^[:alnum:]].*)?\.txt.*$'
+  shopt -s nocasematch
   while IFS= read -r -d '' chemin; do
-    if [[ $chemin == raw/* ]]; then
+    if [[ $chemin == raw || $chemin == raw/* ]]; then # « raw » seul : un lien versionné vers le dossier
       sous_raw=$((sous_raw + 1))
-    elif [[ ${chemin##*/} == noms-connus.txt* || ${chemin##*/} == termes-prives.txt* ]]; then
+    elif [[ ${chemin##*/} =~ $motif ]]; then
       echo "hors-git: $chemin (cette liste locale ne se versionne pas)" >&2
       code=1
     fi
   done
+  shopt -u nocasematch
   if ((sous_raw)); then
     echo "hors-git: $sous_raw fichier(s) sous raw/, qui ne se versionne jamais" \
       "(les retirer de l'index : git rm -r --cached raw)" >&2

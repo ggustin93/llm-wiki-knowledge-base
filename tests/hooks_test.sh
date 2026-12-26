@@ -225,6 +225,23 @@ for chemin in noms-connus.txt "docs/mes notes/noms-connus.txt.bak" wiki/termes-p
   hors_git "commit de « $chemin » : refusé" git -C "$kb" commit -qm liste
   git -C "$kb" reset -q && rm "$kb/$chemin"
 done
+# Les mêmes fonctions, appelées seules : la casse et les noms de copie ne font pas passer.
+appel() { # appel <chemin> <fonction de commun.sh> : lui donne ce chemin à lire, dans un sous-shell
+  (cd "$kb" && source scripts/hooks/commun.sh && printf '%s\0' "$1" | "$2")
+}
+for chemin in "Raw/x.md" raw "docs/Noms-Connus.TXT" "termes-prives 2.txt" "termes-prives copie.txt" \
+  "wiki/Termes-Prives.txt" .noms-connus.txt.swp "noms-connus (1).txt"; do
+  hors_git "refuser_hors_git « $chemin »" appel "$chemin" refuser_hors_git
+done
+for chemin in wiki/rawdata.md "wiki/noms connus du projet.md" docs/termes.txt tests/raw/x.md; do
+  check "refuser_hors_git laisse passer « $chemin »" appel "$chemin" refuser_hors_git
+done
+# Une erreur du filtre n'est pas prise pour « rien à vérifier ».
+filtre_casse() { (cd "$kb" && source scripts/hooks/commun.sh && hors_controle='(' && printf 'a\0' | hors_du_controle); }
+check "hors_du_controle : aucun chemin retenu n'est pas une erreur" appel tests/a hors_du_controle
+echoue() { ! "$@"; }
+check "hors_du_controle : une erreur de grep remonte" echoue filtre_casse
+
 # Au push, toute version compte, comme pour l'annuaire.
 git -C "$kb" checkout -qb force
 git -C "$kb" add -f "$source_forcee" && git -C "$kb" commit -qm ajout --no-verify
