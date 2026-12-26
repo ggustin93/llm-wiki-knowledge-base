@@ -6,33 +6,48 @@
 # KB_HISTORIQUE=1, décision de l'humain : seule la dernière version de chaque fichier est relue.
 set -euo pipefail
 source "$(dirname "$0")/commun.sh"
-distant=$1
+url=${2:-$1}
 liste=$(mktemp -d "${TMPDIR:-/tmp}/hook-push.XXXXXX")
 trap 'rm -rf "$liste"' EXIT
 
 # relire <commit> : lit des commits sur son entrée, et vérifie les fichiers qu'ils modifient, tels
 # qu'ils sont dans <commit>. -m compare aussi une fusion à chacun de ses parents.
 relire() {
-  local f
+  local f entree
   # « || return 1 » : appelée devant « || », la fonction ne s'arrête pas d'elle-même à une erreur, et
   # une liste vide passerait pour « rien à vérifier ».
   git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames -z \
     | hors_du_controle >"$liste/touches" || return 1
-  # Ceux qui existent dans cette version.
+  # Ceux qui sont des fichiers dans cette version : ni supprimés, ni devenus un dossier. Une erreur de
+  # git n'est pas une absence : elle arrête le push.
+  : >"$liste/fichiers"
   while IFS= read -r -d '' f; do
-    if git cat-file -e "$1:$f" 2>/dev/null; then printf '%s\0' "$f"; fi
-  done <"$liste/touches" | sort -zu >"$liste/presents" || return 1
+    entree=$(git --literal-pathspecs ls-tree "$1" -- "$f") || return 1
+    if [[ $entree =~ ^[0-9]+\ blob\  ]]; then printf '%s\0' "$f" >>"$liste/fichiers"; fi
+  done <"$liste/touches"
+  sort -zu "$liste/fichiers" >"$liste/presents" || return 1
   [[ ! -s $liste/presents ]] || verifier "$1" "$liste/presents"
 }
 
 refus() { echo "push de $ref refusé : voir ci-dessus$1." >&2; exit 1; }
 
+# Ce que le serveur a déjà, lu chez lui à l'instant : la copie locale de ses références
+# (refs/remotes/) survit à un dépôt distant recréé ou à une URL changée, et ferait passer tout
+# l'historique pour déjà poussé. Si cette lecture échoue, seul le sha que git annonce pour la
+# référence poussée est tenu pour acquis : on relit plus de commits, jamais moins.
+git ls-remote "$url" </dev/null 2>/dev/null | cut -f1 >"$liste/serveur" || : >"$liste/serveur"
+
 # Une ligne par référence poussée : <réf locale> <sha local> <réf distante> <sha distant>.
-while read -r ref local_sha _ _; do
+while read -r ref local_sha _ distant_sha; do
   [[ $local_sha =~ [^0] ]] || continue # suppression d'une branche distante
   bout=$(git rev-parse --verify "$local_sha^{commit}")
-  # Les commits que ce distant n'a pas encore (URL directe : tous), du plus ancien au plus récent.
-  git rev-list --reverse "$bout" --not --remotes="$distant" >"$liste/commits" || refus ""
+  # Les commits du serveur présents ici bornent la relecture ; les autres n'y changent rien.
+  echo "$bout" >"$liste/bornes"
+  while read -r sha; do
+    if git cat-file -e "$sha^{commit}" 2>/dev/null; then echo "^$sha" >>"$liste/bornes"; fi
+  done < <(echo "$distant_sha"; sort -u "$liste/serveur")
+  # Les commits que le serveur n'a pas encore, du plus ancien au plus récent.
+  git rev-list --reverse --stdin <"$liste/bornes" >"$liste/commits" || refus ""
   git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames --diff-filter=d -z \
     <"$liste/commits" >"$liste/ajoutes" || refus ""
   { refuser_annuaire <"$liste/ajoutes" && refuser_hors_git <"$liste/ajoutes"; } || refus ""

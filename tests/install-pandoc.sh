@@ -6,6 +6,7 @@
 set -euo pipefail
 # -h, --help : l'en-tête de ce fichier, et rien d'autre.
 case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+[[ $# -eq 0 ]] || { echo "usage : $0" >&2; exit 2; }
 empreintes=$(cd "$(dirname "$0")" && pwd)/pandoc.sha256
 
 case $(uname -s)-$(uname -m) in

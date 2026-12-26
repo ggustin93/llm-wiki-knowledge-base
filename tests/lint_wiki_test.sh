@@ -428,7 +428,7 @@ build_fixture "$tmp/lots"
 mkdir -p "$tmp/lots/raw/md/Appel à idées" "$tmp/lots/raw/md/Étude préalable/Sous dossier" \
   "$tmp/lots/raw/md/Étude préalable bis"
 mv "$tmp/lots/raw/md/dossier/note.md" "$tmp/lots/raw/md/Appel à idées/note.md"
-find "$tmp/lots/wiki" -name '*.md' -exec python3 -c '
+find "$tmp/lots/wiki" -name '*.md' -exec python3 -I -c '
 import sys
 for p in sys.argv[1:]:
     s = open(p, encoding="utf-8").read().replace("raw/md/dossier/note", "raw/md/Appel à idées/note")
@@ -458,7 +458,7 @@ run_lot "$tmp/lots" --lot="raw/md/Appel à idées/" --lot "Étude préalable"
 verdict "plusieurs lots, préfixe raw/md/ et « / » final acceptés" signale 1 "rapport été.md"
 run "$tmp/lots"
 verdict "sans --lot : tout est signalé" signale 2 "rapport été.md" "autre.md"
-run_lot "$tmp/lots" --lot "$(python3 -c 'import unicodedata;print(unicodedata.normalize("NFD","Étude préalable"))')"
+run_lot "$tmp/lots" --lot "$(python3 -I -c 'import unicodedata;print(unicodedata.normalize("NFD","Étude préalable"))')"
 verdict "lot écrit en NFD, dossier en NFC" signale 1 "rapport été.md"
 run_lot "$tmp/lots" --lot "Lot inconnu"
 verdict "lot sans aucune conversion : refusé" refuse
@@ -598,7 +598,7 @@ build_fixture "$tmp/source-frontmatter"
 reecrire source-frontmatter 's = s.replace("sources: [raw/md/dossier/note.md]", "sources: [raw/md/dossier/note.md, raw/md/dossier/absente.md]")'
 run "$tmp/source-frontmatter"
 verdict "chemin de sources: vers une conversion absente : signalé" \
-  signale 1 "source-disparue: $tmp/source-frontmatter/wiki/sources/note.md -> [[raw/md/dossier/absente]]"
+  signale 1 "source-disparue: $tmp/source-frontmatter/wiki/sources/note.md -> sources: raw/md/dossier/absente.md"
 
 # Une apostrophe dans un chemin sans guillemets n'en ouvre pas un : en YAML, un guillemet ne compte
 # qu'en tête d'élément. Sinon les chemins suivants se fondent en un seul, introuvable.
@@ -612,7 +612,7 @@ expect_clean "apostrophes dans des chemins de sources: sans guillemets" "$tmp/ap
 reecrire apostrophe 's = s.replace("d\x27ailleurs.md]", "d\x27ailleurs.md, \x27raw/md/dossier/a, b.md\x27, \"raw/md/dossier/c, d.md\"]")'
 run "$tmp/apostrophe"
 verdict "une virgule entre guillemets, simples ou doubles, ne coupe toujours pas" signale 2 \
-  "[[raw/md/dossier/a, b]]" "[[raw/md/dossier/c, d]]"
+  "sources: raw/md/dossier/a, b.md" "sources: raw/md/dossier/c, d.md"
 
 # 21. html-actif : le HTML d'une page est rendu tel quel par l'interface web.
 build_fixture "$tmp/html"
@@ -726,13 +726,13 @@ build_fixture "$tmp/nul"
 printf 'Contact : prenom.nom@exemple.org\0\n' >"$tmp/nul/wiki/notes.txt"
 run "$tmp/nul"
 verdict "donnee-perso : fichier texte avec un octet nul" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:1"
-python3 -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nGSM 0470 12 34 56\n".encode("utf-16"))' \
+python3 -I -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nGSM 0470 12 34 56\n".encode("utf-16"))' \
   "$tmp/nul/wiki/notes.txt"
 run "$tmp/nul"
 verdict "donnee-perso : fichier en UTF-16" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:2"
 printf 'Zoé Vandersmissen-Roux\n' >"$tmp/nul/raw/md/noms-connus.txt"
 for codage in utf-16 utf-16-le utf-16-be; do
-  python3 -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nVu avec Zoé Vandersmissen-Roux.\n".encode(sys.argv[2]))' \
+  python3 -I -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nVu avec Zoé Vandersmissen-Roux.\n".encode(sys.argv[2]))' \
     "$tmp/nul/wiki/notes.txt" "$codage"
   run "$tmp/nul"
   verdict "donnee-perso : nom accentué en $codage" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:2 (nom connu)"
@@ -748,6 +748,84 @@ printf 'RIFF\0\0\0\0WEBPprenom.nom@exemple.org' >"$tmp/nul/wiki/schema.webp"
 printf 'GIF89a\0prenom.nom@exemple.org' >"$tmp/nul/wiki/anim.gif"
 run "$tmp/nul"
 verdict "donnee-perso : une image n'est pas lue" sort_propre
+
+# Un octet nul entre deux champs : le retirer les collerait (« Appel+32… » n'a plus la forme d'un
+# numéro), le fichier est donc aussi lu avec une espace à sa place.
+printf 'Appel\0+32 470 12 34 56\n' >"$tmp/nul/wiki/notes.txt"
+run "$tmp/nul"
+verdict "donnee-perso : octet nul entre deux champs" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:1"
+rm "$tmp/nul/wiki/notes.txt"
+
+# Un fichier piégé ne bloque ni le lint ni les hooks : chaque lecture est linéaire.
+borne_py() { # borne_py <expression Python, lint_wiki importé> : évaluée en moins de dix secondes
+  python3 -I -c 'import signal, sys
+sys.path.insert(0, sys.argv[1])
+signal.alarm(10)
+import lint_wiki
+eval(sys.argv[2])' "$repo/scripts" "$1" 2>/dev/null
+}
+verdict "html-actif : 50 000 balises actives, une par ligne, sans blocage" \
+  borne_py 'lint_wiki.active_html("<script>\n" * 50000)'
+verdict "frontmatter : 75 000 apostrophes dans une liste, sans blocage" \
+  borne_py 'lint_wiki.split_inline_list("a\x27" * 75000)'
+verdict "donnee-perso : long mot sans arobase, sans blocage" \
+  borne_py 'lint_wiki.personal_data("a" * 50000 + "\0", [])'
+verdict "donnee-perso : 50 000 adresses, une par ligne, sans blocage" \
+  borne_py 'lint_wiki.personal_data("x@exemple.org\n" * 50000, [])'
+verdict "donnee-perso : 20 000 numéros sur une ligne, sans blocage" \
+  borne_py 'lint_wiki.personal_data("+32 470 12 34 56 " * 20000, [])'
+lignes() {
+  python3 -I -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import lint_wiki
+print(lint_wiki.personal_data("a\n\nx@exemple.org et TVA 0470 12 34 56\nGSM 0470 12 34 56\n", []))' "$repo/scripts"
+}
+verdict "donnee-perso : les lignes restent justes" \
+  test "$(lignes)" = "[(3, 'adresse e-mail'), (4, 'numéro de téléphone')]"
+
+# Un chemin de sources: se lit à la lettre : ce n'est pas un wikilink, il n'a ni « #titre » ni
+# « |alias », ne sort pas du dossier des conversions et désigne un fichier .md.
+declarer() { # declarer <page> <programme python sur s, le texte de la page, et chemin>
+  CHEMIN=$chemin python3 -I -c 'import os, sys
+chemin = os.environ["CHEMIN"]
+s = open(sys.argv[1], encoding="utf-8").read()
+exec(sys.argv[2])
+open(sys.argv[1], "w", encoding="utf-8").write(s)' "$1" "$2"
+}
+build_fixture "$tmp/source-stricte"
+cp "$tmp/source-stricte/wiki/concepts/archives.md" "$tmp/archives.declare"
+echo "retiré : x" >"$tmp/source-stricte/raw/md/inventaire.txt"
+for chemin in 'raw/md/dossier/note.md#absent' 'raw/md/dossier/note.md.md' 'raw/md/../md/dossier/note.md' \
+  'raw/md/inventaire.txt' 'raw/md/dossier/note.md|alias' '/raw/md/dossier/note.md'; do
+  cp "$tmp/archives.declare" "$tmp/source-stricte/wiki/concepts/archives.md"
+  declarer "$tmp/source-stricte/wiki/concepts/archives.md" \
+    's = s.replace("  - raw/md/dossier/note.md\n", f"  - raw/md/dossier/note.md\n  - \"{chemin}\"\n")'
+  run "$tmp/source-stricte"
+  verdict "chemin de sources: « $chemin » : signalé" \
+    signale 1 "source-disparue: $tmp/source-stricte/wiki/concepts/archives.md -> sources: $chemin"
+done
+for chemin in 'raw/md/dossier/note' 'dossier/note.md' 'dossier/note'; do
+  cp "$tmp/archives.declare" "$tmp/source-stricte/wiki/concepts/archives.md"
+  declarer "$tmp/source-stricte/wiki/concepts/archives.md" \
+    's = s.replace("  - raw/md/dossier/note.md\n", f"  - \"{chemin}\"\n")'
+  run "$tmp/source-stricte"
+  verdict "chemin de sources: « $chemin » : accepté" sort_propre
+done
+
+# Un chemin ou un lien qui contient une donnée personnelle n'est réaffiché par aucun contrôle.
+build_fixture "$tmp/perso-cible"
+echo "Anatole de Brumagne" >"$tmp/perso-cible/raw/md/noms-connus.txt"
+chemin="raw/md/Anatole de Brumagne/absente.md"
+declarer "$tmp/perso-cible/wiki/concepts/archives.md" \
+  's = s.replace("  - raw/md/dossier/note.md\n", f"  - raw/md/dossier/note.md\n  - \"{chemin}\"\n")
+s += "\nVoir [[raw/md/dossier/CV Anatole de Brumagne]] et [[Anatole de Brumagne]].\n"'
+mkdir -p "$tmp/perso-cible/wiki/acteurs/anatole de brumagne"
+cp "$tmp/perso-cible/wiki/acteurs/organisme-alpha.md" "$tmp/perso-cible/wiki/acteurs/anatole de brumagne/fiche.md"
+run "$tmp/perso-cible"
+verdict "donnée personnelle dans une cible ou un chemin : les contrôles signalent" bash -c '
+  for c in source-disparue lien-mort orpheline hors-index donnee-perso; do grep -q "^$c: " <<<"$1" || exit 1; done' _ "$out"
+verdict "donnée personnelle dans une cible ou un chemin : jamais réaffichée" \
+  bash -c '! grep -qi brumagne <<<"$1"' _ "$out"
 
 printf '\n%d test(s) réussi(s), %d échec(s)\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]

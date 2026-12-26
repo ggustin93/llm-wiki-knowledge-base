@@ -4,12 +4,7 @@
 NODE_MIN=22.22
 NODE_MAJEURE=${NODE_MIN%.*}
 
-# --no-use : charger nvm sans activer la version par défaut, ce qui peut échouer sous set -e.
 nvm_sh=${NVM_DIR:-$HOME/.nvm}/nvm.sh
-if [[ -s $nvm_sh ]]; then
-  # shellcheck source=/dev/null
-  source "$nvm_sh" --no-use
-fi
 
 # Le node du PATH est-il de la version majeure voulue, à NODE_MIN ou plus ?
 node_convient() {
@@ -21,7 +16,11 @@ node_convient() {
 
 # Garde le node du PATH s'il convient (Homebrew, fnm, paquet du système…) ; sinon active la dernière
 # version NODE_MAJEURE installée par nvm. Échoue si aucun des deux ne donne NODE_MIN ou plus.
+# nvm n'est chargé qu'ici, au besoin : son chargement peut échouer, ce qui arrêterait sous set -e le
+# script qui charge ce fichier. --no-use : sans activer sa version par défaut.
 activer_node() {
   node_convient && return 0
-  [[ -s $nvm_sh ]] && nvm use "$NODE_MAJEURE" >/dev/null && node_convient
+  [[ -s $nvm_sh ]] || return 1
+  # shellcheck source=/dev/null
+  source "$nvm_sh" --no-use >/dev/null && nvm use "$NODE_MAJEURE" >/dev/null && node_convient
 }

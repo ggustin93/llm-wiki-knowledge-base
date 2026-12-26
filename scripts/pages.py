@@ -145,7 +145,7 @@ if __name__ == "__main__":
     if sys.argv[1:] in (["-h"], ["--help"]):
         print(__doc__.strip())
         sys.exit(0)
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
         print("usage : python3 -I scripts/pages.py <dossier des conversions>", file=sys.stderr)
         sys.exit(2)
     sys.exit(main(sys.argv[1]))

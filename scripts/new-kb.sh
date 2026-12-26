@@ -10,6 +10,7 @@ case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; es
 # GLOSSARY.md, docs/adr/, docs/research/, .scratch/, raw/.
 outillage=(AGENTS.md CLAUDE.md scripts tests quartz.config.yaml quartz.custom.scss docs/agents .gitignore)
 if [[ ${1:-} == --list-tooling ]]; then
+  [[ $# -eq 1 ]] || { echo "usage : $0 --list-tooling" >&2; exit 2; }
   printf '%s\n' "${outillage[@]}"
   exit 0
 fi

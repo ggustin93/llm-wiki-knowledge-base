@@ -21,12 +21,12 @@
 const BARE_TAGS =
   "abbr|b|blockquote|br|code|del|details|div|em|hr|i|ins|kbd|li|mark|ol|p|pre|s|small|span|strong|" +
   "sub|summary|sup|table|tbody|td|th|thead|tr|u|ul"
-// Un commentaire que tout analyseur lit de la même façon : ni « -- », ni « < », ni « > » dedans.
-const COMMENT = "<!--(?:[^<>-]|-(?!-))*-->"
-// Du texte sans « < », des balises de la liste sans aucun attribut, des commentaires. Chaque
-// caractère ne s'y lit que d'une façon : le temps de lecture reste proportionnel à la longueur.
-const BARE_HTML = new RegExp(`^(?:[^<]|</?(?:${BARE_TAGS})\\s*/?>|${COMMENT})*$`, "i")
-const COMMENTS = new RegExp(COMMENT, "g")
+// Les commentaires que tout analyseur lit de la même façon : ni « -- », ni « < », ni « > » dedans.
+const COMMENTS = /<!--(?:[^<>-]|-(?!-))*-->/g
+// Du texte sans « < » et des balises de la liste sans aucun attribut, les commentaires une fois
+// retirés. Chaque caractère ne s'y lit que d'une façon : le temps de lecture reste proportionnel à
+// la longueur.
+const BARE_HTML = new RegExp(`^(?:[^<]|</?(?:${BARE_TAGS})\\s*/?>)*$`, "i")
 // Conteneurs de blocs : le HTML refusé y devient un bloc de code, ailleurs du code en ligne.
 const BLOCK_PARENTS = new Set(["root", "blockquote", "listItem", "footnoteDefinition"])
 const URL_NODES = new Set(["link", "image", "definition"])
@@ -36,14 +36,15 @@ function cleanMarkdown(node) {
   const codeType = BLOCK_PARENTS.has(node.type) ? "code" : "inlineCode"
   node.children = node.children.flatMap((child) => {
     if (child.type === "html") {
-      const value = String(child.value ?? "")
+      // Les commentaires ne sont pas rendus, même à côté d'une balise refusée : un nœud qui
+      // n'était que cela disparaît.
+      const value = String(child.value ?? "").replace(COMMENTS, "")
       if (!BARE_HTML.test(value)) {
         // Du code, et non du texte : les transformateurs suivants ne le relisent pas.
         return [{ type: codeType, value, position: child.position }]
       }
-      // Les commentaires ne sont pas rendus : un nœud qui n'était que cela disparaît.
-      child.value = value.replace(COMMENTS, "")
-      return child.value.trim() === "" ? [] : [child]
+      child.value = value
+      return value.trim() === "" ? [] : [child]
     }
     if (URL_NODES.has(child.type) && !safeUrl(child.url ?? "")) child.url = ""
     cleanMarkdown(child)

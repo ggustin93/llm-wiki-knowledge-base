@@ -288,6 +288,65 @@ check "setup.sh, Node du PATH et pas de nvm : réussit" setup "$tmp/faux" "$tmp/
 cp "$tmp/faux"/* "$tmp/vieux-node/" && printf '#!/bin/sh\nexit 1\n' >"$tmp/vieux-node/node"
 check "setup.sh, Node trop ancien et pas de nvm : échoue" echoue setup "$tmp/vieux-node" "$tmp/sans-nvm" "$clone2"
 check "setup.sh, Node trop ancien : le dit" grep -q 'Node' "$tmp/setup.out"
+# Python : la version annoncée est vérifiée, pas seulement la présence de python3.
+mkdir "$tmp/vieux-python"
+cp "$tmp/faux"/* "$tmp/vieux-python/"
+printf '#!/bin/sh\ncase "$*" in *version_info*) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v python3)" \
+  >"$tmp/vieux-python/python3"
+chmod +x "$tmp/vieux-python/python3"
+check "setup.sh, Python trop ancien : échoue" echoue setup "$tmp/vieux-python" "$tmp/nvm" "$clone2"
+check "setup.sh, Python trop ancien : le dit" grep -q 'python3, version 3\.9 ou plus' "$tmp/setup.out"
+
+# --- pre-push : l'état du serveur, les erreurs de git, les chemins des refus -----------------
+kb3="$tmp/base trois"
+check "troisième base : créée" bash "$repo/scripts/new-kb.sh" "$kb3" demo
+git init -q --bare -b main "$tmp/trois.git"
+git -C "$kb3" remote add origin "$tmp/trois.git"
+check "troisième base : premier push" git -C "$kb3" push -q origin main
+commit3() { git -C "$kb3" add -A && git -C "$kb3" commit -qm "$1"; }
+
+# Un fichier remplacé par un dossier du même nom n'est pas une version fautive.
+echo "Une note." >"$kb3/wiki/sujet"
+check "fichier : commit" commit3 fichier
+rm "$kb3/wiki/sujet" && mkdir "$kb3/wiki/sujet" && echo "Une note." >"$kb3/wiki/sujet/page.md"
+check "fichier remplacé par un dossier : commit" commit3 dossier
+check "fichier remplacé par un dossier : push accepté" git -C "$kb3" push -q origin main
+
+# Une erreur de git n'est pas prise pour « ce fichier n'existe plus » : le hook s'arrête.
+echo "Suite." >>"$kb3/wiki/sujet/page.md"
+check "page saine : commit" commit3 suite
+mkdir "$tmp/git-casse"
+printf '#!/bin/sh\ncase " $* " in *" cat-file "*|*" ls-tree "*) exit 128 ;; esac\nexec "%s" "$@"\n' "$(command -v git)" \
+  >"$tmp/git-casse/git"
+chmod +x "$tmp/git-casse/git"
+pre_push() { # pre_push <dossier d'outils en tête du PATH> : le hook, pour main vers une branche neuve
+  (cd "$kb3" && printf 'refs/heads/main %s refs/heads/neuve %040d\n' "$(git rev-parse HEAD)" 0 \
+    | PATH="$1:$PATH" bash scripts/hooks/pre-push origin "$tmp/trois.git")
+}
+mkdir "$tmp/git-sain"
+check "pre-push appelé seul, git sain : accepte" pre_push "$tmp/git-sain"
+check "pre-push, git en erreur : refuse" echoue pre_push "$tmp/git-casse"
+
+# Le serveur, pas la copie locale de ses références : un dépôt distant recréé vide reçoit tout
+# l'historique, que le hook relit donc en entier.
+echo "GSM 0470 12 34 56" >"$kb3/wiki/sujet/page.md"
+git -C "$kb3" add -A && git -C "$kb3" commit -qm fuite --no-verify
+echo "Corrigé." >"$kb3/wiki/sujet/page.md"
+check "version corrigée : commit" commit3 corrige
+git -C "$kb3" update-ref refs/remotes/origin/main HEAD # comme après un push vers l'ancien dépôt
+rm -rf "$tmp/trois.git" && git init -q --bare -b main "$tmp/trois.git"
+refuse "dépôt distant recréé vide : l'historique est relu, la version fautive refusée" \
+  git -C "$kb3" push -q origin main
+check "dépôt distant recréé vide : rien n'est parti" \
+  same "$(git -C "$tmp/trois.git" for-each-ref | wc -l | tr -d ' ')" 0
+
+# Un refus ne réaffiche pas le chemin : un dossier peut porter un nom.
+for cas in "docs/Anatole de Brumagne/noms-connus.txt:refuser_hors_git" "docs/Anatole de Brumagne/annuaire.md:refuser_annuaire"; do
+  check "${cas##*:} refuse" echoue appel "${cas%%:*}" "${cas##*:}"
+  appel "${cas%%:*}" "${cas##*:}" >"$tmp/refus" 2>&1 # check écrit dans $tmp/sortie
+  check "${cas##*:} : le chemin n'est pas réaffiché" bash -c '! grep -q Brumagne "$1"' _ "$tmp/refus"
+  check "${cas##*:} : dit comment trouver le fichier" grep -q 'git ls-files' "$tmp/refus"
+done
 
 if ((fails)); then echo "$fails vérification(s) en échec"; exit 1; fi
 echo "hooks : toutes les vérifications passent"

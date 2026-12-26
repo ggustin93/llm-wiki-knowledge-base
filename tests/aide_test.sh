@@ -22,7 +22,7 @@ same() { [[ "$1" == "$2" ]]; }
 kb="$tmp/base"
 check "new-kb.sh : réussit" bash "$repo/scripts/new-kb.sh" "$kb" demo
 mkdir -p "$tmp/faux" "$tmp/nvm" "$tmp/ailleurs"
-for outil in node npm npx qmd brew uvx pandoc docker cwebp; do printf '#!/bin/sh\nexit 1\n' >"$tmp/faux/$outil"; done
+for outil in node npm npx qmd brew uvx pandoc docker cwebp curl sudo; do printf '#!/bin/sh\nexit 1\n' >"$tmp/faux/$outil"; done
 chmod +x "$tmp/faux"/*
 etat() { (cd "$kb" && find . -path ./.git -prune -o -print | LC_ALL=C sort; git config --local --list | LC_ALL=C sort); }
 avant=$(etat)
@@ -42,6 +42,9 @@ done
 for script in annuaire.py pages.py sort_images.py totaux_temps.py quartz_ts.py lint_wiki.py; do
   for option in --help -h; do aide "$script $option" python3 -I "$kb/scripts/$script" "$option"; done
 done
+for script in linux.sh install-pandoc.sh run.sh; do
+  for option in --help -h; do aide "tests/$script $option" bash "$kb/tests/$script" "$option"; done
+done
 
 # Un usage invalide sort avec 2, sur la sortie d'erreur.
 invalide() { # invalide <description> commande...
@@ -59,6 +62,26 @@ invalide "pages.py, sans dossier" python3 -I "$kb/scripts/pages.py"
 invalide "sort_images.py, sans dossier" python3 -I "$kb/scripts/sort_images.py"
 invalide "quartz_ts.py, sans argument" python3 -I "$kb/scripts/quartz_ts.py"
 invalide "annuaire.py, deux dossiers" python3 -I "$kb/scripts/annuaire.py" a b
+# Une option inconnue n'est pas prise pour un dossier, ni ignorée.
+invalide "pages.py, option inconnue" python3 -I "$kb/scripts/pages.py" --inconnue
+invalide "sort_images.py, option inconnue" python3 -I "$kb/scripts/sort_images.py" --inconnue
+invalide "new-kb.sh --list-tooling, argument en trop" bash "$kb/scripts/new-kb.sh" --list-tooling trop
+invalide "install-pandoc.sh, option inconnue" bash "$kb/tests/install-pandoc.sh" --inconnue
+invalide "linux.sh, option inconnue" bash "$kb/tests/linux.sh" --inconnue
+
+# node.sh : nvm n'est chargé que si le Node du PATH ne convient pas, et son échec n'arrête pas le
+# script qui l'a chargé sous set -e.
+mkdir "$tmp/nvm-casse" "$tmp/bon-node"
+echo 'echo "nvm chargé"; return 1' >"$tmp/nvm-casse/nvm.sh"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/bon-node/node" && chmod +x "$tmp/bon-node/node"
+node_sh() { # node_sh <dossier d'outils> <commande> : sa sortie, dans un script sous set -e
+  (cd "$kb" && env PATH="$1:$PATH" NVM_DIR="$tmp/nvm-casse" \
+    bash -c 'set -euo pipefail; source scripts/node.sh; '"$2" 2>&1)
+}
+check "node.sh, nvm en échec et pas de Node : l'appelant continue" \
+  same "$(node_sh "$tmp/faux" 'activer_node >/dev/null || echo absent')" absent
+check "node.sh, Node du PATH convenable : nvm n'est pas chargé" \
+  same "$(node_sh "$tmp/bon-node" 'activer_node && echo pret')" pret
 
 if ((fails)); then echo "$fails vérification(s) en échec"; exit 1; fi
 echo "aide : toutes les vérifications passent"

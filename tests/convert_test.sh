@@ -1232,6 +1232,14 @@ fi
 
 if ((fails)); then
   echo "--- dernier stderr de convert.sh"; cat "$tmp/stderr"
+  # Avec le vrai docling : ce qu'il a dit de la figure du PDF de test (classe, page, tri).
+  if [[ -f ${dst:-}/media/figure_images/images.json ]]; then
+    echo "--- images de figure.pdf"
+    python3 -I -c 'import json, sys
+for e in json.load(open(sys.argv[1])):
+    print({k: e.get(k) for k in ("classe", "confiance", "page", "gardee", "raison_rejet", "largeur", "hauteur")})' \
+      "$dst/media/figure_images/images.json"
+  fi
   echo "$fails vérification(s) en échec"; exit 1
 fi
 echo "convert.sh : toutes les vérifications passent"

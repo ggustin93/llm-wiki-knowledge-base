@@ -40,22 +40,26 @@ verifier() {
 
 # refuser_hors_git : lit des chemins séparés par des octets nuls, et refuse ce qui ne se versionne
 # jamais : tout fichier sous raw/ (sources, conversions, listes locales), même ajouté de force, et les
-# copies des listes locales (noms connus, mots propres à la base), où qu'elles soient. Un chemin sous
-# raw/ n'est pas réaffiché : il peut contenir un nom. Casse ignorée, comme sur un disque qui l'ignore ;
+# copies des listes locales (noms connus, mots propres à la base), où qu'elles soient. Aucun chemin
+# n'est réaffiché : un dossier peut porter un nom. Casse ignorée, comme sur un disque qui l'ignore ;
 # les copies se reconnaissent comme celles de l'annuaire (« noms-connus 2.txt », « .noms-connus.txt.swp »).
 refuser_hors_git() {
-  local chemin code=0 sous_raw=0
+  local chemin code=0 sous_raw=0 listes=0
   local motif='^\.?(noms-connus|termes-prives)([^[:alnum:]].*)?\.txt.*$'
   shopt -s nocasematch
   while IFS= read -r -d '' chemin; do
     if [[ $chemin == raw || $chemin == raw/* ]]; then # « raw » seul : un lien versionné vers le dossier
       sous_raw=$((sous_raw + 1))
     elif [[ ${chemin##*/} =~ $motif ]]; then
-      echo "hors-git: $chemin (cette liste locale ne se versionne pas)" >&2
-      code=1
+      listes=$((listes + 1))
     fi
   done
   shopt -u nocasematch
+  if ((listes)); then
+    echo "hors-git: $listes liste(s) locale(s), noms connus ou mots propres à la base, qui ne se" \
+      "versionnent pas (les trouver : git ls-files | grep -iE 'noms-connus|termes-prives')" >&2
+    code=1
+  fi
   if ((sous_raw)); then
     echo "hors-git: $sous_raw fichier(s) sous raw/, qui ne se versionne jamais" \
       "(les retirer de l'index : git rm -r --cached raw)" >&2
@@ -66,21 +70,22 @@ refuser_hors_git() {
 
 # refuser_annuaire : lit des chemins séparés par des octets nuls, et refuse l'annuaire local des
 # personnes (noms complets, scripts/annuaire.py), ses copies et sauvegardes, où qu'ils soient, y compris
-# ajouté de force sous raw/. Sans la liste des noms, il passerait le contrôle donnee-perso.
+# ajouté de force sous raw/. Sans la liste des noms, il passerait le contrôle donnee-perso. Son chemin
+# n'est pas réaffiché : un dossier peut porter un nom.
 # Reconnus : annuaire.md suivi de n'importe quoi (.bak, ~) ou précédé d'un point, et les copies
 # « annuaire 2.md », « annuaire (2).md », « annuaire copie.md », « annuaire - Copy (2).md »…
 # ponytail: reconnu à son nom de fichier ; renommé autrement, copie à une autre extension comprise, il
 # n'est arrêté que s'il arrive dans wiki/.
 refuser_annuaire() {
-  local chemin code=0
+  local chemin trouves=0
   local motif='^(\.?annuaire\.md.*|annuaire( -)?( cop(ie|y))?( [0-9]{1,2}| ?\([0-9]{1,2}\))?\.md)$'
   shopt -s nocasematch
   while IFS= read -r -d '' chemin; do
-    if [[ ${chemin##*/} =~ $motif ]]; then
-      echo "annuaire: $chemin (l'annuaire local des personnes ne se versionne pas)" >&2
-      code=1
-    fi
+    if [[ ${chemin##*/} =~ $motif ]]; then trouves=$((trouves + 1)); fi
   done
   shopt -u nocasematch
-  return $code
+  ((trouves)) || return 0
+  echo "annuaire: $trouves fichier(s) : l'annuaire local des personnes ne se versionne pas" \
+    "(les trouver : git ls-files | grep -i annuaire)" >&2
+  return 1
 }

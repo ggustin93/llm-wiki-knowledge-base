@@ -39,7 +39,8 @@ else
 fi
 # On les exécute : sans les outils en ligne de commande, macOS laisse à leur place des leurres.
 git --version >/dev/null 2>&1 || manque+=("git : $pour_git")
-python3 -I -c '' >/dev/null 2>&1 || manque+=("python3 : $pour_python")
+python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 \
+  || manque+=("python3, version 3.9 ou plus : $pour_python")
 # grep sans -q : il lit toute la liste, donc pandoc n'est pas coupé en cours d'écriture (pipefail).
 pandoc --list-input-formats 2>/dev/null | grep -x pptx >/dev/null \
   || manque+=("pandoc, dans une version qui lit les pptx : $pour_pandoc")

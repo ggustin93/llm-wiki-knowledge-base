@@ -152,6 +152,14 @@ for (const value of refusedHtml) {
 check("commentaire seul : nœud retiré", md(para({ type: "text", value: "a" }, html("<!-- page 3 -->"))).children[0].children.length === 1)
 check("commentaire en bloc : nœud retiré", md(html("<!-- note\nsur deux lignes -->\n")).children.length === 0)
 check("commentaire vide : nœud retiré", md(html("<!---->")).children.length === 0)
+const commente = md(html("<!-- note interne --><script>x</script>")).children[0]
+check("commentaire devant une balise refusée : le code montré ne le contient pas",
+  commente.type === "code" && commente.value === "<script>x</script>")
+// Retirer un commentaire peut en former un autre, ou une balise : le reste est relu sans exception.
+check("commentaire formé par le retrait d'un autre : refusé",
+  md(html("<!-<!-- a -->- b -->")).children[0].type === "code")
+check("balise formée par le retrait d'un commentaire : refusée",
+  md(html("<scr<!-- a -->ipt>x</script>")).children[0].type === "code")
 check("commentaire et balises nues : le commentaire seul est retiré",
   md(html("<details><!-- note --><summary>T</summary>")).children[0].value === "<details><summary>T</summary>")
 
@@ -188,7 +196,9 @@ check("transformateur Markdown : un nom, et un plugin qui filtre l'arbre",
 
 process.exit(fails ? 1 : 0)
 JS
-node "$tmp/essai.mjs" "$repo/scripts/quartz/sanitize-html.js" || fails=$((fails + 1))
+# Une copie en .mjs : sans « "type": "module" » à côté, un vieux Node lirait le .js en CommonJS.
+cp "$repo/scripts/quartz/sanitize-html.js" "$tmp/sanitize-html.mjs"
+node "$tmp/essai.mjs" "$tmp/sanitize-html.mjs" || fails=$((fails + 1))
 
 if ((fails)); then echo "sanitize-html : $fails échec(s)"; exit 1; fi
 echo "sanitize-html : toutes les vérifications passent"

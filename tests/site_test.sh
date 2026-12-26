@@ -146,6 +146,10 @@ Texte <img src=x onerror="alert(1)"> puis <a href="javascript:alert(2)">lien</a>
 Surlignage ==<img src=x onerror=alert(6)>== et H<sub>2</sub>O.
 
 <!-- un commentaire -->
+
+Entités ==&lt;div class="explorer" data-data-fns="MARQUEUR1"&gt;x&lt;/div&gt;== et ==\<div class="explorer" data-data-fns="MARQUEUR2"\>==.
+
+Alias [[sain|&lt;div class="explorer" data-data-fns="MARQUEUR3"&gt;x&lt;/div&gt;]], inclusion ![[sain|&lt;div class="explorer" data-data-fns="MARQUEUR4"&gt;]], image ![[schema.png|&lt;div class="explorer" data-data-fns="MARQUEUR5"&gt;]].
 MD
   cat >"$reel/wiki/sain.md" <<'MD'
 ---
@@ -185,6 +189,11 @@ MD
                '"sortFn":"MARQUEUR"' 'sortFn&quot;:&quot;MARQUEUR&quot;}"'; do
     check "vrai Quartz : « $motif » absent du rendu" bash -c '! grep -qiF -- "$1" "$2"' _ "$motif" "$actif"
   done
+  # Du HTML écrit en entités ou avec des barres obliques n'est du texte que tant que les plugins de
+  # Quartz ne le recollent pas dans du HTML : ce contrôle le dira si une version le fait.
+  check "vrai Quartz : les charges en entités sont rendues" grep -q 'MARQUEUR1' "$actif"
+  check "vrai Quartz : aucune ne devient un attribut" \
+    bash -c '! grep -qE "<[a-zA-Z][^<>]* data-data-fns=\"MARQUEUR" "$1"' _ "$actif"
   for motif in 'callout' '<table' 'mermaid' '<details' '<kbd' 'href="https://example.org/a?b=1#c"' 'href="./actif"'; do
     check "vrai Quartz : « $motif » gardé dans une page saine" grep -qF -- "$motif" "$sain"
   done

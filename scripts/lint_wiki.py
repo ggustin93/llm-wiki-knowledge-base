@@ -12,7 +12,8 @@ Une ligne par problème sur stdout, préfixée par sa catégorie :
   source-sans-page   une conversion de raw/md/ n'a pas de page type: source (hors
                      sources exclues, copies et exports PDF listés dans inventaire.txt)
   source-disparue    une citation [[raw/md/...]], ou un chemin de sources: du frontmatter, pointe
-                     vers une conversion absente
+                     vers une conversion absente (un chemin de sources: se lit à la lettre : un
+                     fichier .md des conversions, extension écrite ou non)
   html-actif         une page contient du HTML que l'interface web exécuterait : <script>,
                      <iframe>, <object>, <embed>, attribut on…=, adresse javascript: ; le code
                      n'en est pas exempté (pour en parler, écrire « &lt; »)
@@ -36,6 +37,7 @@ des segments de code est ignoré.
 
 from __future__ import annotations
 
+import bisect
 import datetime
 import html
 import json
@@ -169,15 +171,19 @@ def tag_at(text: str, start: int) -> tuple[str, list[str], int]:
     return tag, names, i
 
 
+def line_finder(text: str):
+    """Donne la ligne d'une position du texte. Les débuts de ligne sont relevés une fois : recompter
+    les retours à la ligne devant chaque trouvaille bloquerait le lint sur un fichier qui en a des milliers."""
+    starts = [i + 1 for i, char in enumerate(text) if char == "\n"]
+    return lambda position: bisect.bisect_right(starts, position) + 1
+
+
 def active_html(text: str) -> list[tuple[int, str]]:
     """(ligne, nature) de chaque HTML actif du texte.
 
     Le code n'est pas exempté : ce que ce script tiendrait pour un bloc ou un segment de code,
     l'interface web peut le rendre (accent grave échappé, bloc à l'intérieur d'un bloc HTML).
     """
-    def line_of(match: re.Match) -> int:
-        return match.string.count("\n", 0, match.start()) + 1
-
     found: set[tuple[int, str]] = set()
     # Le texte est lu deux fois : tel quel, puis sans les « > » de citation en tête de ligne, que
     # Markdown retire avant de lire le HTML (une balise écrite sur plusieurs lignes d'une citation).
@@ -188,23 +194,25 @@ def active_html(text: str) -> list[tuple[int, str]]:
         # le texte jusqu'au bout : au-delà de ce budget de lecture, la page est refusée sans être
         # lue plus loin, plutôt que de bloquer le lint et les hooks.
         budget = 50 * len(variant) + 10_000
+        line_of = line_finder(variant)
         for start in TAG_START_RE.finditer(variant):
             tag, attributes, end = tag_at(variant, start.start())
             if tag in ACTIVE_TAGS:
-                found.add((line_of(start), "balise active"))
+                found.add((line_of(start.start()), "balise active"))
             if any(name.startswith("on") for name in attributes):
-                found.add((line_of(start), "attribut on…"))
+                found.add((line_of(start.start()), "attribut on…"))
             budget -= end - start.start()
             if budget < 0:
-                found.add((line_of(start), "balises non fermées, trop nombreuses pour être lues"))
+                found.add((line_of(start.start()), "balises non fermées, trop nombreuses pour être lues"))
                 break
         # Filet : une balise que la lecture ci-dessus découperait autrement.
-        found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
-        found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
+        found |= {(line_of(m.start()), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
+        found |= {(line_of(m.start()), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
         # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
         # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
         address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", variant))
-        found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
+        line_of = line_finder(address)
+        found |= {(line_of(m.start()), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
     return sorted(found)
 
 
@@ -278,6 +286,7 @@ def split_inline_list(text: str, raw: bool = False) -> list[str]:
     current: list[str] = []
     quote = ""
     escaped = False
+    started = False  # l'élément en cours a déjà autre chose que des espaces
     for char in text:
         if escaped:
             current.append(char)
@@ -288,15 +297,18 @@ def split_inline_list(text: str, raw: bool = False) -> list[str]:
                 escaped = True
             elif char == quote:
                 quote = ""
-        elif char in "\"'" and not "".join(current).strip():
+        elif char in "\"'" and not started:
             # Comme en YAML : un guillemet n'en est un qu'en tête d'élément (« l'annexe » n'en ouvre pas).
             quote = char
             current.append(char)
         elif char == ",":
             items.append("".join(current))
             current = []
+            started = False
+            continue
         else:
             current.append(char)
+        started = started or not char.isspace()
     items.append("".join(current))
     return [item if raw else unquote(item) for item in items if item.strip()]
 
@@ -429,6 +441,23 @@ def conversion_exists(conversions: Path, relative: str) -> bool:
     return base.is_file() or base.with_name(base.name + ".md").is_file()
 
 
+def declared_relative(declared: str) -> str:
+    """Le chemin d'un élément de sources:, relatif au dossier des conversions."""
+    prefix = RAW_PREFIX + "/"
+    return declared[len(prefix):] if declared.startswith(prefix) else declared
+
+
+def declared_exists(conversions: Path, relative: str) -> bool:
+    """Un chemin de sources: se lit à la lettre, sans la souplesse d'un wikilink (« #titre », « |alias ») :
+    un fichier .md des conversions, extension écrite ou non, sans sortir de leur dossier."""
+    if not relative or relative.startswith("/") or ".." in relative.split("/"):
+        return False
+    candidates = [relative + ".md"]
+    if relative.endswith(".md"):
+        candidates.append(relative)
+    return any((conversions / name).is_file() for name in candidates)
+
+
 def ignored_sources(conversions: Path) -> set[str]:
     """Les sources que l'inventaire de la conversion dit exclues (.kbignore), en double ou exports PDF.
 
@@ -500,7 +529,9 @@ def reference(match: re.Match, before: str) -> bool:
 # ponytail: formes écrites usuelles seulement (pas d'adresse « nom (at) domaine ») ; un numéro
 # d'entreprise en 045 à 049 écrit sans « BE », « TVA », « BCE » ni « KBO » devant passe pour un mobile.
 PERSONAL_PATTERNS = [
-    ("adresse e-mail", re.compile(r"[\w.+%-]+@(?:[\w-]+\.)+[^\W\d_]{2,}(?![\w-]|\.\w)"), file_name),
+    # « (?<!…) » : une adresse ne commence qu'en tête de mot. Sans lui, un long mot sans « @ » serait
+    # relu en entier depuis chacune de ses lettres.
+    ("adresse e-mail", re.compile(r"(?<![\w.+%-])[\w.+%-]+@(?:[\w-]+\.)+[^\W\d_]{2,}(?![\w-]|\.\w)"), file_name),
     ("IBAN belge", re.compile(r"(?<![^\W_])BE[ \u00a0]?\d{2}(?:[ \u00a0.-]?\d{4}){3}(?!\d)", re.I), None),
     ("numéro de registre national",
      re.compile(r"(?<!\d)\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}(?!\d)"), None),
@@ -531,6 +562,10 @@ def valid_nrn(match: re.Match) -> bool:
     return any(97 - int(n) % 97 == int(key) for n in (number, "2" + number))
 
 
+# Ce qui se lit devant une trouvaille pour y reconnaître une exception (« TVA », « Réf. »).
+BEFORE_LENGTH = 200
+
+
 def name_patterns(conversions: Path) -> list[re.Pattern]:
     names, _ = read_known_names(conversions / KNOWN_NAMES)
     return [p for p in map(name_regex, names) if p]
@@ -539,25 +574,39 @@ def name_patterns(conversions: Path) -> list[re.Pattern]:
 def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
     """(ligne, catégorie) de chaque donnée personnelle du texte."""
     found = []
-
-    def blank(match: re.Match) -> str:
-        return re.sub(r"[^\n]", " ", match.group())
+    # Effacer une trouvaille garde ses retours à la ligne : les lignes sont celles du texte.
+    line_of = line_finder(text)
 
     rest = text
     for kind, pattern, ignored in PERSONAL_PATTERNS:
-        for m in pattern.finditer(rest):
-            before = rest[rest.rfind("\n", 0, m.start()) + 1 : m.start()]
-            if not (ignored and ignored(m, before)):
-                found.append((rest.count("\n", 0, m.start()) + 1, kind))
-        rest = pattern.sub(blank, rest)
+        def note(match: re.Match) -> str:
+            """Relève la trouvaille, sauf exception, et l'efface pour les motifs suivants."""
+            # Le début de sa ligne, borné : une exception se lit dans les mots juste devant.
+            start = max(match.start() - BEFORE_LENGTH, 0)
+            before = match.string[start : match.start()].rpartition("\n")[2]
+            if not (ignored and ignored(match, before)):
+                found.append((line_of(match.start()), kind))
+            return re.sub(r"[^\n]", " ", match.group())
+
+        rest = pattern.sub(note, rest)
     found += [
-        (rest.count("\n", 0, m.start()) + 1, "numéro de registre national")
+        (line_of(m.start()), "numéro de registre national")
         for m in BARE_NRN_RE.finditer(rest) if valid_nrn(m)
     ]
     folded = strip_accents(text)
+    line_of = line_finder(folded)
     for pattern in names:
-        found += [(folded.count("\n", 0, m.start()) + 1, "nom connu") for m in pattern.finditer(folded)]
+        found += [(line_of(m.start()), "nom connu") for m in pattern.finditer(folded)]
     return sorted(set(found))
+
+
+MASKED = "[chemin masqué]"
+
+
+def shown(path: str, names: list[re.Pattern]) -> str:
+    """Le chemin ou la cible à afficher : masqué s'il contient une donnée personnelle, que ce script
+    ne réaffiche jamais, dans aucune catégorie."""
+    return MASKED if personal_data(path, names) else path
 
 
 IMAGE_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
@@ -569,29 +618,33 @@ def is_image(data: bytes) -> bool:
 
 
 def decodings(data: bytes) -> list[str]:
-    """Les lectures possibles du fichier : UTF-8, et UTF-16 dans les deux sens s'il a des octets nuls.
+    """Les lectures possibles du fichier : UTF-8, et, s'il a des octets nuls, UTF-8 sans eux, puis avec
+    une espace à leur place (les retirer colle deux champs : « Appel+32… » n'a plus la forme d'un
+    numéro), et UTF-16 dans les deux sens.
 
     ponytail: toutes sont cherchées, plutôt que de deviner le codage ; l'UTF-32 n'est pas lu.
     """
     texts = [data.replace(b"\0", b"").decode("utf-8", errors="replace")]
     if b"\0" in data:
+        texts.append(data.replace(b"\0", b" ").decode("utf-8", errors="replace"))
         texts += [data.decode(codec, errors="replace").lstrip("\ufeff") for codec in ("utf-16-le", "utf-16-be")]
     return texts
 
 
-def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
+def check_personal_data(wiki: Path, conversions: Path, names: list[re.Pattern] | None = None) -> list[str]:
     """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
     leurs chemins."""
     if not (conversions / KNOWN_NAMES).is_file():
         print(f"note : pas de liste de noms connus ({conversions / KNOWN_NAMES}), "
               "les noms complets ne sont pas cherchés", file=sys.stderr)
-    names = name_patterns(conversions)
+    if names is None:
+        names = name_patterns(conversions)
     problems = []
     for path in sorted(p for p in wiki.rglob("*") if p.is_file()):
         relative = path.relative_to(wiki).as_posix()
         in_path = personal_data(relative, names)
         # Le chemin d'un fichier fautif n'est pas réaffiché non plus.
-        label = f"{str(wiki).rstrip('/')}/{'[chemin masqué]' if in_path else relative}"
+        label = f"{str(wiki).rstrip('/')}/{MASKED if in_path else relative}"
         problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
         data = path.read_bytes()
         # ponytail: une image n'est pas lue (ni ses métadonnées, ni le texte qu'elle montre). Tout
@@ -644,6 +697,11 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
     wiki_label = str(wiki).rstrip("/")
     conversions_label = str(conversions).rstrip("/")
 
+    names = name_patterns(conversions)
+
+    def label(slug: str) -> str:
+        return f"{wiki_label}/{shown(slug + '.md', names)}"
+
     pages = markdown_files(wiki)
     slugs = [slug_of(page, wiki) for page in pages]
     norm = {slug: quartz_slug(slug) for slug in slugs}
@@ -674,9 +732,7 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
                 continue
             resolved = resolve_slug(raw, slugs, norm, slug)
             if resolved is None:
-                problems.append(
-                    f"lien-mort: {wiki_label}/{slug}.md -> [[{normalize_target(raw)}]]"
-                )
+                problems.append(f"lien-mort: {label(slug)} -> [[{shown(normalize_target(raw), names)}]]")
                 continue
             if resolved and resolved != slug and slug not in EXEMPT_SLUGS:
                 inbound[resolved].add(slug)
@@ -685,7 +741,7 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
 
     for slug in slugs:
         problems += [
-            f"html-actif: {wiki_label}/{slug}.md:{line} ({kind})" for line, kind in active_html(texts[slug])
+            f"html-actif: {label(slug)}:{line} ({kind})" for line, kind in active_html(texts[slug])
         ]
 
     # Règles de page.
@@ -693,7 +749,7 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
         if slug in EXEMPT_SLUGS:
             continue
         meta = metas[slug]
-        page_label = f"{wiki_label}/{slug}.md"
+        page_label = label(slug)
 
         if not inbound[slug]:
             problems.append(f"orpheline: {page_label}")
@@ -750,18 +806,22 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
 
     # Citations, et chemins de sources: du frontmatter, vers une conversion absente.
     for slug in slugs:
-        declared = [f"{RAW_PREFIX}/{conversion_key(path)}" for path in list_value(metas[slug], "sources")]
-        for raw in sorted(set(cited.get(slug, []) + declared)):
+        for raw in sorted(set(cited.get(slug, []))):
             relative = raw_relative(raw) or ""
             if not in_lots(relative, lots):
                 continue
             if conversions_present and conversion_exists(conversions, relative):
                 continue
-            problems.append(
-                f"source-disparue: {wiki_label}/{slug}.md -> [[{normalize_target(raw)}]]"
-            )
+            problems.append(f"source-disparue: {label(slug)} -> [[{shown(normalize_target(raw), names)}]]")
+        for declared in sorted(set(list_value(metas[slug], "sources"))):
+            relative = declared_relative(declared)
+            if not in_lots(relative.removesuffix(".md"), lots):
+                continue
+            if conversions_present and declared_exists(conversions, relative):
+                continue
+            problems.append(f"source-disparue: {label(slug)} -> sources: {shown(declared, names)}")
 
-    return sorted(set(problems + check_personal_data(wiki, conversions)))
+    return sorted(set(problems + check_personal_data(wiki, conversions, names)))
 
 
 def valid_date(value: str) -> bool:

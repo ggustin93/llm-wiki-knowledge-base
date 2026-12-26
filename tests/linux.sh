@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Relance les tests de l'outillage dans un conteneur Ubuntu 24.04, pour vérifier qu'il tourne sous Linux.
 # Usage : tests/linux.sh   (requiert Docker ; l'image est construite au premier lancement)
-# Seuls les fichiers suivis par git sont copiés dans le conteneur : il ne voit ni raw/ ni site/.
+# Seuls les fichiers suivis par git sont copiés dans le conteneur, dans leur état de la copie de
+# travail : il ne voit ni raw/, ni site/, ni un brouillon non suivi.
 set -euo pipefail
+# -h, --help : l'en-tête de ce fichier, et rien d'autre.
+case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+[[ $# -eq 0 ]] || { echo "usage : $0" >&2; exit 2; }
 racine=$(cd "$(dirname "$0")/.." && pwd -P)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/kb-linux.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -23,7 +27,7 @@ RUN git config --global user.name test && git config --global user.email test@ex
 WORKDIR /repo
 DOCKERFILE
 
-(cd "$racine" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$tmp/repo"
+(cd "$racine" && git ls-files -z | tar --null -T - -cf -) | tar -xf - -C "$tmp/repo"
 
 docker run --rm -v "$tmp/repo":/repo kb-linux-test bash -c '
   git init -q . && git add -A && git commit -qm base
