@@ -88,7 +88,7 @@ FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$")
 # de nettoyer le HTML au rendu, dans l'interface web.
 ACTIVE_TAGS = {"script", "iframe", "object", "embed"}
 ACTIVE_TAG_RE = re.compile(r"<\s*(?:%s)\b" % "|".join(sorted(ACTIVE_TAGS)), re.I)
-# Seconde lecture, sans état : un attribut on… dans une balise, quoi qui la précède.
+# Lecture de secours : un attribut on… dans une balise que l'analyseur ne reconnaît pas.
 EVENT_ATTRIBUTE_RE = re.compile(r"<[a-z][^<>]*[\s/\"']on[a-z]+\s*=", re.I)
 # Un navigateur ignore tabulations et sauts de ligne au milieu d'une adresse.
 JAVASCRIPT_RE = re.compile(r"[\t\n\r]*".join("javascript") + r"[\t\n\r]*:", re.I)
@@ -123,22 +123,40 @@ def strip_code(text: str) -> str:
     return CODESPAN_RE.sub("", FENCE_RE.sub("", text))
 
 
-class ActiveHtmlParser(HTMLParser):
-    """Relève les balises actives et les attributs on…, comme un navigateur lit les balises."""
+TAG_START_RE = re.compile(r"<(?=[a-z])", re.I)
+
+
+class FirstTag(HTMLParser):
+    """S'arrête au premier événement, et ne retient qu'une balise ouvrante placée en tête du texte."""
+
+    class Done(Exception):
+        """Premier événement reçu : la suite du texte n'est pas lue."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.found: set[tuple[int, str]] = set()
-
-    def set_cdata_mode(self, *args: object, **kwargs: object) -> None:
-        """Sans effet : après un <script> ou un <style>, les balises suivantes restent lues."""
+        self.tag = ""
+        self.attributes: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        line = self.getpos()[0]
-        if tag in ACTIVE_TAGS:
-            self.found.add((line, "balise active"))
-        if any(name.startswith("on") for name, _ in attrs):
-            self.found.add((line, "attribut on…"))
+        if self.getpos() == (1, 0):
+            self.tag, self.attributes = tag, [name for name, _ in attrs]
+        raise FirstTag.Done
+
+    def stop(self, *args: object) -> None:
+        raise FirstTag.Done
+
+    handle_endtag = handle_data = handle_comment = handle_decl = handle_pi = unknown_decl = stop
+
+
+def tag_at(text: str) -> tuple[str, list[str]]:
+    """(nom, noms des attributs) de la balise ouvrante par laquelle le texte commence, ou ("", [])."""
+    parser = FirstTag()
+    try:
+        parser.feed(text)
+        parser.close()
+    except FirstTag.Done:
+        pass
+    return parser.tag, parser.attributes
 
 
 def active_html(text: str) -> list[tuple[int, str]]:
@@ -150,12 +168,16 @@ def active_html(text: str) -> list[tuple[int, str]]:
     def line_of(match: re.Match) -> int:
         return match.string.count("\n", 0, match.start()) + 1
 
-    parser = ActiveHtmlParser()
-    parser.feed(text)
-    parser.close()
-    found = parser.found
-    # L'analyseur garde un état : un commentaire ouvert ou un guillemet non fermé lui cachent la
-    # suite, que l'interface web peut pourtant rendre. D'où cette seconde lecture, sans état.
+    found: set[tuple[int, str]] = set()
+    # Chaque « < » suivi d'une lettre est lu comme le début d'une balise, à neuf : ce qui précède
+    # (commentaire ouvert, guillemet non fermé, <style> cité) ne peut pas la cacher.
+    for start in TAG_START_RE.finditer(text):
+        tag, attributes = tag_at(text[start.start():])
+        if tag in ACTIVE_TAGS:
+            found.add((line_of(start), "balise active"))
+        if any(name.startswith("on") for name in attributes):
+            found.add((line_of(start), "attribut on…"))
+    # Une balise que l'analyseur ne reconnaît pas (non fermée, guillemets dépareillés).
     found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(text)}
     found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(text)}
     # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées

@@ -623,6 +623,10 @@ html() { # html <texte ajouté à une page>
   run "$tmp/html"
 }
 actif() { signale 1 "html-actif: $tmp/html/wiki/concepts/archives.md:"; }
+actif_au_moins() { # une ligne ou plus, toutes html-actif : un guillemet non fermé peut en donner deux
+  [ "$code" -eq 1 ] && printf '%s\n' "$out" | grep -qF "html-actif: $tmp/html/wiki/concepts/archives.md:" \
+    && ! printf '%s\n' "$out" | grep -qv '^html-actif: '
+}
 html '<script>alert(1)</script>'
 verdict "html-actif : <script>" actif
 html '< SCRIPT src="https://exemple.org/x.js">'
@@ -657,6 +661,10 @@ verdict "html-actif : attribut on… après un « > » entre guillemets" actif
 for avant in '`<style>`' '`<textarea>`' '`<!--`' '<a title="'; do
   html "$avant"$'\n\n''<img src=x onerror=alert(1)>'
   verdict "html-actif : attribut on… après $avant" actif
+  for valeur in '>' '<'; do
+    html "$avant"$'\n\n''<img alt="'"$valeur"'" src=x onerror=alert(1)>'
+    verdict "html-actif : attribut on… après $avant, avec « $valeur » entre guillemets" actif_au_moins
+  done
 done
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
