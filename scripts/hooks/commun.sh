@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Commun aux hooks. À charger avec « source », ne s'exécute pas.
 outils=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # La liste des noms connus est hors git, sous raw/md/ de la copie de travail principale : un worktree

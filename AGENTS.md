@@ -17,7 +17,7 @@ raw/md/                conversions Markdown, frontmatter source: (gitignoré, r�
 raw/md/*.json          sortie JSON de docling, à côté du Markdown (classes, pages, légendes)
 raw/md/media/          images extraites, un dossier <document>_images/ avec images.json et _rejected/
 raw/md/media/.seules/  images seules du corpus (jpg, png), avec leur images.json et _rejected/
-raw/md/noms-connus.txt noms complets connus, un par ligne (« - Nom » : exclu) : créé par la conversion, alimenté par les e-mails, complétable à la main
+raw/md/noms-connus.txt noms complets connus, un par ligne (« - Nom » : exclu) : créé vide par `new-kb.sh` ou par la conversion, alimenté par les e-mails, complétable à la main
 raw/md/inventaire.txt  formats non convertis, exclusions, copies, exports PDF, retraits et délais dépassés, réécrit à chaque conversion
 raw/md/.zips/          originaux extraits des zips
 wiki/                  pages rédigées, versionnées : la source de vérité
@@ -34,7 +34,7 @@ Recherche : qmd (index local, global à la machine), avec les collections `<KB_N
 Hooks git (`scripts/hooks/`, activés par `core.hooksPath` depuis `setup.sh` et `new-kb.sh`, via `scripts/install-hooks.sh`), avec la vérification `donnee-perso` et le refus de ce qui ne se versionne jamais : l'annuaire local (voir « Annuaire local des personnes »), tout fichier sous `raw/`, même ajouté de force, et les copies des listes locales (`noms-connus.txt`, `termes-prives.txt`) :
 - `pre-commit` vérifie tous les fichiers indexés, hors `tests/` : wiki, notes, tickets, relais. Git ne l'appelle ni pour une fusion sans conflit ni pour un cherry-pick : ceux-là passent, et c'est `pre-push` qui les arrête.
 - `pre-push` relit chaque commit que le dépôt distant n'a pas encore : les fichiers (hors `tests/`) que ce commit modifie, dans la version de ce commit. Une donnée corrigée par un commit suivant refuse donc le push, puisqu'elle partirait avec l'historique ; le refus nomme le commit. Le signaler à l'humain, qui décide : réécrire l'historique avant de pousser, ou `KB_HISTORIQUE=1 git push …`, qui ne relit que la dernière version de chaque fichier. Les fichiers qu'aucun de ces commits ne modifie ne sont pas relus.
-- La liste des noms connus est celle de la copie de travail principale (`raw/md/noms-connus.txt`), y compris depuis un worktree lié. Si elle manque (clone frais, avant toute conversion), commit et push sont refusés : lancer `scripts/convert.sh`, qui la crée même vide. `KB_SANS_NOMS=1 git commit …` (ou `git push`) passe sans chercher les noms, les autres données restant bloquées ; c'est à l'humain de le décider.
+- La liste des noms connus est celle de la copie de travail principale (`raw/md/noms-connus.txt`), y compris depuis un worktree lié. Une base neuve la reçoit vide de `new-kb.sh`. Si elle manque (clone d'une base existante, avant toute conversion), commit et push sont refusés : lancer `scripts/convert.sh`, qui la crée même vide. `KB_SANS_NOMS=1 git commit …` (ou `git push`) passe sans chercher les noms, les autres données restant bloquées ; c'est à l'humain de le décider.
 - Un refus se corrige, sans `--no-verify`. `tests/` en est exclu : ses fixtures, fictives, contiennent exprès des adresses et des numéros.
 
 Règles communes :

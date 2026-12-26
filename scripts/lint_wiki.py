@@ -89,8 +89,10 @@ ACTIVE_TAGS = {"script", "iframe", "object", "embed"}
 ACTIVE_TAG_RE = re.compile(r"<\s*(?:%s)\b" % "|".join(sorted(ACTIVE_TAGS)), re.I)
 # Lecture de secours : un attribut on… dans une balise que l'analyseur ne reconnaît pas.
 EVENT_ATTRIBUTE_RE = re.compile(r"<[a-z][^<>]*[\s/\"']on[a-z]+\s*=", re.I)
-# Un navigateur ignore tabulations et sauts de ligne au milieu d'une adresse.
-JAVASCRIPT_RE = re.compile(r"[\t\n\r]*".join("javascript") + r"[\t\n\r]*:", re.I)
+# Un navigateur retire tabulations et fins de ligne d'une adresse ; Markdown retire, en tête de la
+# ligne suivante, l'indentation d'une liste et les « > » de citation.
+URL_BREAK = r"(?:[\t\r]|\n[ \t>]*)*"
+JAVASCRIPT_RE = re.compile(URL_BREAK.join("javascript") + URL_BREAK + ":", re.I)
 # « \: » : Markdown retire la barre oblique devant un signe de ponctuation.
 MARKDOWN_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
 

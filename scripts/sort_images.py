@@ -296,6 +296,10 @@ def main(conversions: Path) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        sys.exit(0)
     if len(sys.argv) != 2:
-        sys.exit("usage : sort_images.py <dossier des conversions>")
+        print("usage : python3 -I scripts/sort_images.py <dossier des conversions>", file=sys.stderr)
+        sys.exit(2)
     main(Path(sys.argv[1]))

@@ -29,7 +29,6 @@ check "new-kb.sh : réussit" bash "$repo/scripts/new-kb.sh" "$kb" demo
 check "new-kb.sh : hooks installés" same "$(git -C "$kb" config --local core.hooksPath)" scripts/hooks
 for h in pre-commit pre-push; do check "$h versionné et exécutable" test -x "$kb/scripts/hooks/$h"; done
 
-mkdir -p "$kb/raw/md" && : >"$kb/raw/md/noms-connus.txt" # comme après une première conversion
 git init -q --bare -b main "$tmp/distant.git"
 git -C "$kb" remote add origin "$tmp/distant.git"
 check "push sain : accepté" git -C "$kb" push -q origin main
@@ -269,6 +268,26 @@ chmod +x "$tmp/faux"/* "$clone/scripts/site.sh"
 check "clone : sans hooks au départ" same "$(git -C "$clone" config core.hooksPath)" ""
 check "setup.sh : réussit" env PATH="$tmp/faux:$PATH" NVM_DIR="$tmp/nvm" bash "$clone/scripts/setup.sh"
 check "setup.sh : hooks installés" same "$(git -C "$clone" config --local core.hooksPath)" scripts/hooks
+
+# Les hooks d'abord : un prérequis manquant ne laisse pas la base sans protection.
+clone2="$tmp/clone2"
+git clone -q "$tmp/distant.git" "$clone2"
+cp "$clone/scripts/site.sh" "$clone2/scripts/site.sh"
+mkdir -p "$tmp/sans-pandoc" "$tmp/vieux-node" "$tmp/sans-nvm"
+cp "$tmp/faux"/* "$tmp/sans-pandoc/" && printf '#!/bin/sh\nexit 0\n' >"$tmp/sans-pandoc/pandoc"
+setup() { # setup <dossier d'outils factices> <NVM_DIR> <clone>
+  env PATH="$1:$PATH" NVM_DIR="$2" bash "$3/scripts/setup.sh" >"$tmp/setup.out" 2>&1
+}
+check "setup.sh sans pandoc : échoue" echoue setup "$tmp/sans-pandoc" "$tmp/nvm" "$clone2"
+check "setup.sh sans pandoc : le dit" grep -q 'pandoc' "$tmp/setup.out"
+check "setup.sh sans pandoc : hooks installés quand même" \
+  same "$(git -C "$clone2" config --local core.hooksPath)" scripts/hooks
+
+# Node : celui du PATH convient s'il a la bonne version, sans nvm (Homebrew, fnm, paquet système).
+check "setup.sh, Node du PATH et pas de nvm : réussit" setup "$tmp/faux" "$tmp/sans-nvm" "$clone2"
+cp "$tmp/faux"/* "$tmp/vieux-node/" && printf '#!/bin/sh\nexit 1\n' >"$tmp/vieux-node/node"
+check "setup.sh, Node trop ancien et pas de nvm : échoue" echoue setup "$tmp/vieux-node" "$tmp/sans-nvm" "$clone2"
+check "setup.sh, Node trop ancien : le dit" grep -q 'Node' "$tmp/setup.out"
 
 if ((fails)); then echo "$fails vérification(s) en échec"; exit 1; fi
 echo "hooks : toutes les vérifications passent"

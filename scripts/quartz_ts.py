@@ -12,6 +12,8 @@ de premier niveau. Sans raw/md/ (clone neuf), seuls ces libellés s'appliquent.
 Usage : python3 -I scripts/quartz_ts.py <racine du dépôt> <fichier quartz.ts à écrire>
 """
 
+from __future__ import annotations
+
 import json
 import re
 import sys
@@ -88,6 +90,13 @@ export const layout = await loadQuartzLayout()
 
 
 def main() -> None:
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        sys.exit(0)
+    if len(sys.argv) != 3:
+        print("usage : python3 -I scripts/quartz_ts.py <racine du dépôt> <fichier quartz.ts à écrire>",
+              file=sys.stderr)
+        sys.exit(2)
     racine, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     sortie.write_text(quartz_ts(noms(racine), titre(racine)), encoding="utf-8")
 

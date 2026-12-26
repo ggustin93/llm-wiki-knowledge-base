@@ -3,20 +3,27 @@
 # Seules notre config (quartz.config.yaml) et nos retouches d'affichage (quartz.custom.scss), à la racine, sont versionnées ; site/ est régénéré au besoin.
 # Usage : scripts/site.sh [--prepare | options de « quartz build »]
 set -euo pipefail
+# -h, --help : l'en-tête de ce fichier, et rien d'autre.
+case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 cd "$(dirname "$0")/.."
 QUARTZ_VERSION=v5.4.2
 
 source scripts/node.sh
 activer_node || {
-  echo "Node >= $NODE_MIN introuvable via nvm : nvm install $NODE_MAJEURE (détail : scripts/setup.sh)" >&2
+  echo "Node $NODE_MAJEURE, version $NODE_MIN ou plus, introuvable dans le PATH comme par nvm" \
+    "(détail : scripts/setup.sh)" >&2
   exit 1
 }
 
 if [[ ! -d site ]]; then
-  git clone --quiet --depth 1 --branch "$QUARTZ_VERSION" https://github.com/jackyzha0/quartz.git site
-  # site/ garde son propre .git : sinon Quartz applique notre .gitignore (qui exclut site/) et ne voit aucune page.
-  rm -rf site/content
-  (cd site && npm ci --silent)
+  # Installé dans site.partiel, renommé une fois complet : un clone ou un « npm ci » interrompu ne
+  # laisse pas un site/ à moitié installé, que la relance prendrait pour bon.
+  rm -rf site.partiel
+  git clone --quiet --depth 1 --branch "$QUARTZ_VERSION" https://github.com/jackyzha0/quartz.git site.partiel
+  # Il garde son propre .git : sinon Quartz applique notre .gitignore (qui exclut site/) et ne voit aucune page.
+  rm -rf site.partiel/content
+  (cd site.partiel && npm ci --silent)
+  mv site.partiel site
 fi
 
 cd site

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Prépare la machine pour cette base : prérequis, recherche qmd, interface web.
 # Idempotent : relancé, il garde ce qui existe et ne supprime aucune collection.
+# Usage : scripts/setup.sh
 set -euo pipefail
+# -h, --help : l'en-tête de ce fichier, et rien d'autre.
+case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+[[ $# -eq 0 ]] || { echo "usage : scripts/setup.sh" >&2; exit 2; }
 cd "$(dirname "$0")/.."
 racine=$(pwd -P)
 
@@ -9,16 +13,16 @@ racine=$(pwd -P)
 source ./kb.env
 : "${KB_NAME:?kb.env doit définir KB_NAME}"
 
-# --- Prérequis : tous vérifiés avant de rien modifier --------------------------
+# --- Hooks git, d'abord : aucune donnée personnelle ne part dans le wiki versionné -------
+# Ils ne demandent que git et python3 : un autre prérequis manquant ne laisse pas la base sans eux.
+git --version >/dev/null 2>&1 && scripts/install-hooks.sh
+
+# --- Prérequis : tous vérifiés avant d'installer quoi que ce soit ----------------
 manque=()
 source scripts/node.sh
-if [[ -s $nvm_sh ]]; then
-  # Dans un sous-shell : le PATH de l'appelant, où qmd est peut-être déjà installé, reste intact.
-  (activer_node) >/dev/null 2>&1 || manque+=("Node >= $NODE_MIN : nvm install $NODE_MAJEURE")
-else
-  manque+=("nvm : curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash")
-  manque+=("Node >= $NODE_MIN (après nvm) : nvm install $NODE_MAJEURE")
-fi
+# Dans un sous-shell : le PATH de l'appelant, où qmd est peut-être déjà installé, reste intact.
+(activer_node) >/dev/null 2>&1 \
+  || manque+=("Node $NODE_MAJEURE, version $NODE_MIN ou plus, dans le PATH (Homebrew, fnm, paquet du système) ou par nvm (https://github.com/nvm-sh/nvm) : nvm install $NODE_MAJEURE")
 # Commande d'installation proposée pour chaque outil, selon le système.
 if [[ $(uname -s) == Darwin ]]; then
   pour_git="xcode-select --install" pour_python="brew install python"
@@ -54,9 +58,6 @@ fi
 
 echo "Conversion : à sa première exécution, scripts/convert.sh fait télécharger à docling environ 2 Go" \
   "de dépendances et de modèles."
-
-# --- Hooks git : aucune donnée personnelle ne part dans le wiki versionné -------
-scripts/install-hooks.sh
 
 # --- Recherche qmd -------------------------------------------------------------
 # On garde le qmd que le shell de l'appelant trouve déjà : c'est celui que lancera l'agent.

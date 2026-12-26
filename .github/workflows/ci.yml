@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays: converts real files with docling
+  workflow_dispatch:
+
+# Read-only token, no secret: a pull request from a fork runs with the same rights.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck -S warning scripts/*.sh scripts/hooks/* tests/*.sh
+      - name: ruff
+        run: pipx run ruff==0.14.7 check scripts tests
+
+  tests:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15] # macOS runs the scripts with its bash 3.2
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: cwebp (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends webp
+      - name: cwebp (macOS)
+        if: runner.os == 'macOS'
+        run: brew install --quiet webp
+      - name: pandoc, pinned by checksum
+        run: tests/install-pandoc.sh
+      - name: Offline test suites
+        run: tests/run.sh # each suite sets its own git identity
+      - name: Offline test suites again, with the system Python 3.9
+        if: runner.os == 'macOS'
+        run: |
+          mkdir "$RUNNER_TEMP/python39"
+          ln -s /usr/bin/python3 "$RUNNER_TEMP/python39/python3"
+          export PATH="$RUNNER_TEMP/python39:$PATH"
+          python3 --version
+          tests/run.sh
+
+  docling:
+    # The only job that downloads docling and its models (about 2 GB).
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends webp
+          tests/install-pandoc.sh
+          pipx install uv==0.9.16
+      - name: Conversion suite with real docling
+        run: tests/run.sh --docling convert

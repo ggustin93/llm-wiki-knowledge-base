@@ -1205,7 +1205,7 @@ printf 'Document a.\n\n![A](%s)\n\n![](%s)\n' "$tmp/reel/commune.png" "$tmp/reel
 for d in b c; do printf 'Document %s.\n\n![%s](%s)\n' "$d" "$d" "$tmp/reel/commune.png" | pandoc -f markdown -o "$src/$d.docx"; done
 cp "$tmp/originals/budget.xlsx" "$tmp/originals/presentation.pptx" "$src/"
 echo "pas un docx" > "$src/casse.docx"
-OCR_LANG= DOCLING_TIMEOUT=900 run
+OCR_LANG='' DOCLING_TIMEOUT=900 run
 check "réel : seul le docx illisible passe par le repli" test "$(grep -c 'repli sur pandoc' "$tmp/stderr")" -eq 1
 check "réel : docx illisible signalé" has "$tmp/stderr" "échec de conversion : casse.docx"
 check "réel : contenu docx" has "$dst/b.md" "Document b."

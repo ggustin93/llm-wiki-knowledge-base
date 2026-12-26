@@ -5,4 +5,5 @@ raw/
 .obsidian/cache
 .DS_Store
 site/
+site.partiel/
 __pycache__/

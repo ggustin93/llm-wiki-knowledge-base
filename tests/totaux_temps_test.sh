@@ -33,7 +33,7 @@ converted: 2026-12-01
 | Brumagne, Anatole       | Infra   | WP2 | 2026-02 | -      | 110   | 9999 |
 | Total                   |         |     |         | 9999   |       | 9999 |
 MD
-long() { run "$tmp/long.md" --personne Nom --equipe "Équipe" --lot WP --periode Mois --heures Heures "$@"; }
+long() { run "$tmp/long.md" --personne Nom --equipe "Équipe" --lot WP --periode Mois --heures Heures; }
 long
 check "long : code 0" test "$rc" -eq 0
 for attendu in "| WP1 | 2026-01 | 14 |" "| WP1 | 2026-02 | 7,5 |" "| WP2 | 2026-01 | 1000,25 |" \

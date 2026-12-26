@@ -73,9 +73,15 @@ check "CLAUDE.md importe le schéma et le contexte" \
   same "$(tr '\n' ' ' <"$kb/CLAUDE.md")" "@AGENTS.md @PROJECT.md "
 
 # --- Instance vierge ----------------------------------------------------------
-for f in GLOSSARY.md docs/adr docs/research .scratch raw site README.md; do
+for f in GLOSSARY.md docs/adr docs/research .scratch raw/originals raw/annuaire.md site README.md; do
   check "instance : pas de $f" absent "$kb/$f"
 done
+# La liste des noms connus naît vide et hors git : sans elle, les hooks refuseraient tout commit
+# avant la première conversion.
+check "instance : la liste des noms connus, seule sous raw/" \
+  same "$(cd "$kb" && find raw -type f)" raw/md/noms-connus.txt
+check "instance : liste des noms connus vide" bash -c '[[ ! -s "$1" ]]' _ "$kb/raw/md/noms-connus.txt"
+check "instance : raw/ hors git" same "$(git -C "$kb" status --porcelain --ignored | grep -c '^!! raw/$')" 1
 check "instance : PROJECT.md est le modèle" cmp "$kb/PROJECT.md" "$repo/scripts/templates/PROJECT.md"
 check "instance : .kbignore est le modèle" cmp "$kb/.kbignore" "$repo/scripts/templates/kbignore"
 check "instance : .kbignore commenté, sans aucun motif" \
@@ -154,8 +160,8 @@ for f in PROJECT.md GLOSSARY.md wiki/index.md wiki/log.md wiki/page.md docs/adr/
          .scratch/sujet/spec.md raw/originals/secret.txt raw/annuaire.md site/page.html .kbignore; do
   echo "MARQUEUR-INSTANCE" >>"$kb/$f"
 done
-mkdir -p "$kb/raw/md" && : >"$kb/raw/md/noms-connus.txt" # sans la liste, les hooks refusent le commit
-check "base remplie : commit de l'instance" \
+# Aucune conversion n'a tourné : ce commit passe les hooks avec la liste de noms née vide.
+check "base remplie : commit de l'instance, sans conversion" \
   bash -c 'git -C "$1" add -A && git -C "$1" commit -qm instance' _ "$kb"
 # Un fichier non versionné posé dans l'outillage (brouillon, note privée) ne part pas non plus.
 echo "MARQUEUR-INSTANCE" >"$kb/docs/agents/brouillon.md"
@@ -169,7 +175,8 @@ check "base fille : son propre nom" grep -qx "KB_NAME=fille" "$tmp/fille/kb.env"
 for t in "$tmp/fille"/tests/*[_.]test.sh; do
   [[ -f "$t" && ${t##*/} != new_kb_test.sh ]] || continue
   echo "dans la base créée : ${t##*/}"
-  bash "$t" >"$tmp/sous-test" 2>&1 || { cat "$tmp/sous-test"; check "base créée : ${t##*/}" false; }
+  # Sans le vrai docling : convert_test.sh le lance déjà une fois depuis ce repo.
+  SANS_DOCLING=1 bash "$t" >"$tmp/sous-test" 2>&1 || { cat "$tmp/sous-test"; check "base créée : ${t##*/}" false; }
 done
 [[ -f "$tmp/fille/tests/convert_test.sh" ]] || echo "ignoré : tests/convert_test.sh absent de ce repo"
 if [[ -f "$tmp/fille/scripts/lint-wiki.sh" ]]; then

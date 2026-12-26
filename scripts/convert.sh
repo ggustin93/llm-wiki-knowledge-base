@@ -19,6 +19,8 @@
 # Variables : FORCE, OCR_LANG, MIN_PAGE_CHARS, MIN_PDF_CHARS, DOCLING_TIMEOUT, DOCLING_TIMEOUT_PAGE,
 # DOCLING_TIMEOUT_MIN, PDF_FULL_PAGE, PURGE_MAX, KBIGNORE (voir ci-dessous).
 set -euo pipefail
+# -h, --help : l'en-tête de ce fichier, et rien d'autre.
+case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 scripts=$(cd "$(dirname "$0")" && pwd)
 kbignore=${KBIGNORE:-$scripts/../.kbignore}
 # Langues d'OCR, propres à la base : OCR_LANG dans son kb.env (codes d'ocrmac, séparés par des

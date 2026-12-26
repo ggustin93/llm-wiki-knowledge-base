@@ -3,6 +3,8 @@
 # Usage : scripts/new-kb.sh <dossier> <nom>
 #         scripts/new-kb.sh --list-tooling   (ce qui est copié dans une nouvelle base)
 set -euo pipefail
+# -h, --help : l'en-tête de ce fichier, et rien d'autre.
+case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 
 # La seule liste de l'outillage. Tout le reste appartient à la base : PROJECT.md, kb.env, .kbignore, le wiki,
 # GLOSSARY.md, docs/adr/, docs/research/, .scratch/, raw/.
@@ -72,6 +74,10 @@ KB_NAME=$name
 # « langues des sources » de PROJECT.md. Vide : réglage par défaut de docling.
 OCR_LANG=
 EOF
+# La liste des noms connus, vide et hors git (raw/ est ignoré) : les hooks refusent tout commit
+# sans elle, et une base neuve n'a encore aucun nom à chercher.
+mkdir -p "$dir/raw/md"
+: >"$dir/raw/md/noms-connus.txt"
 
 git -C "$dir" add -A
 git -C "$dir" commit --quiet -m "Nouvelle base de connaissances : $name"

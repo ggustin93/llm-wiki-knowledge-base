@@ -125,7 +125,7 @@ The tooling reduces the exposure of personal data. It does not establish complia
 
 ## Usage
 
-Prerequisites: macOS or Linux, and a configured git identity. `scripts/setup.sh` checks the rest (Python 3, uv, Node, pandoc) and prints the install command for whatever is missing.
+Prerequisites: macOS or Linux, and a configured git identity. `scripts/setup.sh` checks the rest (Python 3.9 or later, uv, Node 22, pandoc) and prints the install command for whatever is missing.
 
 ```sh
 scripts/new-kb.sh <folder> <name>   # create an empty base with the same tooling
@@ -144,11 +144,13 @@ The full procedure, including batch ingestion and the repository layout, is in [
 
 ## Tests
 
-Each test runs alone and builds its fixtures in a temporary folder.
+Each suite runs alone and builds its fixtures in a temporary folder. The default run is offline: it replaces docling, Quartz and qmd with stand-ins and takes a few minutes.
 
 ```sh
-for t in tests/*_test.sh; do "$t"; done
-tests/linux.sh   # the same tests in an Ubuntu 24.04 container; requires Docker
+tests/run.sh             # every suite; exits with 1 if one fails
+tests/run.sh hooks lint_wiki   # only the suites named
+tests/run.sh --docling   # also converts real files with docling (about 2 GB to download the first time)
+tests/linux.sh           # the offline run in an Ubuntu 24.04 container; requires Docker
 ```
 
 ## References

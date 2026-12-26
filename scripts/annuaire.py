@@ -244,7 +244,10 @@ def update(raw: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) > 2 or argv[1:2] in (["-h"], ["--help"]):
+    if argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if len(argv) > 2:
         print("usage : python3 -I scripts/annuaire.py [<dossier raw>]", file=sys.stderr)
         return 2
     raw = Path(argv[1]) if len(argv) == 2 else Path(__file__).resolve().parent.parent / "raw"

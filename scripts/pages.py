@@ -76,7 +76,7 @@ def mark(md_path: Path, json_path: Path) -> None:
     start = 0
     if lines and lines[0] == "---":  # frontmatter
         start = lines.index("---", 1) + 1 if "---" in lines[1:] else 0
-    normalized = [norm(l) for l in lines]
+    normalized = [norm(line) for line in lines]
     # Chaque texte peut se trouver à plusieurs lignes : on garde la plus longue suite de positions
     # croissantes (plus longue sous-suite croissante), où chaque texte compte au plus une fois. Un texte
     # rare sert d'ancre ; un texte trop fréquent (en-tête de colonne, pied de page) n'est pas cherché.
@@ -91,7 +91,8 @@ def mark(md_path: Path, json_path: Path) -> None:
         j = bisect.bisect_right(tails, line)
         back[k] = tail_at[j - 1] if j else None
         if j == len(tails):
-            tails.append(line); tail_at.append(k)
+            tails.append(line)
+            tail_at.append(k)
         else:
             tails[j], tail_at[j] = line, k
     first: dict[int, int] = {}
@@ -141,6 +142,10 @@ def main(root: str) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        sys.exit(0)
     if len(sys.argv) != 2:
-        sys.exit("usage : python3 -I scripts/pages.py <dossier des conversions>")
+        print("usage : python3 -I scripts/pages.py <dossier des conversions>", file=sys.stderr)
+        sys.exit(2)
     sys.exit(main(sys.argv[1]))

@@ -683,6 +683,13 @@ html '> <a href="java'$'\n''> script:alert(1)">lien</a>'
 verdict "html-actif : javascript: coupé par une marque de citation" actif
 html '> > <a href="java'$'\n''> > script:alert(1)">lien</a>'
 verdict "html-actif : javascript: coupé par deux marques de citation" actif
+# Markdown retire aussi l'indentation d'une suite de liste ou de paragraphe.
+html '- <a href="java'$'\n''  script:alert(1)">lien</a>'
+verdict "html-actif : javascript: coupé par l'indentation d'une liste" actif
+html 'Texte <a href="java'$'\n''   script:alert(1)">lien</a>'
+verdict "html-actif : javascript: coupé par une suite de paragraphe indentée" actif
+html '> - <a href="java'$'\n''>   script:alert(1)">lien</a>'
+verdict "html-actif : javascript: coupé dans une liste sous une citation" actif
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'
