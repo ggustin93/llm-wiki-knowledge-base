@@ -674,6 +674,11 @@ html '<div a='$'\302\240''"<1 onmouseover=alert(1) c">texte</div>'
 verdict "html-actif : attribut on… après une espace insécable et un guillemet" actif
 html '<div =a onmouseover=alert(1)>texte</div>'
 verdict "html-actif : attribut on… après un nom qui commence par « = »" actif
+# Markdown retire les « > » de citation avant de lire le HTML : ils ne ferment pas la balise.
+html '> <div'$'\n''> onmouseover=alert(1)>texte</div>'
+verdict "html-actif : attribut on… sur la ligne suivante d'une citation" actif_au_moins
+html '- point'$'\n''  > > <div title="a'$'\n''  > > " onmouseover=alert(1)>texte</div>'
+verdict "html-actif : attribut on… dans une citation imbriquée, sous une liste" actif_au_moins
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'

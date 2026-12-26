@@ -123,6 +123,7 @@ def strip_code(text: str) -> str:
 
 
 TAG_START_RE = re.compile(r"<(?=[a-z])", re.I)
+QUOTE_PREFIX_RE = re.compile(r"^(?:[ \t]*>)+[ \t]?", re.M)
 
 
 HTML_SPACE = "\t\n\f\r "  # les seuls blancs d'une balise : une espace insécable n'en est pas un
@@ -175,17 +176,20 @@ def active_html(text: str) -> list[tuple[int, str]]:
         return match.string.count("\n", 0, match.start()) + 1
 
     found: set[tuple[int, str]] = set()
-    # Chaque « < » suivi d'une lettre est lu comme le début d'une balise, à neuf : ce qui précède
-    # (commentaire ouvert, guillemet non fermé, <style> cité) ne peut pas la cacher.
-    for start in TAG_START_RE.finditer(text):
-        tag, attributes = tag_at(text[start.start():])
-        if tag in ACTIVE_TAGS:
-            found.add((line_of(start), "balise active"))
-        if any(name.startswith("on") for name in attributes):
-            found.add((line_of(start), "attribut on…"))
-    # Une balise que l'analyseur ne reconnaît pas (non fermée, guillemets dépareillés).
-    found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(text)}
-    found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(text)}
+    # Le texte est lu deux fois : tel quel, puis sans les « > » de citation en tête de ligne, que
+    # Markdown retire avant de lire le HTML (une balise écrite sur plusieurs lignes d'une citation).
+    for variant in (text, QUOTE_PREFIX_RE.sub("", text)):
+        # Chaque « < » suivi d'une lettre est lu comme le début d'une balise, à neuf : ce qui
+        # précède (commentaire ouvert, guillemet non fermé, <style> cité) ne peut pas la cacher.
+        for start in TAG_START_RE.finditer(variant):
+            tag, attributes = tag_at(variant[start.start():])
+            if tag in ACTIVE_TAGS:
+                found.add((line_of(start), "balise active"))
+            if any(name.startswith("on") for name in attributes):
+                found.add((line_of(start), "attribut on…"))
+        # Filet : une balise que la lecture ci-dessus découperait autrement.
+        found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
+        found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
     # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
     # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
     address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", text))
