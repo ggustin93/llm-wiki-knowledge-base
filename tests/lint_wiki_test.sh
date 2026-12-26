@@ -649,6 +649,15 @@ html '[cliquer][ref]'$'\n\n''[ref]: javascript:alert(1)'
 verdict "html-actif : javascript: dans une définition de lien" actif
 html '<javascript:alert(1)>'
 verdict "html-actif : javascript: en lien automatique" actif
+html '[cliquer](javascript\:alert(1))'
+verdict "html-actif : javascript: avec un échappement Markdown" actif
+html '<img alt=">" src=x onerror=alert(1)>'
+verdict "html-actif : attribut on… après un « > » entre guillemets" actif
+# Ce qui précède ne cache pas ce qui suit : ni un <style> ou un <textarea> cités, ni un commentaire ouvert.
+for avant in '`<style>`' '`<textarea>`' '`<!--`' '<a title="'; do
+  html "$avant"$'\n\n''<img src=x onerror=alert(1)>'
+  verdict "html-actif : attribut on… après $avant" actif
+done
 html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
 verdict "html-actif : le HTML inerte passe" sort_propre
 html 'La balise &lt;script&gt; et le mot onclick= sont refusés ; un lien javascript : aussi.'

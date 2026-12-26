@@ -88,8 +88,12 @@ FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$")
 # de nettoyer le HTML au rendu, dans l'interface web.
 ACTIVE_TAGS = {"script", "iframe", "object", "embed"}
 ACTIVE_TAG_RE = re.compile(r"<\s*(?:%s)\b" % "|".join(sorted(ACTIVE_TAGS)), re.I)
+# Seconde lecture, sans état : un attribut on… dans une balise, quoi qui la précède.
+EVENT_ATTRIBUTE_RE = re.compile(r"<[a-z][^<>]*[\s/\"']on[a-z]+\s*=", re.I)
 # Un navigateur ignore tabulations et sauts de ligne au milieu d'une adresse.
 JAVASCRIPT_RE = re.compile(r"[\t\n\r]*".join("javascript") + r"[\t\n\r]*:", re.I)
+# « \: » : Markdown retire la barre oblique devant un signe de ponctuation.
+MARKDOWN_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 
 # --- lecture des fichiers -------------------------------------------------
@@ -126,6 +130,9 @@ class ActiveHtmlParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.found: set[tuple[int, str]] = set()
 
+    def set_cdata_mode(self, *args: object, **kwargs: object) -> None:
+        """Sans effet : après un <script> ou un <style>, les balises suivantes restent lues."""
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         line = self.getpos()[0]
         if tag in ACTIVE_TAGS:
@@ -147,10 +154,14 @@ def active_html(text: str) -> list[tuple[int, str]]:
     parser.feed(text)
     parser.close()
     found = parser.found
-    # Une balise que l'analyseur n'aurait pas reconnue (non fermée en fin de page).
+    # L'analyseur garde un état : un commentaire ouvert ou un guillemet non fermé lui cachent la
+    # suite, que l'interface web peut pourtant rendre. D'où cette seconde lecture, sans état.
     found |= {(line_of(m), "balise active") for m in ACTIVE_TAG_RE.finditer(text)}
-    # Entités décodées : « java&#115;cript: » est lu « javascript: » par un navigateur.
-    found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(html.unescape(text))}
+    found |= {(line_of(m), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(text)}
+    # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
+    # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
+    address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", text))
+    found |= {(line_of(m), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
     return sorted(found)
 
 
