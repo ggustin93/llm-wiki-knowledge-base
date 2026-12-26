@@ -140,6 +140,12 @@ Texte <img src=x onerror="alert(1)"> puis <a href="javascript:alert(2)">lien</a>
 <iframe src="https://example.invalid/"></iframe>
 
 <div onmouseover="alert(5)">bloc</div>
+
+<div class="explorer" data-data-fns='{"sortFn":"MARQUEUR"}'>gadget</div>
+
+Surlignage ==<img src=x onerror=alert(6)>== et H<sub>2</sub>O.
+
+<!-- un commentaire -->
 MD
   cat >"$reel/wiki/sain.md" <<'MD'
 ---
@@ -171,8 +177,12 @@ MD
   check "vrai Quartz : le site se construit" \
     bash -c 'cd "$1" && source scripts/node.sh && activer_node && cd site && npx quartz build' _ "$reel"
   actif="$reel/site/public/actif.html" sain="$reel/site/public/sain.html"
-  check "vrai Quartz : la page au HTML actif est rendue" grep -q '<div>bloc' "$actif"
-  for motif in '<script>alert' 'javascript:' '<iframe' 'onerror' 'onmouseover'; do
+  # Le HTML écrit avec un attribut est affiché comme du code, les balises nues restent du HTML.
+  check "vrai Quartz : la page au HTML actif est rendue" grep -qF '&lt;div onmouseover=' "$actif"
+  check "vrai Quartz : une balise nue reste du HTML" grep -qF 'H<sub>2</sub>O' "$actif"
+  check "vrai Quartz : un commentaire n'est pas rendu" bash -c '! grep -qF "un commentaire" "$1"' _ "$actif"
+  for motif in '<script>alert' 'href="javascript:' '<iframe' '<img src="x"' '<img src=x' '<div onmouseover' \
+               '"sortFn":"MARQUEUR"' 'sortFn&quot;:&quot;MARQUEUR&quot;}"'; do
     check "vrai Quartz : « $motif » absent du rendu" bash -c '! grep -qiF -- "$1" "$2"' _ "$motif" "$actif"
   done
   for motif in 'callout' '<table' 'mermaid' '<details' '<kbd' 'href="https://example.org/a?b=1#c"' 'href="./actif"'; do

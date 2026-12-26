@@ -21,9 +21,11 @@ echo "KB_NAME=demo" >"$tmp/base/kb.env"
 check "quartz_ts.py : réussit" python3 -I "$repo/scripts/quartz_ts.py" "$tmp/base" "$tmp/base/site/quartz.ts"
 ts="$tmp/base/site/quartz.ts"
 check "quartz.ts importe le transformateur, par un chemin qui existe" \
-  bash -c 'chemin=$(sed -n "s/^import { SanitizeHtml } from \"\(.*\)\"$/\1/p" "$1") && [[ -f $(dirname "$1")/$chemin ]]' _ "$ts"
+  bash -c 'chemin=$(sed -n "s/^import { SanitizeHtml, SanitizeMarkdown } from \"\(.*\)\"$/\1/p" "$1") && [[ -f $(dirname "$1")/$chemin ]]' _ "$ts"
 check "quartz.ts l'ajoute après le chargement de la config" \
   bash -c '[[ $(grep -n "transformers.push(SanitizeHtml())" "$1" | cut -d: -f1) -gt $(grep -n "await loadQuartzConfig" "$1" | cut -d: -f1) ]]' _ "$ts"
+check "quartz.ts place le filtre du HTML écrit avant tous les autres transformateurs" \
+  grep -qF 'transformers.unshift(SanitizeMarkdown())' "$ts"
 check "quartz.ts s'arrête si la config n'a plus la forme attendue" grep -q 'throw new Error' "$ts"
 
 # --- Le transformateur ------------------------------------------------------------------------
@@ -36,7 +38,7 @@ fi
 
 cat >"$tmp/essai.mjs" <<'JS'
 import { pathToFileURL } from "node:url"
-const { sanitizeTree, SanitizeHtml } = await import(pathToFileURL(process.argv[2]).href)
+const { sanitizeTree, sanitizeMarkdown, SanitizeHtml, SanitizeMarkdown } = await import(pathToFileURL(process.argv[2]).href)
 
 let fails = 0
 const el = (tagName, properties = {}, ...children) => ({ type: "element", tagName, properties, children })
@@ -118,6 +120,71 @@ const [attacher] = plugin.htmlPlugins()
 const arbre = { type: "root", children: [el("script"), el("p")] }
 attacher()(arbre)
 check("transformateur : un nom, et un plugin qui nettoie l'arbre", plugin.name === "SanitizeHtml" && tags(arbre).join() === "p")
+
+// --- Le HTML écrit dans une page, avant tout autre transformateur ------------------------------
+// Arbre Markdown : seules des balises nues d'une courte liste restent du HTML ; le reste devient
+// du code, affiché tel qu'écrit.
+const md = (...children) => sanitizeMarkdown({ type: "root", children })
+const para = (...children) => ({ type: "paragraph", children })
+const html = (value) => ({ type: "html", value })
+const keptHtml = ["<b>", "</b>", "<br>", "<br/>", "<BR />", "<kbd>", "<sub>", "</sup>", "<details>", "</details>",
+  "<details><summary>Titre</summary>", "<details>\n<summary>Titre</summary>\n\nTexte &lt;b&gt; et a > b\n</details>",
+  "<table><tr><td>a</td></tr></table>"]
+for (const value of keptHtml) {
+  check(`HTML nu gardé : ${JSON.stringify(value)}`, md(para(html(value))).children[0].children[0].type === "html")
+}
+const refusedHtml = ["<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "<b title=\"x\">", "<details open>",
+  "<a href=\"https://exemple.test\">", "<div class=\"explorer\" data-data-fns='{\"sortFn\":\"alert(1)\"}'>",
+  "<!-->", "<!--->", "<!-- a -- b -->", "<!-- a > b -->", "<!-- <script>x</script> -->", "<!-- a --!>", "<!-- a", "<br", "<b\n>x<", "<svg>", "<iframe>", "<style>", "<b onclick=x>", "<br/ >", "<x-y>", "<?php ?>",
+  "<details><summary>T</summary><img src=x onerror=1></details>"]
+for (const value of refusedHtml) {
+  const inline = md(para({ type: "text", value: "avant " }, html(value))).children[0].children[1]
+  check(`HTML refusé dans un paragraphe, devenu code : ${JSON.stringify(value)}`,
+    inline.type === "inlineCode" && inline.value === value)
+  for (const parent of ["root", "blockquote", "listItem"]) {
+    const tree = parent === "root" ? md(html(value)) : md({ type: parent, children: [html(value)] })
+    const block = parent === "root" ? tree.children[0] : tree.children[0].children[0]
+    check(`HTML refusé en bloc sous ${parent}, devenu bloc de code : ${JSON.stringify(value)}`,
+      block.type === "code" && block.value === value)
+  }
+}
+// Un commentaire strict (ni « -- », ni « < », ni « > » dedans) est retiré : il n'atteint pas le rendu.
+check("commentaire seul : nœud retiré", md(para({ type: "text", value: "a" }, html("<!-- page 3 -->"))).children[0].children.length === 1)
+check("commentaire en bloc : nœud retiré", md(html("<!-- note\nsur deux lignes -->\n")).children.length === 0)
+check("commentaire vide : nœud retiré", md(html("<!---->")).children.length === 0)
+check("commentaire et balises nues : le commentaire seul est retiré",
+  md(html("<details><!-- note --><summary>T</summary>")).children[0].value === "<details><summary>T</summary>")
+
+const profond = md({ type: "list", children: [{ type: "listItem", children: [para({ type: "emphasis", children: [html("<img onerror=x>")] })] }] })
+check("HTML refusé en profondeur", profond.children[0].children[0].children[0].children[0].children[0].type === "inlineCode")
+const tableau = md({ type: "table", children: [{ type: "tableRow", children: [{ type: "tableCell", children: [html("<img onerror=x>")] }] }] })
+check("HTML refusé dans une cellule : code en ligne", tableau.children[0].children[0].children[0].children[0].type === "inlineCode")
+const place = { start: { line: 3, column: 1 }, end: { line: 3, column: 17 } }
+check("la position du nœud est gardée", md({ ...html("<img onerror=x>"), position: place }).children[0].position === place)
+const code = { type: "code", lang: "mermaid", value: "graph TD; A[\"a<br>b\"]-->B" }
+check("un bloc de code n'est pas touché", JSON.stringify(md(structuredClone(code)).children[0]) === JSON.stringify(code))
+
+// Adresses des liens, images et définitions Markdown.
+for (const type of ["link", "image", "definition"]) {
+  for (const url of ["javascript:alert(1)", "JAVA\tSCRIPT:alert(1)", "data:text/html,x", "vbscript:x"]) {
+    check(`${type} ${JSON.stringify(url)} : adresse vidée`, md(para({ type, url, children: [] })).children[0].children[0].url === "")
+  }
+  for (const url of ["https://exemple.test/a", "page", "../x.png", "#ancre", "mailto:contact"]) {
+    check(`${type} ${JSON.stringify(url)} : adresse gardée`, md(para({ type, url, children: [] })).children[0].children[0].url === url)
+  }
+}
+
+// Temps borné sur une entrée piégée.
+const debut = Date.now()
+md(html("<b>".repeat(200000) + "<"), html("<".repeat(400000)), html("<b " + " ".repeat(400000)))
+check("longue entrée lue en temps borné", Date.now() - debut < 5000)
+
+const premier = SanitizeMarkdown()
+const [attacherMd] = premier.markdownPlugins()
+const arbreMd = { type: "root", children: [html("<script>x</script>")] }
+attacherMd()(arbreMd)
+check("transformateur Markdown : un nom, et un plugin qui filtre l'arbre",
+  premier.name === "SanitizeMarkdown" && arbreMd.children[0].type === "code")
 
 process.exit(fails ? 1 : 0)
 JS

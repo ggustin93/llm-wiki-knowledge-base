@@ -1,14 +1,73 @@
-// Transformateur Quartz : retire de chaque page rendue ce qui peut exécuter du code ou charger un
-// autre document. Le HTML d'une page de wiki est rendu tel quel par Quartz, et une page peut venir
-// d'un document qui cherche à en injecter.
+// Deux transformateurs Quartz, pour que le HTML d'une page de wiki ne puisse rien exécuter ni
+// charger. Une page peut venir d'un document qui cherche à en injecter, et Quartz rend le HTML
+// d'une page tel quel.
 //
-// Il agit sur l'arbre de la page, une fois le HTML analysé, et non sur le texte : ce qu'il voit
-// est ce qui sera écrit. scripts/quartz_ts.py l'ajoute en dernier transformateur dans
-// site/quartz.ts ; il ne figure pas dans quartz.config.yaml et ne s'y désactive pas.
-// Sans dépendance : ce fichier est hors de site/, d'où aucun module de Quartz ne se résout.
+// SanitizeMarkdown, avant tous les autres : du HTML écrit dans la page, seules des balises nues
+// d'une courte liste restent du HTML (<br>, <details>, <kbd>…) et les commentaires sont retirés ;
+// tout le reste, dès qu'il porte un attribut, devient du code affiché tel qu'écrit. Une liste
+// d'autorisation, donc : pas d'attribut, pas de classe ni de data-* que les scripts de Quartz
+// évalueraient.
 //
-// C'est une liste de refus. scripts/lint_wiki.py (html-actif) signale les mêmes constructions à
-// l'écriture ; ici elles sont retirées même si une page a échappé au contrôle.
+// SanitizeHtml, après tous les autres : sur l'arbre de la page, une fois le HTML analysé, retire
+// ce que les autres transformateurs auraient laissé ou produit (éléments actifs, attributs on…,
+// adresses hors http, https, mailto et tel). Une liste de refus, en seconde barrière.
+//
+// scripts/quartz_ts.py les place dans site/quartz.ts ; ils ne figurent pas dans quartz.config.yaml
+// et ne s'y désactivent pas. Sans dépendance : ce fichier est hors de site/, d'où aucun module de
+// Quartz ne se résout. scripts/lint_wiki.py (html-actif) signale le HTML actif à l'écriture.
+
+// --- Arbre Markdown : le HTML écrit dans la page ------------------------------------------------
+
+const BARE_TAGS =
+  "abbr|b|blockquote|br|code|del|details|div|em|hr|i|ins|kbd|li|mark|ol|p|pre|s|small|span|strong|" +
+  "sub|summary|sup|table|tbody|td|th|thead|tr|u|ul"
+// Un commentaire que tout analyseur lit de la même façon : ni « -- », ni « < », ni « > » dedans.
+const COMMENT = "<!--(?:[^<>-]|-(?!-))*-->"
+// Du texte sans « < », des balises de la liste sans aucun attribut, des commentaires. Chaque
+// caractère ne s'y lit que d'une façon : le temps de lecture reste proportionnel à la longueur.
+const BARE_HTML = new RegExp(`^(?:[^<]|</?(?:${BARE_TAGS})\\s*/?>|${COMMENT})*$`, "i")
+const COMMENTS = new RegExp(COMMENT, "g")
+// Conteneurs de blocs : le HTML refusé y devient un bloc de code, ailleurs du code en ligne.
+const BLOCK_PARENTS = new Set(["root", "blockquote", "listItem", "footnoteDefinition"])
+const URL_NODES = new Set(["link", "image", "definition"])
+
+function cleanMarkdown(node) {
+  if (!Array.isArray(node.children)) return
+  const codeType = BLOCK_PARENTS.has(node.type) ? "code" : "inlineCode"
+  node.children = node.children.flatMap((child) => {
+    if (child.type === "html") {
+      const value = String(child.value ?? "")
+      if (!BARE_HTML.test(value)) {
+        // Du code, et non du texte : les transformateurs suivants ne le relisent pas.
+        return [{ type: codeType, value, position: child.position }]
+      }
+      // Les commentaires ne sont pas rendus : un nœud qui n'était que cela disparaît.
+      child.value = value.replace(COMMENTS, "")
+      return child.value.trim() === "" ? [] : [child]
+    }
+    if (URL_NODES.has(child.type) && !safeUrl(child.url ?? "")) child.url = ""
+    cleanMarkdown(child)
+    return [child]
+  })
+}
+
+export function sanitizeMarkdown(tree) {
+  cleanMarkdown(tree)
+  return tree
+}
+
+// À placer en premier : il ne doit voir que le HTML écrit dans la page, pas celui que les autres
+// transformateurs produisent pour les encadrés, le surlignage ou les liens.
+export function SanitizeMarkdown() {
+  return {
+    name: "SanitizeMarkdown",
+    markdownPlugins() {
+      return [() => sanitizeMarkdown]
+    },
+  }
+}
+
+// --- Arbre HTML : la page rendue ------------------------------------------------------------------
 
 // Exécutent du code, chargent un document, changent la base des adresses ou la page entière,
 // ou sont relus autrement par un navigateur que par l'analyseur (noscript, xmp…).
@@ -84,7 +143,7 @@ export function sanitizeTree(tree) {
   return tree
 }
 
-// Le transformateur, à placer en dernier : rien de ce qui suit ne doit rajouter du HTML de page.
+// À placer en dernier : rien de ce qui suit ne doit rajouter du HTML de page.
 export function SanitizeHtml() {
   return {
     name: "SanitizeHtml",

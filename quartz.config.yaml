@@ -117,7 +117,7 @@ plugins:
     options: {}
     order: 45
   - source: "@quartz-community/encrypted-pages"
-    enabled: true
+    enabled: false # il remettrait en place, au rendu, le contenu d'une page tel qu'avant son nettoyage
     options:
       iterations: 600000
       passwordField: password
