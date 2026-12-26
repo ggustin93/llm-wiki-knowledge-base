@@ -209,8 +209,13 @@ def active_html(text: str) -> list[tuple[int, str]]:
         found |= {(line_of(m.start()), "balise active") for m in ACTIVE_TAG_RE.finditer(variant)}
         found |= {(line_of(m.start()), "attribut on…") for m in EVENT_ATTRIBUTE_RE.finditer(variant)}
         # Comme un navigateur la lirait : échappements Markdown retirés, entités décodées
-        # (« javascript\: » et « java&#115;cript: » valent « javascript: »).
-        address = html.unescape(MARKDOWN_ESCAPE_RE.sub(r"\1", variant))
+        # (« javascript\: » et « java&#115;cript: » valent « javascript: »). Ligne par ligne : un
+        # retour à la ligne écrit en entité (« &#10; ») devient un retour chariot, qu'un navigateur
+        # retire de même d'une adresse, et les lignes signalées restent celles de la page.
+        address = "\n".join(
+            html.unescape(line).replace("\n", "\r")
+            for line in MARKDOWN_ESCAPE_RE.sub(r"\1", variant).split("\n")
+        )
         line_of = line_finder(address)
         found |= {(line_of(m.start()), "adresse javascript:") for m in JAVASCRIPT_RE.finditer(address)}
     return sorted(found)
@@ -529,9 +534,10 @@ def reference(match: re.Match, before: str) -> bool:
 # ponytail: formes écrites usuelles seulement (pas d'adresse « nom (at) domaine ») ; un numéro
 # d'entreprise en 045 à 049 écrit sans « BE », « TVA », « BCE » ni « KBO » devant passe pour un mobile.
 PERSONAL_PATTERNS = [
-    # « (?<!…) » : une adresse ne commence qu'en tête de mot. Sans lui, un long mot sans « @ » serait
-    # relu en entier depuis chacune de ses lettres.
-    ("adresse e-mail", re.compile(r"(?<![\w.+%-])[\w.+%-]+@(?:[\w-]+\.)+[^\W\d_]{2,}(?![\w-]|\.\w)"), file_name),
+    # « {1,64} », la longueur maximale de ce qui précède « @ » : sans borne, un long mot sans « @ »
+    # serait relu en entier depuis chacune de ses lettres. Pas de « (?<!…) » pour n'essayer qu'en tête
+    # de mot : l'adresse collée à un nom de fichier (« logo@2x.png%20nom@… ») ne serait plus vue.
+    ("adresse e-mail", re.compile(r"[\w.+%-]{1,64}@(?:[\w-]+\.)+[^\W\d_]{2,}(?![\w-]|\.\w)"), file_name),
     ("IBAN belge", re.compile(r"(?<![^\W_])BE[ \u00a0]?\d{2}(?:[ \u00a0.-]?\d{4}){3}(?!\d)", re.I), None),
     ("numéro de registre national",
      re.compile(r"(?<!\d)\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}(?!\d)"), None),
@@ -601,12 +607,13 @@ def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
 
 
 MASKED = "[chemin masqué]"
+MASKED_VALUE = "[valeur masquée]"
 
 
-def shown(path: str, names: list[re.Pattern]) -> str:
-    """Le chemin ou la cible à afficher : masqué s'il contient une donnée personnelle, que ce script
-    ne réaffiche jamais, dans aucune catégorie."""
-    return MASKED if personal_data(path, names) else path
+def shown(text: str, names: list[re.Pattern], masked: str = MASKED) -> str:
+    """Le chemin, la cible ou la valeur à afficher : masqué s'il contient une donnée personnelle, que
+    ce script ne réaffiche jamais, dans aucune catégorie."""
+    return masked if personal_data(text, names) else text
 
 
 IMAGE_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
@@ -767,7 +774,7 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
             missing.append("type")
         elif page_type not in ALLOWED_TYPES:
             problems.append(
-                f"frontmatter: {page_label} (type hors contrat : {page_type})"
+                f"frontmatter: {page_label} (type hors contrat : {shown(page_type, names, MASKED_VALUE)})"
             )
         if not scalar_value(meta, "title"):
             missing.append("title")
@@ -783,7 +790,8 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
             missing.append("updated")
         elif not valid_date(updated):
             problems.append(
-                f"frontmatter: {page_label} (updated n'est pas une date AAAA-MM-JJ : {updated})"
+                f"frontmatter: {page_label} (updated n'est pas une date AAAA-MM-JJ :"
+                f" {shown(updated, names, MASKED_VALUE)})"
             )
         if missing:
             problems.append(
@@ -802,7 +810,7 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
     ignored = ignored_sources(conversions)
     for key in sorted(set(conversion_keys)):
         if in_lots(key, lots) and not covered_by(covered, key) and not is_ignored(conversions / f"{key}.md", ignored):
-            problems.append(f"source-sans-page: {conversions_label}/{key}.md")
+            problems.append(f"source-sans-page: {conversions_label}/{shown(key + '.md', names)}")
 
     # Citations, et chemins de sources: du frontmatter, vers une conversion absente.
     for slug in slugs:

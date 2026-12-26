@@ -485,6 +485,8 @@ perso() { # perso <description> <texte ajouté à une page>
 }
 perso "adresse e-mail" "Écrire à prenom.nom+x@exemple.org."
 verdict "donnee-perso : valeur non réaffichée" bash -c '! grep -qF prenom.nom <<<"$1"' _ "$out"
+# Un nom de fichier en « @2x » n'est pas une adresse, mais celle qui le suit sans espace en est une.
+perso "adresse collée à un nom de fichier" "Voir logo@2x.png%20prenom.nom@exemple.org"
 perso "mobile belge" "GSM 0470 12 34 56"
 perso "mobile belge collé" "GSM 0470123456"
 perso "mobile belge à barre et points" "GSM 0470/12.34.56"
@@ -774,6 +776,17 @@ verdict "donnee-perso : 50 000 adresses, une par ligne, sans blocage" \
   borne_py 'lint_wiki.personal_data("x@exemple.org\n" * 50000, [])'
 verdict "donnee-perso : 20 000 numéros sur une ligne, sans blocage" \
   borne_py 'lint_wiki.personal_data("+32 470 12 34 56 " * 20000, [])'
+# Un retour à la ligne écrit en entité ne décale pas les lignes signalées, et ne cache rien.
+html_lignes() { # html_lignes <expression Python donnant le texte> : ce que active_html en dit
+  python3 -I -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import lint_wiki
+print(lint_wiki.active_html(eval(sys.argv[2])))' "$repo/scripts" "$1"
+}
+verdict "html-actif : la ligne signalée ne compte pas un retour écrit en entité" \
+  test "$(html_lignes '"&#10;\n[x](javascript:test)"')" = "[(2, 'adresse javascript:')]"
+verdict "html-actif : javascript: coupé par un retour écrit en entité" \
+  test "$(html_lignes '"[x](java&#10;script:test)"')" = "[(1, 'adresse javascript:')]"
 lignes() {
   python3 -I -c 'import sys
 sys.path.insert(0, sys.argv[1])
@@ -819,13 +832,19 @@ chemin="raw/md/Anatole de Brumagne/absente.md"
 declarer "$tmp/perso-cible/wiki/concepts/archives.md" \
   's = s.replace("  - raw/md/dossier/note.md\n", f"  - raw/md/dossier/note.md\n  - \"{chemin}\"\n")
 s += "\nVoir [[raw/md/dossier/CV Anatole de Brumagne]] et [[Anatole de Brumagne]].\n"'
-mkdir -p "$tmp/perso-cible/wiki/acteurs/anatole de brumagne"
-cp "$tmp/perso-cible/wiki/acteurs/organisme-alpha.md" "$tmp/perso-cible/wiki/acteurs/anatole de brumagne/fiche.md"
+mkdir -p "$tmp/perso-cible/wiki/acteurs/anatole de brumagne" "$tmp/perso-cible/raw/md/Anatole de Brumagne"
+# Une valeur de frontmatter hors contrat est citée par le contrôle : pas si c'est une adresse.
+sed -e 's/^type: acteur$/type: prenom.nom@exemple.org/' -e 's/^updated: .*/updated: autre.nom@exemple.org/' \
+  "$tmp/perso-cible/wiki/acteurs/organisme-alpha.md" >"$tmp/perso-cible/wiki/acteurs/anatole de brumagne/fiche.md"
+echo "# CV" >"$tmp/perso-cible/raw/md/Anatole de Brumagne/cv.md" # une conversion sans page
 run "$tmp/perso-cible"
-verdict "donnée personnelle dans une cible ou un chemin : les contrôles signalent" bash -c '
-  for c in source-disparue lien-mort orpheline hors-index donnee-perso; do grep -q "^$c: " <<<"$1" || exit 1; done' _ "$out"
-verdict "donnée personnelle dans une cible ou un chemin : jamais réaffichée" \
-  bash -c '! grep -qi brumagne <<<"$1"' _ "$out"
+verdict "donnée personnelle dans une cible, un chemin ou une valeur : les contrôles signalent" bash -c '
+  for c in source-disparue source-sans-page lien-mort orpheline hors-index frontmatter donnee-perso; do
+    grep -q "^$c: " <<<"$1" || exit 1
+  done
+  [[ $(grep -c "^frontmatter: " <<<"$1") -eq 2 ]]' _ "$out"
+verdict "donnée personnelle dans une cible, un chemin ou une valeur : jamais réaffichée" \
+  bash -c '! grep -qiE "brumagne|exemple\.org" <<<"$1"' _ "$out"
 
 printf '\n%d test(s) réussi(s), %d échec(s)\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]
