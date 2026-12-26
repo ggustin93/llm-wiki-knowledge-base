@@ -692,6 +692,20 @@ check "devenu copie : son ancienne sortie est retirée" absent "$dst/d.md"
 check "devenu copie : retrait noté" grep -qxF "$(printf 'retiré : d.txt (copie, convertie : b/original.md)')" "$dst/inventaire.txt"
 check "devenu copie : la version de référence reste" test -f "$dst/b/original.md"
 
+# --- pandoc lit des documents reçus : toujours dans son bac à sable ------------------
+nouveau "bac"
+vrai_pandoc=$(command -v pandoc)
+printf '#!/bin/sh\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$tmp/pandoc.log" "$vrai_pandoc" > "$tmp/faux/pandoc"
+chmod +x "$tmp/faux/pandoc"
+echo "Note." | "$vrai_pandoc" -f markdown -o "$src/note.odt"
+echo "Autre mémo." | "$vrai_pandoc" -f markdown -o "$src/memo.docx"
+: > "$tmp/pandoc.log"
+FAKE_DOCLING=echec run
+rm "$tmp/faux/pandoc"
+check "bac à sable : pandoc appelé pour l'odt et pour le repli" test "$(grep -c . "$tmp/pandoc.log")" -eq 2
+check "bac à sable : chaque appel porte --sandbox" bash -c '! grep -qv -- "--sandbox" "$1"' _ "$tmp/pandoc.log"
+check "bac à sable : les conversions aboutissent" has "$dst/note.md" "Note."
+
 # --- docling en échec ou bloqué : repli pandoc pour Office --------------------------
 nouveau "repli"
 echo "Contenu de repli." | pandoc -f markdown -o "$src/memo.docx"

@@ -593,5 +593,67 @@ run "$tmp/section-code"
 verdict "un titre dans un bloc de code ne compte pas, un titre en plus est permis" \
   signale 1 "absente : $second"
 
+# 20. source-disparue : un chemin de sources: (frontmatter) vers une conversion absente.
+build_fixture "$tmp/source-frontmatter"
+reecrire source-frontmatter 's = s.replace("sources: [raw/md/dossier/note.md]", "sources: [raw/md/dossier/note.md, raw/md/dossier/absente.md]")'
+run "$tmp/source-frontmatter"
+verdict "chemin de sources: vers une conversion absente : signalé" \
+  signale 1 "source-disparue: $tmp/source-frontmatter/wiki/sources/note.md -> [[raw/md/dossier/absente]]"
+
+# 21. html-actif : le HTML d'une page est rendu tel quel par l'interface web.
+build_fixture "$tmp/html"
+cp "$tmp/html/wiki/concepts/archives.md" "$tmp/archives.html"
+html() { # html <texte ajouté à une page>
+  cp "$tmp/archives.html" "$tmp/html/wiki/concepts/archives.md"
+  printf '\n%s\n' "$1" >>"$tmp/html/wiki/concepts/archives.md"
+  run "$tmp/html"
+}
+actif() { signale 1 "html-actif: $tmp/html/wiki/concepts/archives.md:"; }
+html '<script>alert(1)</script>'
+verdict "html-actif : <script>" actif
+html '< SCRIPT src="https://exemple.org/x.js">'
+verdict "html-actif : <script> en capitales, avec espace" actif
+html '<iframe src="https://exemple.org"></iframe>'
+verdict "html-actif : <iframe>" actif
+html '<object data="x.swf"></object>'
+verdict "html-actif : <object>" actif
+html '<img src="x" onerror="alert(1)">'
+verdict "html-actif : attribut on…" actif
+html '[cliquer](javascript:alert(1))'
+verdict "html-actif : lien javascript:" actif
+html '<a href="JavaScript:alert(1)">cliquer</a>'
+verdict "html-actif : href javascript:" actif
+html '<details><summary>Détail</summary>Texte, et a < b puis one = 2 > c.</details>'
+verdict "html-actif : le HTML inerte passe" sort_propre
+html $'```html\n<script>alert(1)</script>\n```'
+verdict "html-actif : ignoré dans un bloc de code" sort_propre
+html 'La balise `<iframe>` est refusée.'
+verdict "html-actif : ignoré dans un segment de code" sort_propre
+printf '\n<script>x</script>\n' >>"$tmp/html/wiki/log.md"
+html 'Rien.'
+verdict "html-actif : le journal et l'index sont lus aussi" signale 1 "html-actif: $tmp/html/wiki/log.md:"
+
+# 22. donnee-perso : un octet nul ne sort pas un fichier du contrôle. Seule une vraie image, reconnue
+# à sa signature et non à son extension, n'est pas lue.
+build_fixture "$tmp/nul"
+printf 'Contact : prenom.nom@exemple.org\0\n' >"$tmp/nul/wiki/notes.txt"
+run "$tmp/nul"
+verdict "donnee-perso : fichier texte avec un octet nul" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:1"
+python3 -c 'import sys; open(sys.argv[1], "wb").write("Ligne\nGSM 0470 12 34 56\n".encode("utf-16"))' \
+  "$tmp/nul/wiki/notes.txt"
+run "$tmp/nul"
+verdict "donnee-perso : fichier en UTF-16" signale 1 "donnee-perso: $tmp/nul/wiki/notes.txt:2"
+rm "$tmp/nul/wiki/notes.txt"
+printf 'prenom.nom@exemple.org\0' >"$tmp/nul/wiki/fausse.png"
+run "$tmp/nul"
+verdict "donnee-perso : l'extension .png ne suffit pas" signale 1 "donnee-perso: $tmp/nul/wiki/fausse.png:1"
+rm "$tmp/nul/wiki/fausse.png"
+printf '\x89PNG\r\n\x1a\n\0\0prenom.nom@exemple.org' >"$tmp/nul/wiki/image.png"
+printf '\xff\xd8\xff\xe0\0prenom.nom@exemple.org' >"$tmp/nul/wiki/photo.jpg"
+printf 'RIFF\0\0\0\0WEBPprenom.nom@exemple.org' >"$tmp/nul/wiki/schema.webp"
+printf 'GIF89a\0prenom.nom@exemple.org' >"$tmp/nul/wiki/anim.gif"
+run "$tmp/nul"
+verdict "donnee-perso : une image n'est pas lue" sort_propre
+
 printf '\n%d test(s) réussi(s), %d échec(s)\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]

@@ -5,14 +5,14 @@ outils=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 commun=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
 conversions=$(dirname "$commun")/raw/md
 
-# Hors contrôle : raw/ (jamais versionné, sauf ajout forcé que refuser_annuaire surveille) et tests/,
-# dont les fixtures sont fictives et contiennent exprès des adresses et des numéros.
-hors_controle='^(raw|tests)/'
+# Hors contrôle : tests/, dont les fixtures sont fictives et contiennent exprès des adresses et des
+# numéros. raw/ n'y est pas : rien ne s'y versionne, refuser_hors_git l'arrête avant.
+hors_controle='^tests/'
 # hors_du_controle : filtre une liste de chemins séparés par des octets nuls.
 hors_du_controle() { grep -zEv "$hors_controle" || true; }
 
 # verifier <arbre ou commit> [<liste de chemins, séparés par des octets nuls>] : donnee-perso sur tous
-# ses fichiers versionnés hors raw/ et tests/, ou seulement sur ceux de la liste.
+# ses fichiers versionnés hors tests/, ou seulement sur ceux de la liste.
 verifier() {
   local tmp code=0
   # Sans la liste, les noms ne seraient pas cherchés : on refuse, sauf renoncement explicite.
@@ -33,6 +33,28 @@ verifier() {
   ((code)) || (cd "$tmp/arbre" && python3 -I "$outils/lint_wiki.py" --donnees-perso . "$conversions") >&2 \
     || code=1
   rm -rf "$tmp"
+  return $code
+}
+
+# refuser_hors_git : lit des chemins séparés par des octets nuls, et refuse ce qui ne se versionne
+# jamais : tout fichier sous raw/ (sources, conversions, listes locales), même ajouté de force, et les
+# copies des listes locales (noms connus, mots propres à la base), où qu'elles soient. Un chemin sous
+# raw/ n'est pas réaffiché : il peut contenir un nom.
+refuser_hors_git() {
+  local chemin code=0 sous_raw=0
+  while IFS= read -r -d '' chemin; do
+    if [[ $chemin == raw/* ]]; then
+      sous_raw=$((sous_raw + 1))
+    elif [[ ${chemin##*/} == noms-connus.txt* || ${chemin##*/} == termes-prives.txt* ]]; then
+      echo "hors-git: $chemin (cette liste locale ne se versionne pas)" >&2
+      code=1
+    fi
+  done
+  if ((sous_raw)); then
+    echo "hors-git: $sous_raw fichier(s) sous raw/, qui ne se versionne jamais" \
+      "(les retirer de l'index : git rm -r --cached raw)" >&2
+    code=1
+  fi
   return $code
 }
 

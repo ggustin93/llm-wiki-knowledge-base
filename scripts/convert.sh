@@ -525,7 +525,9 @@ produire() {
 pandoc_vers() { # pandoc_vers <fichier> <dossier>
   local f
   f=$(cd "$(dirname "$1")" && pwd)/${1##*/}
-  (cd "$2" && pandoc "$f" -t gfm --wrap=none --extract-media=doc_artifacts -o doc.md </dev/null)
+  # --sandbox : le document vient d'ailleurs ; pandoc ne lit alors que ce fichier, ni autre fichier
+  # ni réseau. Les images du document sont toujours extraites.
+  (cd "$2" && pandoc --sandbox "$f" -t gfm --wrap=none --extract-media=doc_artifacts -o doc.md </dev/null)
 }
 
 # L'ancienne conversion par pandoc seul rangeait les images sous media/<nom>/{media,Pictures}/. Les

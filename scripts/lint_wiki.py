@@ -11,7 +11,10 @@ Une ligne par problème sur stdout, préfixée par sa catégorie :
                      sources à crochets ou accolades sans guillemets)
   source-sans-page   une conversion de raw/md/ n'a pas de page type: source (hors
                      sources exclues, copies et exports PDF listés dans inventaire.txt)
-  source-disparue    une citation [[raw/md/...]] pointe vers une conversion absente
+  source-disparue    une citation [[raw/md/...]], ou un chemin de sources: du frontmatter, pointe
+                     vers une conversion absente
+  html-actif         une page contient du HTML que l'interface web exécuterait : <script>,
+                     <iframe>, <object>, <embed>, attribut on…=, lien javascript:
   sections           une page type: source n'a pas les sections du gabarit, dans l'ordre
   donnee-perso       adresse e-mail, téléphone, IBAN belge, numéro de registre national ou nom de
                      la liste locale (noms-connus.txt, sous les conversions) ; la valeur n'est
@@ -76,6 +79,14 @@ LINK_RE = re.compile(r"!?\[\[([^\[\]]+)\]\]")
 FENCE_RE = re.compile(r"```.*?```", re.S)
 CODESPAN_RE = re.compile(r"`[^`\n]*`")
 FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$")
+# L'interface web rend le HTML des pages tel quel, et une page reprend du texte de documents reçus.
+# ponytail: liste de refus, pas un nettoyeur HTML ; elle couvre les voies usuelles d'exécution, pas
+# toutes (une feuille de style distante, un <meta> de redirection passent).
+ACTIVE_HTML = [
+    ("balise active", re.compile(r"<\s*(?:script|iframe|object|embed)\b", re.I)),
+    ("attribut on…", re.compile(r"<[a-z][^<>]*\son[a-z]+\s*=", re.I)),
+    ("lien javascript:", re.compile(r"(?:\]\(|(?:href|src)\s*=\s*[\"']?)\s*javascript:", re.I)),
+]
 
 
 # --- lecture des fichiers -------------------------------------------------
@@ -103,6 +114,20 @@ def slug_of(path: Path, root: Path) -> str:
 
 def strip_code(text: str) -> str:
     return CODESPAN_RE.sub("", FENCE_RE.sub("", text))
+
+
+def blank(match: re.Match) -> str:
+    """Le texte trouvé, remplacé par des espaces : les numéros de ligne de la suite ne bougent pas."""
+    return re.sub(r"[^\n]", " ", match.group())
+
+
+def active_html(text: str) -> list[tuple[int, str]]:
+    """(ligne, nature) de chaque HTML actif du texte, hors blocs et segments de code."""
+    visible = CODESPAN_RE.sub(blank, FENCE_RE.sub(blank, text))
+    return sorted({
+        (visible.count("\n", 0, m.start()) + 1, kind)
+        for kind, pattern in ACTIVE_HTML for m in pattern.finditer(visible)
+    })
 
 
 # --- frontmatter ----------------------------------------------------------
@@ -435,10 +460,6 @@ def name_patterns(conversions: Path) -> list[re.Pattern]:
 def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
     """(ligne, catégorie) de chaque donnée personnelle du texte."""
     found = []
-
-    def blank(match: re.Match) -> str:
-        return re.sub(r"[^\n]", " ", match.group())
-
     rest = text
     for kind, pattern, ignored in PERSONAL_PATTERNS:
         for m in pattern.finditer(rest):
@@ -456,6 +477,14 @@ def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
     return sorted(set(found))
 
 
+IMAGE_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+
+
+def is_image(data: bytes) -> bool:
+    """Une image, reconnue à sa signature : son extension ne prouve rien."""
+    return data.startswith(IMAGE_MAGIC) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+
+
 def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
     """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
     leurs chemins."""
@@ -471,10 +500,14 @@ def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
         label = f"{str(wiki).rstrip('/')}/{'[chemin masqué]' if in_path else relative}"
         problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
         data = path.read_bytes()
-        if b"\0" in data:  # binaire
+        # ponytail: une image n'est pas lue (ni ses métadonnées, ni le texte qu'elle montre). Tout
+        # autre fichier l'est, octets nuls retirés : un fichier en UTF-16 se lit alors comme son
+        # texte, et un octet nul glissé dans une page ne la sort plus du contrôle. Un autre binaire
+        # peut donner une fausse alerte : elle se lève en le sortant du dépôt.
+        if is_image(data):
             continue
         # Le texte brut en entier : frontmatter, blocs de code et chemins cités compris.
-        text = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        text = data.replace(b"\0", b"").decode("utf-8", errors="replace").replace("\r\n", "\n")
         problems += [f"donnee-perso: {label}:{line} ({kind})" for line, kind in personal_data(text, names)]
     return problems
 
@@ -555,6 +588,11 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
             if slug == "index" and resolved:
                 index_targets.add(resolved)
 
+    for slug in slugs:
+        problems += [
+            f"html-actif: {wiki_label}/{slug}.md:{line} ({kind})" for line, kind in active_html(texts[slug])
+        ]
+
     # Règles de page.
     for slug in slugs:
         if slug in EXEMPT_SLUGS:
@@ -615,9 +653,10 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
         if in_lots(key, lots) and not covered_by(covered, key) and not is_ignored(conversions / f"{key}.md", ignored):
             problems.append(f"source-sans-page: {conversions_label}/{key}.md")
 
-    # Citations vers une conversion absente.
-    for slug in sorted(cited):
-        for raw in sorted(set(cited[slug])):
+    # Citations, et chemins de sources: du frontmatter, vers une conversion absente.
+    for slug in slugs:
+        declared = [f"{RAW_PREFIX}/{conversion_key(path)}" for path in list_value(metas[slug], "sources")]
+        for raw in sorted(set(cited.get(slug, []) + declared)):
             relative = raw_relative(raw) or ""
             if not in_lots(relative, lots):
                 continue

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Refuse un commit dont un fichier indexé (hors raw/ et tests/) contient une donnée personnelle, ou qui
-# contient l'annuaire.
+# Refuse un commit dont un fichier indexé (hors tests/) contient une donnée personnelle, ou qui
+# contient l'annuaire, une liste locale ou un fichier sous raw/.
 # Git ne l'appelle ni pour une fusion sans conflit ni pour un cherry-pick : pre-push les rattrape.
 set -euo pipefail
 source "$(dirname "$0")/commun.sh"
 arbre=$(git write-tree) # ce qui sera commité, et non les fichiers de travail
-{ git ls-tree -r -z --name-only "$arbre" | refuser_annuaire && verifier "$arbre"; } \
+chemins=$(mktemp "${TMPDIR:-/tmp}/hook-commit.XXXXXX")
+trap 'rm -f "$chemins"' EXIT
+git ls-tree -r -z --name-only "$arbre" >"$chemins"
+{ refuser_annuaire <"$chemins" && refuser_hors_git <"$chemins" && verifier "$arbre"; } \
   || { echo "commit refusé : voir ci-dessus." >&2; exit 1; }

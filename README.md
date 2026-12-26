@@ -110,7 +110,7 @@ The tooling reduces the exposure of personal data. It does not establish complia
 
 - **Pseudonymised, not anonymised.** The wiki designates people by initials, role or team, and organisation. The directory that maps initials to full names is a local, untracked file readable by its owner only. The wiki still holds personal data.
 - **What the agent reads reaches the model provider.** E-mail conversion replaces header names with initials and masks addresses and numbers; other formats are read as they are.
-- **Git hooks refuse listed patterns.** `pre-commit` and `pre-push` reject tracked files that contain an e-mail address, a phone number, a Belgian IBAN or national register number, or a full name from a local list of known names. They also reject the directory file, recognised by its name. Hooks run on the client and can be bypassed: they support review and do not replace it.
+- **Git hooks refuse listed patterns.** `pre-commit` and `pre-push` reject tracked files that contain an e-mail address, a phone number, a Belgian IBAN or national register number, or a full name from a local list of known names. `pre-push` reads every pushed commit, so a value corrected by a later commit still blocks the push. They also reject the directory file and the local lists, recognised by their names, and any file under `raw/`. Hooks run on the client and can be bypassed: they support review and do not replace it.
 - **Local services.** The search index and the web interface run on the machine; the site listens on `127.0.0.1` only.
 
 ## Limitations
@@ -137,7 +137,7 @@ scripts/setup.sh                    # in the new base: local search and web inte
 | Add | You | Copy the sources into `raw/originals/`. |
 | Ingest | The agent | `scripts/convert.sh` converts `docx`, `pptx`, `xlsx` and `pdf` (with [docling](https://github.com/docling-project/docling)), `odt`, `eml`, `bpmn` and `zip` archives. The agent reads the conversions, writes cited pages and reports what needs a human decision. |
 | Read | You | `scripts/site.sh`, then http://localhost:8080. |
-| Verify | You and the agent | Review facts from their citations. `scripts/lint-wiki.sh` checks links, orphan pages, the index, frontmatter, sources, sections and personal data, and exits with 0 when the wiki is sound. |
+| Verify | You and the agent | Review facts from their citations. `scripts/lint-wiki.sh` checks links, orphan pages, the index, frontmatter, sources, sections, active HTML and personal data, and exits with 0 when the wiki is sound. |
 
 The full procedure, including batch ingestion and the repository layout, is in [`AGENTS.md`](AGENTS.md).
 

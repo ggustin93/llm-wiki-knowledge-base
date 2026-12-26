@@ -56,7 +56,7 @@ check "donnée non indexée : le commit passe" git -C "$kb" commit -qm propre
 git -C "$kb" checkout -q -- .
 check "push après commits sains : accepté" git -C "$kb" push -q origin main
 
-# Le push vérifie la dernière version de chaque fichier modifié dans ce qui est poussé.
+# Le push vérifie chaque fichier modifié dans ce qui est poussé.
 echo "x@exemple.org" >"$page"
 git -C "$kb" add -A && git -C "$kb" commit -qm fuite --no-verify
 echo "Autre page saine." >"$kb/wiki/saine.md"
@@ -67,8 +67,23 @@ check "le dépôt distant n'a rien reçu" same \
   "$(git -C "$tmp/distant.git" log --all --oneline -S'x@exemple.org' -- wiki | wc -l | tr -d ' ')" 0
 git -C "$kb" reset -q --hard HEAD~2
 
-# Une version intermédiaire corrigée, et un nom ajouté depuis à la liste qui ne figure que dans une
-# version ancienne : un nouveau dépôt distant n'est pas jugé sur tout l'historique.
+# Une version fautive corrigée par le commit suivant part quand même avec l'historique : le push
+# relit chaque commit, et dit comment en sortir.
+echo "x@exemple.org" >"$page"
+git -C "$kb" add -A && git -C "$kb" commit -qm fuite --no-verify
+echo "Corrigé." >"$page"
+check "version corrigée par le commit suivant" commit corrige
+refuse "push d'une version intermédiaire fautive : refusé" git -C "$kb" push -q origin main
+cp "$tmp/sortie" "$tmp/refus" # check() réécrit $tmp/sortie
+check "le refus nomme le commit fautif" grep -q "commit $(git -C "$kb" rev-parse --short=7 HEAD~1)" "$tmp/refus"
+check "le refus dit comment passer outre" grep -q 'KB_HISTORIQUE=1' "$tmp/refus"
+check "le dépôt distant n'a toujours rien reçu" same \
+  "$(git -C "$tmp/distant.git" log --all --oneline -S'x@exemple.org' -- wiki | wc -l | tr -d ' ')" 0
+git -C "$kb" reset -q --hard HEAD~2
+
+# Un nom ajouté depuis à la liste, qui ne figure que dans une version ancienne : le push vers un
+# nouveau dépôt distant le refuse aussi. KB_HISTORIQUE=1, décision de l'humain, ne relit que les
+# dernières versions.
 echo "Vu avec Lou Quintard." >"$page"
 check "avant l'ajout à la liste" commit ancien
 echo "Vu avec L.Q." >"$page"
@@ -76,7 +91,9 @@ check "version corrigée" commit corrige
 echo "Lou Quintard" >>"$kb/raw/md/noms-connus.txt"
 git init -q --bare -b main "$tmp/neuf.git"
 git -C "$kb" remote add neuf "$tmp/neuf.git"
-check "push vers un nouveau distant : les dernières versions seules" git -C "$kb" push -q neuf main
+refuse "push vers un nouveau distant : une version ancienne fautive le refuse" git -C "$kb" push -q neuf main
+check "KB_HISTORIQUE=0 : toujours refusé" bash -c '! KB_HISTORIQUE=0 git -C "$1" push -q neuf main' _ "$kb"
+check "KB_HISTORIQUE=1 : les dernières versions seules" env KB_HISTORIQUE=1 git -C "$kb" push -q neuf main
 # Une page inchangée dans ce qui est poussé n'est pas relue.
 echo "Anatole Ancienpage" >"$kb/wiki/ancienne.md"
 check "page ancienne" commit ancienne
@@ -87,7 +104,8 @@ git -C "$kb" add -A && git -C "$kb" commit -qm suite --no-verify # pre-commit, l
 check "push : la page non modifiée n'est pas relue" git -C "$kb" push -q neuf main
 git -C "$kb" rm -q "wiki/ancienne.md" && git -C "$kb" commit -qm retrait --no-verify
 check "push d'une suppression : acceptée" git -C "$kb" push -q neuf main
-check "push vers origin : accepté" git -C "$kb" push -q origin main
+# origin n'a pas encore le commit « ancien », dont le nom est entré depuis dans la liste.
+check "push vers origin, dernières versions seules : accepté" env KB_HISTORIQUE=1 git -C "$kb" push -q origin main
 
 # Fusion sans pre-commit : c'est pre-push qui l'arrête.
 git -C "$kb" checkout -qb cote
@@ -185,6 +203,36 @@ refus_annuaire "push de l'annuaire : refusé" git -C "$kb" push -q origin fuite
 git -C "$kb" rm -q annuaire.md && git -C "$kb" commit -qm retrait --no-verify
 refus_annuaire "push après son retrait : toujours refusé" git -C "$kb" push -q origin fuite
 git -C "$kb" checkout -q main && git -C "$kb" branch -qD fuite
+
+# --- raw/ et les listes locales n'entrent jamais dans git ----------------------
+hors_git() { # hors_git "description" commande...
+  local what=$1; shift
+  if "$@" >"$tmp/sortie" 2>&1 || ! grep -q '^hors-git: ' "$tmp/sortie"; then
+    echo "ÉCHEC : $what"; cat "$tmp/sortie"; fails=$((fails + 1))
+  fi
+}
+source_forcee="raw/md/Anatole de Brumagne.md"
+echo "Texte d'une source." >"$kb/$source_forcee"
+git -C "$kb" add -f "$source_forcee"
+hors_git "fichier ajouté de force sous raw/ : commit refusé" git -C "$kb" commit -qm force
+cp "$tmp/sortie" "$tmp/refus"
+check "le chemin sous raw/ n'est pas réaffiché" bash -c '! grep -q Brumagne "$1"' _ "$tmp/refus"
+git -C "$kb" reset -q
+for chemin in noms-connus.txt "docs/mes notes/noms-connus.txt.bak" wiki/termes-prives.txt; do
+  mkdir -p "$kb/$(dirname "$chemin")"
+  echo "Sans nom." >"$kb/$chemin"
+  git -C "$kb" add -A
+  hors_git "commit de « $chemin » : refusé" git -C "$kb" commit -qm liste
+  git -C "$kb" reset -q && rm "$kb/$chemin"
+done
+# Au push, toute version compte, comme pour l'annuaire.
+git -C "$kb" checkout -qb force
+git -C "$kb" add -f "$source_forcee" && git -C "$kb" commit -qm ajout --no-verify
+hors_git "push d'un fichier sous raw/ : refusé" git -C "$kb" push -q origin force
+git -C "$kb" rm -q --cached "$source_forcee" && git -C "$kb" commit -qm retrait --no-verify
+hors_git "push après son retrait : toujours refusé" git -C "$kb" push -q origin force
+git -C "$kb" checkout -q main && git -C "$kb" branch -qD force
+rm "$kb/$source_forcee"
 
 # --- install-hooks.sh : relançable, et il n'écrase pas un réglage existant ----
 check "relance : sans effet" bash "$kb/scripts/install-hooks.sh"
