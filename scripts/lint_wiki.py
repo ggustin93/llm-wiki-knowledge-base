@@ -1,0 +1,700 @@
+#!/usr/bin/env python3
+"""Vérifie la santé du wiki sourcé décrit dans AGENTS.md.
+
+Appelé par scripts/lint-wiki.sh. Bibliothèque standard uniquement.
+
+Une ligne par problème sur stdout, préfixée par sa catégorie :
+  lien-mort          un [[lien]] de navigation ne résout vers aucune page
+  orpheline          une page n'a aucun lien entrant (hors index et journal)
+  hors-index         une page n'est pas listée dans index.md
+  frontmatter        title, type, sources ou updated manque (ou type hors contrat, ou chemin de
+                     sources à crochets ou accolades sans guillemets)
+  source-sans-page   une conversion de raw/md/ n'a pas de page type: source (hors
+                     sources exclues, copies et exports PDF listés dans inventaire.txt)
+  source-disparue    une citation [[raw/md/...]] pointe vers une conversion absente
+  sections           une page type: source n'a pas les sections du gabarit, dans l'ordre
+  donnee-perso       adresse e-mail, téléphone, IBAN belge, numéro de registre national ou nom de
+                     la liste locale (noms-connus.txt, sous les conversions) ; la valeur n'est
+                     jamais réaffichée
+
+--lot <préfixe> (répétable) limite source-sans-page et source-disparue aux conversions sous ces
+dossiers ou fichiers de raw/md/ ; les autres contrôles restent sur tout le wiki.
+--donnees-perso ne lance que donnee-perso, sur tous les fichiers du dossier donné (les hooks git y
+mettent tous les fichiers versionnés hors raw/ et tests/).
+
+Les liens se résolvent comme Quartz 5 en mode « chemin le plus court » : slugs
+en minuscules, espaces remplacés par des tirets, un [[nom]] vaut pour n'importe
+quelle page de ce nom (ou le dossier nom/index), un [[dossier/nom]] pour un
+chemin qui finit par dossier/nom, avec priorité au dossier de la page liante.
+Les parties #titre et |alias sont ignorées. Le contenu des blocs et des
+segments de code est ignoré.
+"""
+
+from __future__ import annotations
+
+import datetime
+import json
+import os
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # « python3 -I » ne l'ajoute pas
+sys.dont_write_bytecode = True
+from personnes import name_regex, read_known_names, strip_accents  # noqa: E402
+
+USAGE = (
+    "usage : scripts/lint-wiki.sh [--lot <préfixe>]… [--donnees-perso] "
+    "[dossier_wiki] [dossier_conversions]"
+)
+
+# Les sections d'une page de synthèse : les titres « ## » de ce gabarit, seul endroit où les changer.
+SOURCE_TEMPLATE = Path(__file__).resolve().parent / "templates" / "page-source.md"
+HEADING_RE = re.compile(r"^## +(.+?)[ \t]*$", re.M)
+
+# Liste locale, non versionnée, un nom complet par ligne ; alimentée par scripts/convert.sh.
+KNOWN_NAMES = "noms-connus.txt"
+
+# L'index et le journal n'ont ni frontmatter ni lien entrant, et l'index n'a pas
+# à se lister lui-même : ils échappent aux règles de page. Leurs liens ne
+# comptent pas non plus comme liens entrants, sinon toute page de l'index
+# échapperait à la règle d'orphelin.
+EXEMPT_SLUGS = {"index", "log"}
+
+# Contrat de AGENTS.md, comparaison exacte.
+ALLOWED_TYPES = {"projet", "acteur", "concept", "source", "synthese"}
+
+# Préfixe des citations vers les sources converties, fixé par AGENTS.md :
+# [[raw/md/chemin/fichier]]. Il désigne le dossier des conversions, quel que
+# soit le chemin passé en argument (utile aux fixtures de test).
+RAW_PREFIX = "raw/md"
+
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+LINK_RE = re.compile(r"!?\[\[([^\[\]]+)\]\]")
+FENCE_RE = re.compile(r"```.*?```", re.S)
+CODESPAN_RE = re.compile(r"`[^`\n]*`")
+FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$")
+
+
+# --- lecture des fichiers -------------------------------------------------
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+
+
+def markdown_files(root: Path) -> list[Path]:
+    """Les .md sous root, dossiers et fichiers cachés exclus, triés."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        for name in filenames:
+            if name.startswith(".") or not name.endswith(".md"):
+                continue
+            found.append(Path(dirpath, name))
+    return sorted(found)
+
+
+def slug_of(path: Path, root: Path) -> str:
+    return path.relative_to(root).as_posix()[:-3]
+
+
+def strip_code(text: str) -> str:
+    return CODESPAN_RE.sub("", FENCE_RE.sub("", text))
+
+
+# --- frontmatter ----------------------------------------------------------
+#
+# ponytail: parseur YAML maison, limité à ce que le contrat de page utilise :
+# scalaires sur une ligne, listes à puces et listes en ligne (virgules entre
+# guillemets acceptées). Ne gère ni les scalaires blocs (|, >), ni les maps
+# imbriquées, ni les ancres/alias, ni les échappements exotiques. Le jour où une
+# page en a besoin, remplacer ce parseur par un vrai YAML (PyYAML) : c'est le
+# seul endroit à changer, parse_frontmatter garde la même sortie.
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
+    """Frontmatter YAML minimal : scalaires, listes en ligne et listes à puces."""
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return {}, text
+    end = None
+    for index in range(1, len(lines)):
+        if lines[index].strip() in ("---", "..."):
+            end = index
+            break
+    if end is None:
+        return {}, text
+
+    meta: dict[str, object] = {}
+    key = None
+    for line in lines[1:end]:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = FRONTMATTER_KEY_RE.match(line)
+        if match and not line[0].isspace():
+            key = match.group(1)
+            value = match.group(2).strip()
+            meta[key] = [] if value == "" else unquote(value)
+            continue
+        if key is None:
+            continue
+        item = re.match(r"^\s*-\s+(.*)$", line)
+        if item:
+            if not isinstance(meta[key], list):
+                meta[key] = []
+            meta[key].append(unquote(item.group(1).strip()))
+        elif isinstance(meta[key], str):
+            meta[key] = f"{meta[key]} {line.strip()}".strip()
+    return meta, "\n".join(lines[end + 1 :])
+
+
+def unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1]
+    return value.strip()
+
+
+def unquoted_brackets(value: object) -> bool:
+    """Un élément d'une liste en ligne qui contient [ ] { } sans guillemets : du YAML invalide pour Quartz."""
+    text = str(value).strip()
+    if isinstance(value, list) or not (text.startswith("[") and text.endswith("]")):
+        return False
+    return any(
+        not item.strip().startswith(("\"", "'")) and any(c in item for c in "[]{}")
+        for item in split_inline_list(text[1:-1], raw=True)
+    )
+
+
+def split_inline_list(text: str, raw: bool = False) -> list[str]:
+    """Découpe le contenu d'une liste en ligne sur les virgules hors guillemets (raw : guillemets gardés)."""
+    items: list[str] = []
+    current: list[str] = []
+    quote = ""
+    escaped = False
+    for char in text:
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif quote:
+            current.append(char)
+            if char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+        elif char in "\"'":
+            quote = char
+            current.append(char)
+        elif char == ",":
+            items.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    items.append("".join(current))
+    return [item if raw else unquote(item) for item in items if item.strip()]
+
+
+def list_value(meta: dict[str, object], key: str) -> list[str]:
+    value = meta.get(key)
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [unquote(str(item)) for item in value]
+    text = str(value).strip()
+    if text in ("", "[]", "~", "null"):
+        return []
+    if text.startswith("[") and text.endswith("]"):
+        return split_inline_list(text[1:-1])
+    return [unquote(text)]
+
+
+def scalar_value(meta: dict[str, object], key: str) -> str:
+    value = meta.get(key)
+    if value is None or isinstance(value, list):
+        return ""
+    return unquote(str(value))
+
+
+# --- liens ----------------------------------------------------------------
+
+
+def normalize_target(raw: str) -> str:
+    """[[dossier/page#titre|alias]] -> dossier/page."""
+    target = raw.strip()
+    if target.startswith("![[") or target.startswith("[["):
+        target = target[target.index("[[") + 2 :]
+        if target.endswith("]]"):
+            target = target[:-2]
+    target = target.split("|", 1)[0].split("#", 1)[0].strip()
+    target = target.replace("\\", "/")
+    while target.startswith("./"):
+        target = target[2:]
+    target = target.lstrip("/")
+    if target.lower().endswith(".md"):
+        target = target[:-3]
+    return target
+
+
+def links(text: str) -> list[str]:
+    return [match.group(1) for match in LINK_RE.finditer(strip_code(text))]
+
+
+def quartz_slug(name: str) -> str:
+    """Slug Quartz : minuscules, espaces remplacés par des tirets."""
+    return name.strip().lower().replace(" ", "-")
+
+
+def resolve_slug(
+    target: str,
+    slugs: list[str],
+    norm: dict[str, str],
+    from_slug: str,
+) -> str | None:
+    """Résolution « chemin le plus court » de Quartz 5 (_shortestMatch)."""
+    name = quartz_slug(normalize_target(target))
+    if name == "":
+        return from_slug  # [[#titre]] : lien interne à la page
+
+    if "/" in name:
+        # Chemin : slug égal, suffixe de chemin, ou note de dossier dossier/index.
+        folder_note = name + "/index"
+        candidates = [
+            slug
+            for slug in slugs
+            if norm[slug] == name
+            or norm[slug].endswith("/" + name)
+            or norm[slug] == folder_note
+            or norm[slug].endswith("/" + folder_note)
+        ]
+    else:
+        # Nom seul : dernière segment égal, sinon note de dossier nom/index.
+        candidates = [slug for slug in slugs if norm[slug].rsplit("/", 1)[-1] == name]
+        if not candidates:
+            folder_note = name + "/index"
+            candidates = [
+                slug
+                for slug in slugs
+                if norm[slug] == folder_note or norm[slug].endswith("/" + folder_note)
+            ]
+
+    if not candidates:
+        return None
+
+    # Une égalité exacte gagne toujours.
+    for slug in candidates:
+        if norm[slug] == name:
+            return slug
+
+    # Sinon, priorité au dossier de la page liante, puis longueur, puis ordre.
+    from_folder = from_slug.rsplit("/", 1)[0] if "/" in from_slug else ""
+
+    def rank(slug: str) -> tuple[int, int, str]:
+        local = 0 if from_folder and norm[slug].startswith(from_folder + "/") else 1
+        return (local, len(norm[slug]), norm[slug])
+
+    return min(candidates, key=rank)
+
+
+# --- sources converties ---------------------------------------------------
+
+
+def raw_relative(target: str) -> str | None:
+    """Chemin relatif dans le dossier des conversions, ou None si ce n'est pas une citation."""
+    name = normalize_target(target)
+    if name == RAW_PREFIX:
+        return ""
+    if name.startswith(RAW_PREFIX + "/"):
+        return name[len(RAW_PREFIX) + 1 :]
+    return None
+
+
+def conversion_key(reference: str) -> str:
+    """Clé de conversion : chemin relatif dans raw/md, sans .md."""
+    name = normalize_target(reference)
+    relative = raw_relative(name)
+    return relative if relative is not None else name
+
+
+def conversion_exists(conversions: Path, relative: str) -> bool:
+    if relative == "":
+        return False
+    base = conversions / relative
+    return base.is_file() or base.with_name(base.name + ".md").is_file()
+
+
+def ignored_sources(conversions: Path) -> set[str]:
+    """Les sources que l'inventaire de la conversion dit exclues (.kbignore), en double ou exports PDF.
+
+    Les lignes « exclu : », « copie : » et « export : » sont écrites par scripts/convert.sh : changer les deux ensemble.
+    """
+    inventory = conversions / "inventaire.txt"
+    ignored = set()
+    if inventory.is_file():
+        for line in read(inventory).split("\n"):
+            if line.startswith("exclu : "):
+                ignored.add(line[len("exclu : ") :])
+            elif line.startswith(("copie : ", "export : ")):
+                ignored.add(line.split(" : ", 1)[1].rsplit("\t", 1)[0])
+    return ignored
+
+
+def is_ignored(path: Path, ignored: set[str]) -> bool:
+    """Compare la ligne source: de la conversion, elle ou un zip qui la contient."""
+    match = re.search(r'^source: (".*")$', read(path), re.M)
+    if not ignored or not match:
+        return False
+    try:
+        source = json.loads(match.group(1))
+    except ValueError:
+        return False
+    parts = source.split("/")
+    return source in ignored or any(
+        part.lower().endswith(".zip") and "/".join(parts[: i + 1]) in ignored
+        for i, part in enumerate(parts)
+    )
+
+
+def covered_by(covered: set[str], key: str) -> bool:
+    """Une page peut citer la conversion par son chemin complet ou son nom seul."""
+    if key in covered:
+        return True
+    return any(key.endswith("/" + reference) for reference in covered)
+
+
+# --- données personnelles -------------------------------------------------
+
+_SEP = r"[ \u00a0\u202f./-]?"
+# « logo@2x.png » a la forme d'une adresse : son dernier segment est une extension de fichier.
+FILE_EXTENSIONS = set("png jpg jpeg gif webp svg bmp tif tiff ico avif heic css js json pdf html docx xlsx pptx".split())
+# Devant un numéro à 10 chiffres : un numéro d'entreprise (TVA, BCE, KBO), pas un téléphone.
+COMPANY_BEFORE = re.compile(
+    # « BE » en capitales seulement : « be » est un mot anglais et néerlandais.
+    r"(?:(?<![^\W\d_])(?:BE|(?i:tva|btw|bce|kbo))|(?i:ondernemingsnummer|num[ée]ro d['’]entreprise))"
+    r"(?:[\s:.()-]|(?i:n[°ºor]r?\.?))*$")
+# Devant un « 00… » : une référence.
+REFERENCE_BEFORE = re.compile(r"(?:(?<![^\W\d_])r[ée]f(?:[ée]rence)?|n[°º])[\s.:#-]*$", re.I)
+
+
+def file_name(match: re.Match, before: str) -> bool:
+    return match.group().rsplit(".", 1)[1].lower() in FILE_EXTENSIONS
+
+
+def company_number(match: re.Match, before: str) -> bool:
+    digits = re.sub(r"\D", "", match.group())
+    return len(digits) == 10 and digits[0] == "0" and bool(COMPANY_BEFORE.search(before))
+
+
+def reference(match: re.Match, before: str) -> bool:
+    return bool(REFERENCE_BEFORE.search(before))
+
+
+# (catégorie, motif, exception d'après la trouvaille et le début de sa ligne). Dans l'ordre : chaque
+# motif est effacé avant le suivant, pour qu'un IBAN ne passe pas pour un numéro de téléphone.
+# ponytail: formes écrites usuelles seulement (pas d'adresse « nom (at) domaine ») ; un numéro
+# d'entreprise en 045 à 049 écrit sans « BE », « TVA », « BCE » ni « KBO » devant passe pour un mobile.
+PERSONAL_PATTERNS = [
+    ("adresse e-mail", re.compile(r"[\w.+%-]+@(?:[\w-]+\.)+[^\W\d_]{2,}(?![\w-]|\.\w)"), file_name),
+    ("IBAN belge", re.compile(r"(?<![^\W_])BE[ \u00a0]?\d{2}(?:[ \u00a0.-]?\d{4}){3}(?!\d)", re.I), None),
+    ("numéro de registre national",
+     re.compile(r"(?<!\d)\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}(?!\d)"), None),
+    # International : « + », indicatif, au moins 8 chiffres en tout.
+    ("numéro de téléphone",
+     re.compile(r"(?<![\w+])\+[1-9](?:[ \u00a0\u202f./()-]{0,3}\d){7,13}(?!\d)"), None),
+    # En « 00 » : indicatif puis au moins 8 chiffres, soit 9 ou plus après « 00 ».
+    ("numéro de téléphone",
+     re.compile(r"(?<![\w+])00[1-9](?:[ \u00a0\u202f./()-]{0,3}\d){8,13}(?!\d)"), reference),
+    # Belgique : mobile 04xx, puis fixe à zone de 2 chiffres (02, 03, 04, 09) ou de 3.
+    ("numéro de téléphone", re.compile(
+        r"(?<![\w+])\(?(?:"
+        rf"04[5-9]\d\)?{_SEP}(?:\d\d{_SEP}\d\d{_SEP}\d\d|\d{{3}}{_SEP}\d{{3}})"
+        rf"|0[2349]\)?{_SEP}\d{{3}}{_SEP}\d\d{_SEP}\d\d"
+        rf"|0[15-8]\d\)?{_SEP}\d\d{_SEP}\d\d{_SEP}\d\d"
+        r")(?!\d)"), company_number),
+]
+# Sans ponctuation, un numéro de registre national ne se reconnaît qu'à sa clé de contrôle.
+BARE_NRN_RE = re.compile(r"(?<!\d)(\d{2})[ .-]?(\d{2})[ .-]?(\d{2})[ .-]?(\d{3})[ .-]?(\d{2})(?!\d)")
+
+
+def valid_nrn(match: re.Match) -> bool:
+    year, month, day, serial, key = match.groups()
+    if int(month) > 12 or int(day) > 31:  # 00 est admis : date de naissance inconnue
+        return False
+    number = year + month + day + serial
+    # « 2 » devant pour les naissances à partir de 2000.
+    return any(97 - int(n) % 97 == int(key) for n in (number, "2" + number))
+
+
+def name_patterns(conversions: Path) -> list[re.Pattern]:
+    names, _ = read_known_names(conversions / KNOWN_NAMES)
+    return [p for p in map(name_regex, names) if p]
+
+
+def personal_data(text: str, names: list[re.Pattern]) -> list[tuple[int, str]]:
+    """(ligne, catégorie) de chaque donnée personnelle du texte."""
+    found = []
+
+    def blank(match: re.Match) -> str:
+        return re.sub(r"[^\n]", " ", match.group())
+
+    rest = text
+    for kind, pattern, ignored in PERSONAL_PATTERNS:
+        for m in pattern.finditer(rest):
+            before = rest[rest.rfind("\n", 0, m.start()) + 1 : m.start()]
+            if not (ignored and ignored(m, before)):
+                found.append((rest.count("\n", 0, m.start()) + 1, kind))
+        rest = pattern.sub(blank, rest)
+    found += [
+        (rest.count("\n", 0, m.start()) + 1, "numéro de registre national")
+        for m in BARE_NRN_RE.finditer(rest) if valid_nrn(m)
+    ]
+    folded = strip_accents(text)
+    for pattern in names:
+        found += [(folded.count("\n", 0, m.start()) + 1, "nom connu") for m in pattern.finditer(folded)]
+    return sorted(set(found))
+
+
+def check_personal_data(wiki: Path, conversions: Path) -> list[str]:
+    """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
+    leurs chemins."""
+    if not (conversions / KNOWN_NAMES).is_file():
+        print(f"note : pas de liste de noms connus ({conversions / KNOWN_NAMES}), "
+              "les noms complets ne sont pas cherchés", file=sys.stderr)
+    names = name_patterns(conversions)
+    problems = []
+    for path in sorted(p for p in wiki.rglob("*") if p.is_file()):
+        relative = path.relative_to(wiki).as_posix()
+        in_path = personal_data(relative, names)
+        # Le chemin d'un fichier fautif n'est pas réaffiché non plus.
+        label = f"{str(wiki).rstrip('/')}/{'[chemin masqué]' if in_path else relative}"
+        problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
+        data = path.read_bytes()
+        if b"\0" in data:  # binaire
+            continue
+        # Le texte brut en entier : frontmatter, blocs de code et chemins cités compris.
+        text = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        problems += [f"donnee-perso: {label}:{line} ({kind})" for line, kind in personal_data(text, names)]
+    return problems
+
+
+# --- sections et lots -----------------------------------------------------
+
+
+def section_problem(text: str, expected: list[str]) -> str | None:
+    headings = HEADING_RE.findall(FENCE_RE.sub("", text))
+    missing = [title for title in expected if title not in headings]
+    if missing:
+        return f"section absente : {', '.join(missing)}"
+    remaining = iter(headings)
+    if not all(title in remaining for title in expected):
+        return f"sections hors ordre, attendu : {', '.join(expected)}"
+    return None
+
+
+def lot_prefix(value: str) -> str:
+    name = value.strip().rstrip("/")
+    relative = raw_relative(name)
+    return unicodedata.normalize("NFC", relative if relative is not None else name)
+
+
+def in_lots(key: str, lots: list[str]) -> bool:
+    """La conversion est un des lots (fichier) ou se trouve dessous (dossier). Sans lot : toutes."""
+    if not lots:
+        return True
+    # Les noms synchronisés peuvent être en NFC ou en NFD.
+    key = unicodedata.normalize("NFC", key)
+    return any(key == lot or key.startswith(lot + "/") for lot in lots)
+
+
+# --- vérification ---------------------------------------------------------
+
+
+def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
+    problems: list[str] = []
+    wiki_label = str(wiki).rstrip("/")
+    conversions_label = str(conversions).rstrip("/")
+
+    pages = markdown_files(wiki)
+    slugs = [slug_of(page, wiki) for page in pages]
+    norm = {slug: quartz_slug(slug) for slug in slugs}
+
+    texts: dict[str, str] = {}
+    metas: dict[str, dict[str, object]] = {}
+    for page, slug in zip(pages, slugs):
+        text = read(page)
+        texts[slug] = text
+        metas[slug] = parse_frontmatter(text)[0]
+
+    conversions_present = conversions.is_dir()
+    conversion_keys: list[str] = []
+    if conversions_present:
+        conversion_keys = [slug_of(path, conversions) for path in markdown_files(conversions)]
+
+    expected_sections = HEADING_RE.findall(read(SOURCE_TEMPLATE))
+
+    # Liens de navigation et citations, page par page.
+    inbound: dict[str, set[str]] = {slug: set() for slug in slugs}
+    index_targets: set[str] = set()
+    cited: dict[str, list[str]] = {}
+
+    for slug in slugs:
+        for raw in links(texts[slug]):
+            if raw_relative(raw) is not None:
+                cited.setdefault(slug, []).append(raw)
+                continue
+            resolved = resolve_slug(raw, slugs, norm, slug)
+            if resolved is None:
+                problems.append(
+                    f"lien-mort: {wiki_label}/{slug}.md -> [[{normalize_target(raw)}]]"
+                )
+                continue
+            if resolved and resolved != slug and slug not in EXEMPT_SLUGS:
+                inbound[resolved].add(slug)
+            if slug == "index" and resolved:
+                index_targets.add(resolved)
+
+    # Règles de page.
+    for slug in slugs:
+        if slug in EXEMPT_SLUGS:
+            continue
+        meta = metas[slug]
+        page_label = f"{wiki_label}/{slug}.md"
+
+        if not inbound[slug]:
+            problems.append(f"orpheline: {page_label}")
+        if slug not in index_targets:
+            problems.append(f"hors-index: {page_label}")
+
+        if scalar_value(meta, "type") == "source":
+            wrong = section_problem(texts[slug], expected_sections)
+            if wrong:
+                problems.append(f"sections: {page_label} ({wrong})")
+
+        missing = []
+        page_type = scalar_value(meta, "type")
+        if not page_type:
+            missing.append("type")
+        elif page_type not in ALLOWED_TYPES:
+            problems.append(
+                f"frontmatter: {page_label} (type hors contrat : {page_type})"
+            )
+        if not scalar_value(meta, "title"):
+            missing.append("title")
+        if "sources" not in meta:
+            missing.append("sources")
+        elif unquoted_brackets(meta["sources"]):
+            problems.append(
+                f"frontmatter: {page_label} (chemin de sources avec [ ou {{ sans guillemets doubles :"
+                " il casse le YAML de l'interface web)"
+            )
+        updated = scalar_value(meta, "updated")
+        if not updated:
+            missing.append("updated")
+        elif not valid_date(updated):
+            problems.append(
+                f"frontmatter: {page_label} (updated n'est pas une date AAAA-MM-JJ : {updated})"
+            )
+        if missing:
+            problems.append(
+                f"frontmatter: {page_label} ({', '.join(missing)} manquant(s))"
+            )
+
+    # Une page type: source couvre les conversions qu'elle cite (frontmatter ou corps).
+    covered: set[str] = set()
+    for slug in slugs:
+        if scalar_value(metas[slug], "type") != "source":
+            continue
+        references = list_value(metas[slug], "sources") + cited.get(slug, [])
+        for reference in references:
+            covered.add(conversion_key(reference))
+
+    ignored = ignored_sources(conversions)
+    for key in sorted(set(conversion_keys)):
+        if in_lots(key, lots) and not covered_by(covered, key) and not is_ignored(conversions / f"{key}.md", ignored):
+            problems.append(f"source-sans-page: {conversions_label}/{key}.md")
+
+    # Citations vers une conversion absente.
+    for slug in sorted(cited):
+        for raw in sorted(set(cited[slug])):
+            relative = raw_relative(raw) or ""
+            if not in_lots(relative, lots):
+                continue
+            if conversions_present and conversion_exists(conversions, relative):
+                continue
+            problems.append(
+                f"source-disparue: {wiki_label}/{slug}.md -> [[{normalize_target(raw)}]]"
+            )
+
+    return sorted(set(problems + check_personal_data(wiki, conversions)))
+
+
+def valid_date(value: str) -> bool:
+    if not DATE_RE.match(value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def main(argv: list[str]) -> int:
+    lots: list[str] = []
+    positional: list[str] = []
+    personal_only = False
+    arguments = iter(argv[1:])
+    for arg in arguments:
+        if arg in ("-h", "--help"):
+            print(USAGE)
+            return 0
+        if arg == "--donnees-perso":
+            personal_only = True
+        elif arg == "--lot" or arg.startswith("--lot="):
+            value = arg[len("--lot="):] if "=" in arg else next(arguments, "")
+            lots.append(lot_prefix(value))
+        else:
+            positional.append(arg)
+    if len(positional) > 2 or "" in lots or (lots and personal_only):
+        print(USAGE, file=sys.stderr)
+        return 2
+
+    wiki_arg = positional[0] if positional else "wiki"
+    conversions_arg = positional[1] if len(positional) > 1 else "raw/md"
+    wiki = Path(wiki_arg)
+    conversions = Path(conversions_arg)
+
+    if not wiki.is_dir():
+        print(f"dossier wiki introuvable : {wiki_arg}", file=sys.stderr)
+        print(USAGE, file=sys.stderr)
+        return 2
+    if not conversions.is_dir() and not personal_only:
+        print(
+            f"note : dossier des conversions absent ({conversions_arg}), "
+            "aucune source convertie à vérifier",
+            file=sys.stderr,
+        )
+    # Un lot mal écrit ne vérifierait rien et passerait pour sain.
+    if lots:
+        keys = [slug_of(path, conversions) for path in markdown_files(conversions)]
+        for lot in lots:
+            if not any(in_lots(key, [lot]) for key in keys):
+                print(f"lot sans aucune conversion sous {conversions_arg} : {lot}", file=sys.stderr)
+                return 2
+
+    problems = (check_personal_data(wiki, conversions) if personal_only
+                else check(wiki, conversions, lots))
+    if problems:
+        for problem in problems:
+            print(problem)
+        print(f"{len(problems)} problème(s) : le wiki n'est pas sain", file=sys.stderr)
+        return 1
+
+    pages = len(markdown_files(wiki))
+    print(f"wiki sain : {pages} page(s) vérifiée(s), aucun problème", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

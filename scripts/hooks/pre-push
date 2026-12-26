@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Refuse un push si la dernière version d'un fichier modifié par les commits poussés (hors raw/ et tests/) contient
+# une donnée personnelle. Les versions intermédiaires de ces commits ne sont pas relues, sauf pour
+# l'annuaire local : l'ajouter dans l'un d'eux suffit à refuser le push, même retiré ensuite.
+set -euo pipefail
+source "$(dirname "$0")/commun.sh"
+distant=$1
+liste=$(mktemp -d "${TMPDIR:-/tmp}/hook-push.XXXXXX")
+trap 'rm -rf "$liste"' EXIT
+# Une ligne par référence poussée : <réf locale> <sha local> <réf distante> <sha distant>.
+while read -r ref local_sha _ _; do
+  [[ $local_sha =~ [^0] ]] || continue # suppression d'une branche distante
+  bout=$(git rev-parse --verify "$local_sha^{commit}")
+  git rev-list "$bout" --not --remotes="$distant" \
+    | git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames --diff-filter=d -z \
+    | refuser_annuaire || { echo "push de $ref refusé : voir ci-dessus." >&2; exit 1; }
+  # Les fichiers touchés par les commits que ce distant n'a pas encore (URL directe : tous) ; -m
+  # compare aussi une fusion à chacun de ses parents.
+  git rev-list "$bout" --not --remotes="$distant" \
+    | git diff-tree --stdin --root -r -m --no-commit-id --name-only --no-renames -z | hors_du_controle >"$liste/touches"
+  # Ceux qui existent encore dans la version poussée.
+  while IFS= read -r -d '' f; do
+    if git cat-file -e "$bout:$f" 2>/dev/null; then printf '%s\0' "$f"; fi
+  done <"$liste/touches" | sort -zu >"$liste/presents"
+  [[ -s $liste/presents ]] || continue
+  verifier "$bout" "$liste/presents" || { echo "push de $ref refusé : voir ci-dessus." >&2; exit 1; }
+done
