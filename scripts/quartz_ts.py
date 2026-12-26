@@ -9,6 +9,9 @@ le nom du dossier d'origine sous raw/md/ (« 00. Appel à projet »), retrouvé 
 la règle de nommage du gabarit (scripts/templates/page-source.md), et un libellé pour les dossiers
 de premier niveau. Sans raw/md/ (clone neuf), seuls ces libellés s'appliquent.
 
+Il y branche aussi, en dernier transformateur, scripts/quartz/sanitize-html.js, qui retire le HTML
+actif des pages rendues.
+
 Usage : python3 -I scripts/quartz_ts.py <racine du dépôt> <fichier quartz.ts à écrire>
 """
 
@@ -71,6 +74,7 @@ def quartz_ts(table: dict[str, str], nom: str | None) -> str:
     return f"""// Écrit par scripts/quartz_ts.py à chaque lancement de scripts/site.sh : ne pas modifier.
 import {{ loadQuartzConfig, loadQuartzLayout }} from "./quartz/plugins/loader/config-loader"
 import * as ExternalPlugin from "./.quartz/plugins"
+import {{ SanitizeHtml }} from "../scripts/quartz/sanitize-html.js"
 
 ExternalPlugin.Explorer({{
   mapFn: (node) => {{
@@ -84,6 +88,13 @@ ExternalPlugin.Explorer({{
 }})
 
 const config = await loadQuartzConfig({surcharges})
+// Le HTML actif des pages est retiré au rendu, après tous les autres transformateurs. Si la config
+// n'a plus cette forme (version de Quartz changée), le build s'arrête plutôt que de rendre des
+// pages non nettoyées.
+if (!Array.isArray(config?.plugins?.transformers)) {{
+  throw new Error("quartz.ts : config.plugins.transformers introuvable, le HTML des pages ne serait pas nettoyé")
+}}
+config.plugins.transformers.push(SanitizeHtml())
 export default config
 export const layout = await loadQuartzLayout()
 """

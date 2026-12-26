@@ -74,7 +74,7 @@ plugins:
       mermaid: true
       parseTags: true
       parseBlockReferences: true
-      enableYouTubeEmbed: true
+      enableYouTubeEmbed: false # une <iframe> : retirée au rendu, et le site reste local
       enableVideoEmbed: true
       foldHeadings: true
       foldLists: true

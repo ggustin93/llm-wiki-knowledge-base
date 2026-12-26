@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 # Lance les suites de tests et sort avec 1 dès qu'une échoue.
-# Hors ligne par défaut : la partie « vrai docling » de convert_test.sh est sautée (quelques
-# minutes, et environ 2 Go à télécharger la première fois).
-# Usage : tests/run.sh [--docling] [suite...]
+# Hors ligne par défaut : sont sautées la partie « vrai docling » de convert_test.sh (quelques
+# minutes, et environ 2 Go à télécharger la première fois) et la partie « vrai Quartz » de
+# site_test.sh (un clone et un « npm ci »).
+# Usage : tests/run.sh [--docling] [--quartz] [suite...]
 #   --docling   lance aussi le vrai docling
+#   --quartz    installe aussi le vrai Quartz et construit un site d'essai
 #   suite       une suite par son nom, sans « _test.sh » (hooks, convert…) ; toutes par défaut
 set -uo pipefail
 # -h, --help : l'en-tête de ce fichier, et rien d'autre.
 case ${1:-} in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 cd "$(dirname "$0")/.." || exit 2
 
-export SANS_DOCLING=1
-if [[ ${1:-} == --docling ]]; then
-  SANS_DOCLING=0
+export SANS_DOCLING=1 VRAI_QUARTZ=0
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --docling) SANS_DOCLING=0 ;;
+    --quartz) VRAI_QUARTZ=1 ;;
+    *) echo "option inconnue : $1 (voir tests/run.sh --help)" >&2; exit 2 ;;
+  esac
   shift
-fi
+done
 suites=("$@")
 if [[ $# -eq 0 ]]; then
   for t in tests/*_test.sh; do

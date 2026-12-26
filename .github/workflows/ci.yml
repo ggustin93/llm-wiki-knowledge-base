@@ -5,15 +5,16 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 4 * * 1" # Mondays: converts real files with docling
+    - cron: "17 4 * * 1" # Mondays: real docling, real Quartz
   workflow_dispatch:
 
 # Read-only token, no secret: a pull request from a fork runs with the same rights.
 permissions:
   contents: read
 
+# A newer push replaces the run of a pull request; on main every commit keeps its own result.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -79,3 +80,19 @@ jobs:
           pipx install uv==0.9.16
       - name: Conversion suite with real docling
         run: tests/run.sh --docling convert
+
+  quartz:
+    # Installs the pinned Quartz and builds a test site: loopback-only server, active HTML removed.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Site suite with real Quartz
+        run: tests/run.sh --quartz site

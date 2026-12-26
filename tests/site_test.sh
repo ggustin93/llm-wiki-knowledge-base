@@ -2,6 +2,8 @@
 # Test de scripts/site.sh : installation de Quartz reprise après un échec, écoute limitée à
 # 127.0.0.1, préparation sans serveur. Lançable seul : tests/site_test.sh
 # Hors ligne : git, node, npm et npx sont des outils factices, aucun Quartz n'est téléchargé.
+# Une dernière partie installe le vrai Quartz et construit un site d'essai : sur demande seulement
+# (VRAI_QUARTZ=1, ou tests/run.sh --quartz), elle clone Quartz et lance « npm ci ».
 set -uo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/site-test.XXXXXX")
@@ -114,6 +116,69 @@ site QUARTZ_CHANGE=1 -- --prepare
 check "Quartz changé : échoue" same "$code" 1
 check "Quartz changé : le dit" grep -q '127.0.0.1\|loopback' "$tmp/sortie"
 check "Quartz changé : aucun serveur, aucun plugin" same "$(appels '^npx')" 0
+
+# --- Vrai Quartz ------------------------------------------------------------------
+# Ce que les outils factices ne prouvent pas : que la retouche d'écoute et le retrait du HTML actif
+# tiennent sur la version de Quartz que site.sh installe.
+if [[ ${VRAI_QUARTZ:-} != 1 ]]; then
+  echo "Vrai Quartz : partie sautée (tests/run.sh --quartz la lance)."
+else
+  reel="$tmp/reelle"
+  check "vrai Quartz : new-kb.sh réussit" bash "$repo/scripts/new-kb.sh" "$reel" demo
+  cat >"$reel/wiki/actif.md" <<'MD'
+---
+title: Actif
+type: concept
+sources: []
+updated: 2026-01-01
+---
+
+Texte <img src=x onerror="alert(1)"> puis <a href="javascript:alert(2)">lien</a> et [autre](javascript:alert(3)).
+
+<script>alert(4)</script>
+
+<iframe src="https://example.invalid/"></iframe>
+
+<div onmouseover="alert(5)">bloc</div>
+MD
+  cat >"$reel/wiki/sain.md" <<'MD'
+---
+title: Sain
+type: concept
+sources: []
+updated: 2026-01-01
+---
+
+Un lien [[actif]], un lien [externe](https://example.org/a?b=1#c).
+
+> [!note] Remarque
+> Un callout.
+
+| Colonne | Valeur |
+| --- | --- |
+| a | 1 |
+
+```mermaid
+graph TD; A-->B
+```
+
+<details><summary>Détail</summary>Contenu <kbd>Ctrl</kbd></details>
+MD
+  check "vrai Quartz : site.sh --prepare réussit" bash "$reel/scripts/site.sh" --prepare
+  h="$reel/site/quartz/cli/handlers.js"
+  check "vrai Quartz : écoute HTTP sur 127.0.0.1" grep -qF 'server.listen(argv.port, "127.0.0.1")' "$h"
+  check "vrai Quartz : écoute WebSocket sur 127.0.0.1" grep -qF 'host: "127.0.0.1"' "$h"
+  check "vrai Quartz : le site se construit" \
+    bash -c 'cd "$1" && source scripts/node.sh && activer_node && cd site && npx quartz build' _ "$reel"
+  actif="$reel/site/public/actif.html" sain="$reel/site/public/sain.html"
+  check "vrai Quartz : la page au HTML actif est rendue" grep -q '<div>bloc' "$actif"
+  for motif in '<script>alert' 'javascript:' '<iframe' 'onerror' 'onmouseover'; do
+    check "vrai Quartz : « $motif » absent du rendu" bash -c '! grep -qiF -- "$1" "$2"' _ "$motif" "$actif"
+  done
+  for motif in 'callout' '<table' 'mermaid' '<details' '<kbd' 'href="https://example.org/a?b=1#c"' 'href="./actif"'; do
+    check "vrai Quartz : « $motif » gardé dans une page saine" grep -qF -- "$motif" "$sain"
+  done
+fi
 
 if ((fails)); then echo "site : $fails échec(s)"; exit 1; fi
 echo "site : toutes les vérifications passent"

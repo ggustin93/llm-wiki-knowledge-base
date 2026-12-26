@@ -117,7 +117,7 @@ The tooling reduces the exposure of personal data. It does not establish complia
 
 - **A citation shows that the source exists, not that the fact is in it.** The automated check covers links, the index and the presence of sources. A citation links to the converted file and names the page, which no check verifies; accuracy is reviewed by a person, from the citations.
 - **Nothing is measured.** Neither retrieval nor answer accuracy has been evaluated. The embedding model is qmd's default, and multilingual retrieval is untested.
-- **Page HTML is rendered as written.** The check refuses the usual active markup (`<script>`, `<iframe>`, `on…=` attributes, `javascript:` addresses); it is a deny-list, and the site does not sanitise HTML at render time.
+- **Page HTML is filtered by deny-lists.** The lint refuses the usual active markup (`<script>`, `<iframe>`, `on…=` attributes, `javascript:` addresses) when a page is written, and the local site removes it from the parsed page when it renders it (`scripts/quartz/sanitize-html.js`). Neither is an allow-list sanitiser: review pages written from documents you do not trust.
 - **A page can go stale.** The check does not see that a source changed after its page was last updated.
 - **Bounded scale.** The pattern's author estimates that the index alone holds up to about a hundred sources; local search extends this, by a margin that has not been measured.
 - **Scanned PDFs.** Character recognition is applied to a PDF as a whole, not page by page; files that yield little text are reported.
@@ -150,6 +150,7 @@ Each suite runs alone and builds its fixtures in a temporary folder. The default
 tests/run.sh             # every suite; exits with 1 if one fails
 tests/run.sh hooks lint_wiki   # only the suites named
 tests/run.sh --docling   # also converts real files with docling (about 2 GB to download the first time)
+tests/run.sh --quartz    # also installs the real Quartz and builds a test site
 tests/linux.sh           # the offline run in an Ubuntu 24.04 container; requires Docker
 ```
 
