@@ -600,6 +600,20 @@ run "$tmp/source-frontmatter"
 verdict "chemin de sources: vers une conversion absente : signalé" \
   signale 1 "source-disparue: $tmp/source-frontmatter/wiki/sources/note.md -> [[raw/md/dossier/absente]]"
 
+# Une apostrophe dans un chemin sans guillemets n'en ouvre pas un : en YAML, un guillemet ne compte
+# qu'en tête d'élément. Sinon les chemins suivants se fondent en un seul, introuvable.
+build_fixture "$tmp/apostrophe"
+for nom in "l'autre note" "d'ailleurs"; do
+  printf -- '---\nsource: "dossier/%s.docx"\nconverted: 2026-12-01\n---\n\nTexte.\n' "$nom" \
+    >"$tmp/apostrophe/raw/md/dossier/$nom.md"
+done
+reecrire apostrophe 's = s.replace("sources: [raw/md/dossier/note.md]", "sources: [raw/md/dossier/note.md, raw/md/dossier/l\x27autre note.md, raw/md/dossier/d\x27ailleurs.md]")'
+expect_clean "apostrophes dans des chemins de sources: sans guillemets" "$tmp/apostrophe"
+reecrire apostrophe 's = s.replace("d\x27ailleurs.md]", "d\x27ailleurs.md, \x27raw/md/dossier/a, b.md\x27, \"raw/md/dossier/c, d.md\"]")'
+run "$tmp/apostrophe"
+verdict "une virgule entre guillemets, simples ou doubles, ne coupe toujours pas" signale 2 \
+  "[[raw/md/dossier/a, b]]" "[[raw/md/dossier/c, d]]"
+
 # 21. html-actif : le HTML d'une page est rendu tel quel par l'interface web.
 build_fixture "$tmp/html"
 cp "$tmp/html/wiki/concepts/archives.md" "$tmp/archives.html"

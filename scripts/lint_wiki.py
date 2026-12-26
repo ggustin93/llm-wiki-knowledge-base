@@ -210,7 +210,8 @@ def split_inline_list(text: str, raw: bool = False) -> list[str]:
                 escaped = True
             elif char == quote:
                 quote = ""
-        elif char in "\"'":
+        elif char in "\"'" and not "".join(current).strip():
+            # Comme en YAML : un guillemet n'en est un qu'en tête d'élément (« l'annexe » n'en ouvre pas).
             quote = char
             current.append(char)
         elif char == ",":
