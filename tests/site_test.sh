@@ -104,8 +104,8 @@ check "config de la base liée" same "$(readlink "$kb/site/quartz.config.yaml")"
 check "quartz.ts écrit" test -s "$kb/site/quartz.ts"
 check "plugins installés d'après la config" grep -qx 'npx quartz plugin install --from-config' "$journal"
 # « plugin install --from-config » n'écrit l'index des plugins, que quartz.ts importe, que s'il
-# installe un plugin : quand tous sont déjà là, le site ne se construirait pas.
-check "index des plugins absent après l'installation : Quartz le régénère" \
+# installe un plugin : sans plugin à installer, le site ne se construirait pas.
+check "index des plugins : écrit par Quartz après l'installation" \
   grep -qx 'npm run --silent install-plugins dans site' "$journal"
 check "--prepare : pas de serveur" same "$(appels '^npx quartz build')" 0
 
@@ -114,7 +114,8 @@ check "--prepare : pas de serveur" same "$(appels '^npx quartz build')" 0
 site -- --port 8081
 check "site installé : réussit" same "$code" 0
 check "site installé : ni clone ni npm ci" same "$(appels '^git clone')$(appels '^npm ci')" 00
-check "index des plugins déjà là : pas régénéré" same "$(appels '^npm run')" 0
+# Un index déjà là peut dater d'une autre configuration : il est réécrit à chaque lancement.
+check "site installé : index des plugins réécrit" same "$(appels '^npm run --silent install-plugins dans site$')" 1
 check "serveur lancé avec les options passées" grep -qx 'npx quartz build --serve --port 8081' "$journal"
 check "retouche d'écoute appliquée une seule fois" same "$(grep -c '127.0.0.1' "$h")" 2
 
@@ -206,6 +207,15 @@ YAML
    "containerId":null,"originalText":"FICHIER-EXCALIDRAW","lineHeight":1.25}
 ],"appState":{"viewBackgroundColor":"#ffffff"},"files":{}}
 JSON
+  # Des fichiers que Quartz copierait tels quels dans le site : en mode serveur, un prescript.js y
+  # remplacerait le script que toutes les pages chargent, sans passer ni par le lint ni par le filtre.
+  mkdir -p "$reel/wiki/acteurs"
+  for fichier in prescript.js postscript.js index.css libre.svg libre.html tableau.json acteurs/note.md.js; do
+    echo "COPIE-TELLE-QUELLE" >"$reel/wiki/$fichier"
+  done
+  # Une page dont le nom porte deux points reste une page.
+  printf -- '---\ntitle: Rapport\ntype: concept\nsources: []\nupdated: 2026-01-01\n---\n\nUn lien [[sain]].\n' \
+    >"$reel/wiki/rapport.v2.md"
   check "vrai Quartz : site.sh --prepare réussit" bash "$reel/scripts/site.sh" --prepare
   h="$reel/site/quartz/cli/handlers.js"
   check "vrai Quartz : écoute HTTP sur 127.0.0.1" grep -qF 'server.listen(argv.port, "127.0.0.1")' "$h"
@@ -233,6 +243,10 @@ JSON
   done
   check "vrai Quartz : aucune charge d'un tel fichier dans une page rendue" \
     bash -c '! grep -rqF --include="*.html" -e FICHIER-CANVAS -e FICHIER-BASE -e FICHIER-EXCALIDRAW "$1"' _ "$pub"
+  check "vrai Quartz : aucun fichier du wiki n'est copié tel quel dans le site" \
+    bash -c '! grep -rqF COPIE-TELLE-QUELLE "$1"' _ "$pub"
+  check "vrai Quartz : une page au nom à deux points est rendue" test -f "$pub/rapport.v2.html"
+  check "vrai Quartz : l'icône du site, un .png de Quartz, reste servie" test -f "$pub/static/icon.png"
   check "vrai Quartz : aucune adresse javascript: dans le site rendu" \
     bash -c '! grep -rqiF --include="*.html" "href=\"javascript:" "$1"' _ "$pub"
   for motif in 'callout' '<table' 'mermaid' '<details' '<kbd' 'href="https://example.org/a?b=1#c"' 'href="./actif"'; do
@@ -241,22 +255,20 @@ JSON
 fi
 
 if [[ ${VRAI_QUARTZ:-} == 1 ]]; then
-  # Seconde barrière : ces plugins réactivés, leurs pages passent par le filtre, par le crochet que
-  # Quartz leur réserve (virtualPageHtmlPlugins). Ce contrôle le dira si une version le renomme.
-  for plugin in canvas-page bases-page obsidian-plugin-excalidraw; do
-    sed -i.bak -e "/@quartz-community\/$plugin\"/{" -e n -e 's/enabled: false/enabled: true/' -e '}' "$reel/quartz.config.yaml"
-  done
+  # Seconde barrière : si Quartz lisait de nouveau un canvas et que son plugin était réactivé, la
+  # page passerait par le filtre, par le crochet que Quartz réserve à ces pages
+  # (virtualPageHtmlPlugins). Ce contrôle le dira si une version le renomme. Le canvas seul le
+  # prouve : la base et le dessin d'essai ne mettent aucune adresse dans leur page.
+  sed -i.bak -e '/@quartz-community\/canvas-page"/{' -e n -e 's/enabled: false/enabled: true/' -e '}' \
+    -e '/"\*\*\/\*\.!(md/d' "$reel/quartz.config.yaml"
   rm -f "$reel/quartz.config.yaml.bak"
-  check "plugins réactivés : site.sh --prepare réussit" bash "$reel/scripts/site.sh" --prepare
-  check "plugins réactivés : le site se construit" \
+  check "canvas réactivé : site.sh --prepare réussit" bash "$reel/scripts/site.sh" --prepare
+  check "canvas réactivé : le site se construit" \
     bash -c 'cd "$1" && source scripts/node.sh && activer_node && cd site && npx quartz build' _ "$reel"
-  for fichier in tableau.canvas vue.base dessin.excalidraw; do
-    check "plugins réactivés : « $fichier » devient une page" test -f "$pub/$fichier.html"
-    check "plugins réactivés : aucune adresse javascript: dans la page de « $fichier »" \
-      bash -c '! grep -qiF "javascript:" "$1"' _ "$pub/$fichier.html"
-  done
-  check "plugins réactivés : le <iframe> d'un canvas est retiré" \
-    bash -c '! grep -qiF "<iframe" "$1"' _ "$pub/tableau.canvas.html"
+  check "canvas réactivé : le canvas devient une page" test -f "$pub/tableau.canvas.html"
+  check "canvas réactivé : aucune adresse javascript: dans sa page" \
+    bash -c '! grep -qiF "javascript:" "$1"' _ "$pub/tableau.canvas.html"
+  check "canvas réactivé : son <iframe> est retiré" bash -c '! grep -qiF "<iframe" "$1"' _ "$pub/tableau.canvas.html"
 fi
 
 if ((fails)); then echo "site : $fails échec(s)"; exit 1; fi

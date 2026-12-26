@@ -37,6 +37,11 @@ for plugin in canvas-page bases-page obsidian-plugin-excalidraw encrypted-pages;
     bash -c 'grep -A1 -F -- "- source: \"@quartz-community/$1\"" "$2" | grep -q "^ *enabled: false"' _ "$plugin" "$repo/quartz.config.yaml"
 done
 
+# --- Config : Quartz ne lit du wiki que les pages .md (et les images .png) -------------------
+# Tout autre fichier serait copié tel quel dans le site, où un .js peut remplacer un script des pages.
+check "quartz.config.yaml : les fichiers du wiki autres que .md et .png sont ignorés" \
+  grep -qF -- '- "**/*.!(md|*.md|png)"' "$repo/quartz.config.yaml"
+
 # --- Le transformateur ------------------------------------------------------------------------
 if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' 2>/dev/null; then
   echo "ignoré : transformateur (Node 18 ou plus absent du PATH)"

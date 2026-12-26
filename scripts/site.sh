@@ -42,9 +42,10 @@ ln -sf ../quartz.config.yaml quartz.config.yaml
 ln -sf ../../../quartz.custom.scss quartz/styles/custom.scss # retouches d'affichage, versionnées à la racine
 python3 -I ../scripts/quartz_ts.py .. quartz.ts # nom du site (kb.env) et noms lisibles des dossiers
 npx quartz plugin install --from-config
-# Cette commande n'écrit l'index des plugins, que quartz.ts importe, que si elle installe un plugin.
-# Quand tous sont déjà là, le « prebuild » de Quartz l'écrit, hors ligne.
-[[ -f .quartz/plugins/index.ts ]] || npm run --silent install-plugins
+# Cette commande n'écrit l'index des plugins, que quartz.ts importe, que si elle installe un plugin :
+# il manquerait à une installation neuve et resterait celui d'une configuration modifiée depuis.
+# Le « prebuild » de Quartz le réécrit, hors ligne.
+npm run --silent install-plugins
 # --prepare : tout préparer sans lancer le serveur (utilisé par scripts/setup.sh).
 [[ ${1:-} == --prepare ]] && exit 0
 exec npx quartz build --serve "$@"
