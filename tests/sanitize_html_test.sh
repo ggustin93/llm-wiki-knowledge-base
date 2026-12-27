@@ -102,9 +102,38 @@ check("srcset avec une adresse refusée retiré",
   !("srcSet" in page(el("img", { srcSet: "a.png 1x, javascript:alert(1) 2x" })).children[0].properties))
 check("srcset en liste avec une adresse refusée retiré",
   !("srcSet" in page(el("img", { srcSet: ["a.png 1x", "data:image/png;base64,AAAA 2x"] })).children[0].properties))
-check("srcset sain gardé", "srcSet" in page(el("img", { srcSet: "a.png 1x, https://exemple.test/b.png 2x" })).children[0].properties)
+check("srcset sain gardé", "srcSet" in page(el("img", { srcSet: "a.png 1x, ../b.png 2x" })).children[0].properties)
 check("attribut booléen ou numérique intact",
   JSON.stringify(page(el("a", { href: true, tabIndex: 0, download: true })).children[0].properties) === '{"href":true,"tabIndex":0,"download":true}')
+
+// Une adresse de ressource doit être locale, même sans schéma.
+for (const src of ["http://example.org/a", "   HttPS://example.org/b", "\t//example.org/c",
+  "\\\\example.org/d", "/\\example.org/e", "\\/example.org/f", "/\t/example.org/g",
+  "ht\ntps://example.org/h", "https:example.org/i"]) {
+  const out = page(el("img", { src, alt: "Portrait" }))
+  check("image bloquée et texte alternatif visible " + JSON.stringify(src),
+    out.children.some((n) => n.type === "text" && n.value.includes("Ressource distante bloquée") && n.value.includes("Portrait"))
+      && !tags(out).includes("img"))
+}
+const distant = "//example.org/x"
+for (const [tag, props] of [
+  ["source", { src: distant }], ["audio", { src: distant }], ["video", { src: distant }],
+  ["VIDEO", { POSTER: distant }], ["td", { background: distant }], ["span", { src: distant }],
+  ["image", { href: distant }], ["image", { "xlink:href": distant }], ["use", { xLinkHref: distant }],
+  ["img", { srcset: "a.png 1x, //example.org/x 2x" }],
+  ["source", { srcSet: ["a.png 1x", "https://example.org/x 2x"] }],
+  ["div", { style: "background: URL(//example.org/x)" }],
+  ["span", { style: "background:u\\72l(//example.org/x)" }],
+  ["path", { fill: "url(//example.org/x)" }],
+]) {
+  const what = tag + " " + JSON.stringify(props)
+  const out = page(el(tag, props))
+  check(what + " : adresse retirée", !JSON.stringify(out).includes("example.org"))
+}
+const embed = page(el("iframe", { className: ["external-embed", "youtube"], src: "https://example.org/embed/aaaaaaaaaaa" }))
+check("intégration vidéo remplacée par une mention", !tags(embed).includes("iframe")
+  && embed.children[0]?.value === "[Ressource distante bloquée]")
+check("lien externe sans schéma gardé", page(el("a", { href: distant })).children[0].properties.href === distant)
 
 // HTML resté brut : écrit comme du texte.
 const brut = page(el("p", {}, { type: "raw", value: "<script>alert(1)</script>" }))
@@ -198,10 +227,23 @@ for (const type of ["link", "image", "definition"]) {
   for (const url of ["javascript:alert(1)", "JAVA\tSCRIPT:alert(1)", "data:text/html,x", "vbscript:x"]) {
     check(`${type} ${JSON.stringify(url)} : adresse vidée`, md(para({ type, url, children: [] })).children[0].children[0].url === "")
   }
-  for (const url of ["https://exemple.test/a", "page", "../x.png", "#ancre", "mailto:contact"]) {
+  const kept = ["page", "../x.png", "#ancre"]
+  if (type !== "image") kept.push("https://example.org/a", "mailto:contact")
+  for (const url of kept) {
     check(`${type} ${JSON.stringify(url)} : adresse gardée`, md(para({ type, url, children: [] })).children[0].children[0].url === url)
   }
 }
+
+// Une définition partagée reste utilisable par un lien, même placée après les images.
+const shared = md(para(
+  { type: "image", url: "https://example.org/a.png", alt: "Illustration" },
+  { type: "imageReference", identifier: "fig", alt: "Référence" },
+  { type: "linkReference", identifier: "fig", children: [text("lien")] }),
+  { type: "definition", identifier: "fig", url: "//example.org/b.png" })
+const [direct, ref, link] = shared.children[0].children
+check("image Markdown bloquée avec sa légende", direct.value?.includes("Illustration") && !direct.url)
+check("image par référence bloquée avec sa légende", ref.value?.includes("Référence") && !ref.identifier)
+check("lien et définition conservés", link.identifier === "fig" && shared.children[1].url === "//example.org/b.png")
 
 // Temps borné sur une entrée piégée.
 const debut = Date.now()

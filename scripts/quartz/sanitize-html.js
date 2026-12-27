@@ -1,16 +1,17 @@
-// Deux transformateurs Quartz, pour que le HTML d'une page de wiki ne puisse rien exécuter ni
-// charger. Une page peut venir d'un document qui cherche à en injecter, et Quartz rend le HTML
-// d'une page tel quel.
+// Deux transformateurs Quartz filtrent le contenu du wiki. Les médias distants sont
+// signalés dans la page, les liens externes et les chemins locaux restent utilisables.
+// Les scripts du site et le rendu des diagrammes dans le navigateur sont hors de ce filtre.
 //
 // SanitizeMarkdown, avant tous les autres : du HTML écrit dans la page, seules des balises nues
 // d'une courte liste restent du HTML (<br>, <details>, <kbd>…) et les commentaires sont retirés ;
 // tout le reste, dès qu'il porte un attribut, devient du code affiché tel qu'écrit. Une liste
 // d'autorisation, donc : pas d'attribut, pas de classe ni de data-* que les scripts de Quartz
-// évalueraient.
+// évalueraient. Les images distantes, directes ou par référence, deviennent du code en ligne.
 //
 // SanitizeHtml, après tous les autres : sur l'arbre de la page, une fois le HTML analysé, retire
 // ce que les autres transformateurs auraient laissé ou produit (éléments actifs, attributs on…,
-// adresses hors http, https, mailto et tel). Une liste de refus, en seconde barrière.
+// ressources non locales et styles pouvant charger une ressource). Sur les liens, les schémas
+// autorisés sont http, https, mailto et tel.
 //
 // Une page que Quartz fabrique à partir d'un autre fichier (.canvas, .base, .excalidraw) ne suit
 // pas ce chemin : les plugins qui font ces pages sont désactivés dans quartz.config.yaml. Si l'un
@@ -38,7 +39,16 @@ const BARE_HTML = new RegExp(`^(?:[^<]|</?(?:${BARE_TAGS})\\s*/?>)*$`, "i")
 const BLOCK_PARENTS = new Set(["root", "blockquote", "listItem", "footnoteDefinition"])
 const URL_NODES = new Set(["link", "image", "definition"])
 
-function cleanMarkdown(node) {
+// Une référence peut précéder sa définition. Comme en Markdown, la première
+// définition l'emporte. Ne pas la vider si un lien la partage avec une image.
+function collectDefinitions(node, definitions) {
+  if (node.type === "definition" && !definitions.has(node.identifier)) {
+    definitions.set(node.identifier, node.url)
+  }
+  for (const child of node.children ?? []) collectDefinitions(child, definitions)
+}
+
+function cleanMarkdown(node, definitions) {
   if (!Array.isArray(node.children)) return
   const codeType = BLOCK_PARENTS.has(node.type) ? "code" : "inlineCode"
   node.children = node.children.flatMap((child) => {
@@ -54,13 +64,20 @@ function cleanMarkdown(node) {
       return value.trim() === "" ? [] : [child]
     }
     if (URL_NODES.has(child.type) && !safeUrl(child.url ?? "")) child.url = ""
-    cleanMarkdown(child)
+    // Quartz peut réécrire //hôte en chemin local ou perdre le texte alternatif
+    // en transformant l'image en vidéo. Intervenir avant ces transformations.
+    const src = child.type === "image" ? child.url :
+      child.type === "imageReference" ? definitions.get(child.identifier) : null
+    if (src && !localUrl(src)) return [blocked(child.alt, "inlineCode")]
+    cleanMarkdown(child, definitions)
     return [child]
   })
 }
 
 export function sanitizeMarkdown(tree) {
-  cleanMarkdown(tree)
+  const definitions = new Map()
+  collectDefinitions(tree, definitions)
+  cleanMarkdown(tree, definitions)
   return tree
 }
 
@@ -96,19 +113,25 @@ const URL_ATTRIBUTES = new Set([
 
 const SAFE_SCHEMES = new Set(["http", "https", "mailto", "tel"])
 
-// Le schéma d'une adresse, lu comme un navigateur : espaces et caractères de contrôle retirés en
-// tête, tabulations et fins de ligne retirées partout. "" pour une adresse relative.
-function scheme(url) {
-  const cleaned = String(url)
+// Comme dans le navigateur, retirer les espaces et contrôles en tête, les tabulations
+// et fins de ligne partout.
+function normalizeUrl(url) {
+  return String(url)
     .replace(/^[\u0000-\u0020]+/, "")
     .replace(/[\t\n\r]/g, "")
-  const found = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned)
-  return found ? found[1].toLowerCase() : ""
+}
+
+const SCHEME = /^([a-z][a-z0-9+.-]*):/i
+
+function localUrl(url) {
+  // Les navigateurs traitent aussi deux barres inverses ou mixtes comme un hôte.
+  const cleaned = normalizeUrl(url)
+  return !SCHEME.test(cleaned) && !/^[/\\]{2}/.test(cleaned)
 }
 
 function safeUrl(url) {
-  const found = scheme(url)
-  return found === "" || SAFE_SCHEMES.has(found)
+  const found = SCHEME.exec(normalizeUrl(url))
+  return !found || SAFE_SCHEMES.has(found[1].toLowerCase())
 }
 
 // Les adresses d'une valeur d'attribut : une seule, une liste, ou pour srcset des candidats
@@ -121,29 +144,55 @@ function urls(key, value) {
     .map((candidate) => candidate.trim().split(/\s+/)[0])
 }
 
-function cleanProperties(properties) {
+function blocked(alt, type = "text") {
+  return { type, value: alt ? `[Ressource distante bloquée – ${alt}]` : "[Ressource distante bloquée]" }
+}
+
+// CSS et attributs de présentation SVG. Refuser aussi les échappements CSS et les
+// fonctions qui acceptent une adresse entre guillemets sans url().
+const CSS_ATTRIBUTES = new Set([
+  "style", "fill", "stroke", "filter", "mask", "clippath", "cursor", "marker",
+  "markerstart", "markermid", "markerend",
+])
+
+function cleanProperties(tag, properties) {
+  let removed = false
   for (const [name, value] of Object.entries(properties)) {
     const key = name.toLowerCase().replace(/[^a-z0-9]/g, "")
     const isUrl = (key === "srcset" || URL_ATTRIBUTES.has(key)) && value != null && typeof value !== "boolean"
-    if (key.startsWith("on") || (isUrl && !urls(key, value).every(safeUrl))) delete properties[name]
+    const addresses = isUrl ? urls(key, value) : []
+    const link = (tag === "a" || tag === "area") && (key === "href" || key === "xlinkhref")
+    if (key.startsWith("on") || !addresses.every(safeUrl)) {
+      delete properties[name]
+    } else if ((!link && !addresses.every(localUrl)) ||
+               (CSS_ATTRIBUTES.has(key) && /\\|(?:url|image|image-set)\s*\(/i.test(value))) {
+      delete properties[name]
+      removed = true
+    }
   }
+  return removed
 }
 
 function clean(node) {
-  if (node.type === "element" && node.properties) cleanProperties(node.properties)
+  const tag = String(node.tagName).toLowerCase()
+  if (node.type === "element" && REMOVED_ELEMENTS.has(tag)) {
+    const src = node.properties?.src
+    return tag === "iframe" && src && !localUrl(src) ? [blocked(node.properties.alt)] : []
+  }
+  // Du HTML resté sous forme de texte brut serait écrit tel quel : il devient du texte.
+  if (node.type === "raw") return [{ type: "text", value: String(node.value ?? "") }]
+  const removed = node.type === "element" && node.properties && cleanProperties(tag, node.properties)
   // <template> garde son contenu à part.
   for (const parent of [node, node.content]) {
     if (!parent || !Array.isArray(parent.children)) continue
-    parent.children = parent.children.flatMap((child) => {
-      if (child.type === "element" && REMOVED_ELEMENTS.has(String(child.tagName).toLowerCase())) {
-        return []
-      }
-      // Du HTML resté sous forme de texte brut serait écrit tel quel : il devient du texte.
-      if (child.type === "raw") return [{ type: "text", value: String(child.value ?? "") }]
-      clean(child)
-      return [child]
-    })
+    parent.children = parent.children.flatMap(clean)
   }
+  if (!removed) return [node]
+  const notice = blocked(node.properties.alt)
+  // Quartz produit un span avec src et un message de fichier introuvable pour ![[https://…]].
+  if ((tag === "img" && !node.properties.src) ||
+      (tag === "span" && node.properties.className?.includes?.("mod-empty-attachment"))) return [notice]
+  return [notice, node]
 }
 
 export function sanitizeTree(tree) {
