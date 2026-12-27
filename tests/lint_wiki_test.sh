@@ -585,12 +585,41 @@ printf '\nAtelier partenaire : Zoé Vandersmissen-Roux.\n' >>"$tmp/sans-perso/wi
 run "$tmp/sans-perso"
 verdict "donnee-perso : nom exclu de la liste, plus cherché" sort_propre
 
-# Option des hooks : donnee-perso seule, les autres problèmes sont ignorés.
+# Option des hooks : donnee-perso et lien-symbolique, les autres problèmes sont ignorés.
 printf '\nVoir [[page-inexistante]].\n' >>"$tmp/sans-perso/wiki/concepts/archives.md"
 run_lot "$tmp/sans-perso" --donnees-perso
 verdict "--donnees-perso : ignore les autres contrôles" sort_propre
 run_lot "$tmp/perso-chemin" --donnees-perso
 verdict "--donnees-perso : signale" signale 2 "donnee-perso"
+
+# Un dossier lié n'est pas parcouru par le lint, mais Quartz en publie les pages.
+build_fixture "$tmp/liens"
+mkdir "$tmp/hors-wiki"
+echo "contact@example.invalid" >"$tmp/hors-wiki/prive.md"
+ln -s "$tmp/hors-wiki" "$tmp/liens/wiki/concepts/annexes"
+run "$tmp/liens"
+verdict "dossier lié sous le wiki : refusé" signale 1 "lien-symbolique: $tmp/liens/wiki/concepts/annexes"
+
+ln -s "$tmp/hors-wiki/prive.md" "$tmp/liens/wiki/renvoi.md"
+ln -s "$tmp/hors-wiki/absent.md" "$tmp/liens/wiki/masque@example.invalid.md"
+liens_refuses() {
+  local wiki="$tmp/liens/wiki"
+  signale 3 "lien-symbolique: $wiki/concepts/annexes" "lien-symbolique: $wiki/renvoi.md" \
+    "lien-symbolique: $wiki/[chemin masqué]" &&
+    ! grep -Fq -e "hors-wiki" -e "prive.md" -e "absent.md" -e "example.invalid" "$tmp/stderr" - <<<"$out"
+}
+run "$tmp/liens"
+verdict "liens symboliques : dossier, fichier et lien cassé refusés sans divulguer les cibles" liens_refuses
+run_lot "$tmp/liens" --donnees-perso
+verdict "--donnees-perso : mêmes refus et même masquage des liens symboliques" liens_refuses
+
+build_fixture "$tmp/racine"
+mv "$tmp/racine/wiki" "$tmp/racine/pages"
+ln -s pages "$tmp/racine/wiki"
+expect_clean "lien symbolique vers la racine du wiki : accepté" "$tmp/racine"
+ln -s . "$tmp/racine/wiki/.boucle"
+run "$tmp/racine"
+verdict "lien symbolique caché sous la racine liée : refusé" signale 1 "lien-symbolique: $tmp/racine/wiki/.boucle"
 
 # 18. Sections du gabarit d'une page de synthèse : présentes et dans l'ordre.
 verdict "gabarit : au moins deux sections" test "$(sections | grep -c .)" -ge 2

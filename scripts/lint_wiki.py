@@ -18,14 +18,15 @@ Une ligne par problème sur stdout, préfixée par sa catégorie :
                      <iframe>, <object>, <embed>, attribut on…=, adresse javascript: ; le code
                      n'en est pas exempté (pour en parler, écrire « &lt; »)
   sections           une page type: source n'a pas les sections du gabarit, dans l'ordre
+  lien-symbolique    lien symbolique sous le wiki, même cassé
   donnee-perso       adresse e-mail, téléphone, IBAN belge, numéro de registre national ou nom de
                      la liste locale (noms-connus.txt, sous les conversions) ; la valeur n'est
                      jamais réaffichée
 
 --lot <préfixe> (répétable) limite source-sans-page et source-disparue aux conversions sous ces
 dossiers ou fichiers de raw/md/ ; les autres contrôles restent sur tout le wiki.
---donnees-perso ne lance que donnee-perso, sur tous les fichiers du dossier donné (les hooks git y
-mettent tous les fichiers versionnés hors raw/ et tests/).
+--donnees-perso vérifie les données personnelles et refuse les liens symboliques sous le wiki.
+Dans l'arbre extrait par les hooks git, seul wiki/ est soumis à ce refus.
 
 Les liens se résolvent comme Quartz 5 en mode « chemin le plus court » : slugs
 en minuscules, espaces remplacés par des tirets, un [[nom]] vaut pour n'importe
@@ -638,7 +639,9 @@ def decodings(data: bytes) -> list[str]:
     return texts
 
 
-def check_personal_data(wiki: Path, conversions: Path, names: list[re.Pattern] | None = None) -> list[str]:
+def check_personal_data(
+    wiki: Path, conversions: Path, names: list[re.Pattern] | None = None, *, git_tree: bool = False
+) -> list[str]:
     """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
     leurs chemins."""
     if not (conversions / KNOWN_NAMES).is_file():
@@ -648,8 +651,13 @@ def check_personal_data(wiki: Path, conversions: Path, names: list[re.Pattern] |
         names = name_patterns(conversions)
     wiki_label = shown(str(wiki).rstrip("/"), names)
     problems = []
-    for path in sorted(p for p in wiki.rglob("*") if p.is_file()):
+    for path in sorted(wiki.rglob("*")):
         relative = path.relative_to(wiki).as_posix()
+        if path.is_symlink() and (not git_tree or relative.startswith("wiki/")):
+            problems.append(f"lien-symbolique: {wiki_label}/{shown(relative, names)}")
+            continue
+        if not path.is_file():
+            continue
         in_path = personal_data(relative, names)
         # Le chemin d'un fichier fautif n'est pas réaffiché non plus.
         label = f"{wiki_label}/{MASKED if in_path else relative}"
@@ -709,7 +717,8 @@ def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
     def label(slug: str) -> str:
         return f"{wiki_label}/{shown(slug + '.md', names)}"
 
-    pages = markdown_files(wiki)
+    # Les liens, même cassés, sont signalés par check_personal_data sans lire leur cible.
+    pages = [page for page in markdown_files(wiki) if not page.is_symlink()]
     slugs = [slug_of(page, wiki) for page in pages]
     norm = {slug: quartz_slug(slug) for slug in slugs}
 
@@ -883,8 +892,12 @@ def main(argv: list[str]) -> int:
                 print(f"--lot n° {rank} : aucune conversion pour {MASKED}", file=sys.stderr)
                 return 2
 
-    problems = (check_personal_data(wiki, conversions) if personal_only
-                else check(wiki, conversions, lots))
+    if personal_only:
+        # Les hooks appellent directement ce script avec « --donnees-perso . » à la racine
+        # de l'arbre extrait. lint-wiki.sh résout « . » en chemin absolu avant l'appel.
+        problems = check_personal_data(wiki, conversions, git_tree=wiki == Path("."))
+    else:
+        problems = check(wiki, conversions, lots)
     if problems:
         for problem in problems:
             print(problem)
