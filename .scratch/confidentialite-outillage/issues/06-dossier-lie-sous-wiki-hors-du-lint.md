@@ -22,3 +22,5 @@ Solution recommandée : le lint refuse tout lien symbolique sous `wiki/`, dossie
 ## Comments
 
 **2026-12-27.** Fait dans `2685c13`, relu par le coordinateur : nouvelle catégorie `lien-symbolique`, aussi avec `--donnees-perso`. Dans les hooks, seuls les liens sous `wiki/` sont refusés. Les 11 suites hors ligne passent ; `new_kb` a d'abord échoué sur un contrôle de durée pendant une veille de la machine, puis est passée une fois relancée seule, sans veille.
+
+**2026-12-28, complément.** La relecture de sécurité faite au push a trouvé deux défauts, reproduits puis corrigés. Dans l'arbre des hooks, `wiki` versionné lui-même comme lien, ou un dossier `Wiki/`, échappait au refus. Pour un lien hors de `wiki/` dont la cible manque ou est un dossier, ni son nom ni le texte de sa cible, que git versionne, n'étaient vérifiés ; ce second défaut était antérieur au ticket. Quatre contrôles de `tests/hooks_test.sh` échouaient avant le correctif.

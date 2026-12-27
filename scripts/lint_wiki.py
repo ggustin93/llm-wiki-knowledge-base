@@ -26,7 +26,8 @@ Une ligne par problème sur stdout, préfixée par sa catégorie :
 --lot <préfixe> (répétable) limite source-sans-page et source-disparue aux conversions sous ces
 dossiers ou fichiers de raw/md/ ; les autres contrôles restent sur tout le wiki.
 --donnees-perso vérifie les données personnelles et refuse les liens symboliques sous le wiki.
-Dans l'arbre extrait par les hooks git, seul wiki/ est soumis à ce refus.
+Dans l'arbre extrait par les hooks git, seul wiki/ est soumis à ce refus ; d'un lien placé ailleurs, le
+chemin et le texte de la cible sont vérifiés, pas le fichier visé.
 
 Les liens se résolvent comme Quartz 5 en mode « chemin le plus court » : slugs
 en minuscules, espaces remplacés par des tirets, un [[nom]] vaut pour n'importe
@@ -653,16 +654,19 @@ def check_personal_data(
     problems = []
     for path in sorted(wiki.rglob("*")):
         relative = path.relative_to(wiki).as_posix()
-        if path.is_symlink() and (not git_tree or relative.startswith("wiki/")):
+        link = path.is_symlink()
+        # Dans l'arbre des hooks, wiki/ lui-même compris, et sans égard à la casse, qu'un disque peut ignorer.
+        if link and (not git_tree or relative.split("/")[0].casefold() == "wiki"):
             problems.append(f"lien-symbolique: {wiki_label}/{shown(relative, names)}")
             continue
-        if not path.is_file():
+        if not (link or path.is_file()):
             continue
         in_path = personal_data(relative, names)
         # Le chemin d'un fichier fautif n'est pas réaffiché non plus.
         label = f"{wiki_label}/{MASKED if in_path else relative}"
         problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
-        data = path.read_bytes()
+        # Ce que git versionne d'un lien est le texte de sa cible, qui peut manquer ou être un dossier.
+        data = os.fsencode(os.readlink(path)) if link else path.read_bytes()
         # ponytail: une image n'est pas lue (ni ses métadonnées, ni le texte qu'elle montre). Tout
         # autre fichier l'est : un octet nul glissé dans une page ne la sort plus du contrôle. Un
         # autre binaire peut donner une fausse alerte : elle se lève en le sortant du dépôt.
