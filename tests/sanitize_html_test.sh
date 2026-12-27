@@ -50,6 +50,43 @@ if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0
   exit 0
 fi
 
+# Exécuter le quartz.ts produit, sans les modules du site. Le faux Head commence
+# par une ressource pour que le test voie si la politique vient trop tard.
+cat >"$tmp/config.mjs" <<'JS'
+const ExternalPlugin = { Explorer() {} }
+const SanitizeHtml = () => ({}), SanitizeMarkdown = () => ({})
+const loadQuartzConfig = () => ({ plugins: { transformers: [], emitters: [{ name: "Assets" }] } })
+const h = (type, props) => ({ type, props })
+const cloneElement = (node, props, ...children) => h(node.type, { ...props, children })
+const loadQuartzLayout = (overrides) => overrides ?? {
+  defaults: { head: ({ tag }) => h(tag, { children: [h("link", { rel: "preload" })] }) },
+  byPageType: {},
+}
+JS
+sed '/^import .* from "\./d; /^import .* from "preact"/d' "$ts" >>"$tmp/config.mjs"
+cat >>"$tmp/config.mjs" <<'JS'
+import assert from "node:assert/strict"
+function render(tag, argv) {
+  const js = [{ contentType: "inline", script: "abc" }]
+  return layout.defaults.head({ tag, ctx: { argv }, externalResources: { js } })
+}
+assert.throws(() => render("div", {}), /CSP/)
+assert.throws(() => render("head", { serve: true, wsPort: "*" }), /CSP/)
+const expected = [
+  "default-src 'self'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
+  "script-src 'self' 'unsafe-eval' 'sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0='",
+  "style-src-attr 'unsafe-inline'", "img-src 'self' data:",
+]
+for (const serve of [false, true]) {
+  const [meta] = render("head", { serve, wsPort: 4321 }).props.children
+  assert.equal(meta.type, "meta")
+  assert.equal(meta.props["http-equiv"], "Content-Security-Policy")
+  const socket = "connect-src 'self' ws://localhost:4321 ws://127.0.0.1:4321"
+  assert.deepEqual(meta.props.content.split("; ").sort(), (serve ? [...expected, socket] : [...expected]).sort())
+}
+JS
+node "$tmp/config.mjs" || fails=$((fails + 1))
+
 cat >"$tmp/essai.mjs" <<'JS'
 import { pathToFileURL } from "node:url"
 const { sanitizeTree, sanitizeMarkdown, SanitizeHtml, SanitizeMarkdown } = await import(pathToFileURL(process.argv[2]).href)

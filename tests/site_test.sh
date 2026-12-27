@@ -164,6 +164,8 @@ MD
   cat >"$reel/wiki/medias.md" <<'MD'
 ---
 title: Médias
+tags: [exemple]
+aliases: [ancien]
 ---
 
 ![En ligne](https://img.invalid/trace.png)
@@ -243,6 +245,8 @@ JSON
                  libre acteurs/html acteurs/image.png; do
     echo "COPIE-TELLE-QUELLE" >"$reel/wiki/$fichier"
   done
+  mkdir -p "$reel/wiki/dossier"
+  printf '%s\n' '---' 'title: Note' '---' 'Contenu' >"$reel/wiki/dossier/note.md"
   # Une page dont le nom porte deux points reste une page.
   printf -- '---\ntitle: Rapport\ntype: concept\nsources: []\nupdated: 2026-01-01\n---\n\nUn lien [[sain]].\n' \
     >"$reel/wiki/rapport.v2.md"
@@ -253,6 +257,37 @@ JSON
   check "vrai Quartz : le site se construit" \
     bash -c 'cd "$1" && source scripts/node.sh && activer_node && cd site && npx quartz build' _ "$reel"
   actif="$reel/site/public/actif.html" sain="$reel/site/public/sain.html"
+  pub="$reel/site/public"
+  check "vrai Quartz : politique en tête de chaque page, redirections comprises" \
+    python3 -I - "$pub" <<'PY'
+from html.parser import HTMLParser
+from pathlib import Path
+import sys
+
+class Entete(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        if len(self.tags) < 3:
+            self.tags.append((tag, dict(attrs)))
+
+racine = Path(sys.argv[1])
+pages = set(racine.rglob("*.html"))
+for nom in ("medias", "ancien", "404", "tags/index", "tags/exemple", "dossier/index"):
+    if racine / (nom + ".html") not in pages:
+        raise SystemExit(f"Page absente : {nom}")
+for page in pages:
+    entete = Entete()
+    entete.feed(page.read_text(encoding="utf-8"))
+    if [tag for tag, _ in entete.tags] != ["html", "head", "meta"]:
+        raise SystemExit(f"Politique absente ou tardive : {page.name}")
+    attrs = entete.tags[2][1]
+    if attrs.get("http-equiv") != "Content-Security-Policy" or (
+            "default-src 'self'" not in attrs.get("content", "").split("; ")):
+        raise SystemExit(f"Politique invalide : {page.name}")
+PY
   medias="$reel/site/public/medias.html"
   check "vrai Quartz : mentions visibles dans l'article et aucun média distant chargé" \
     python3 -I - "$medias" <<'PY'
@@ -304,7 +339,6 @@ PY
   check "vrai Quartz : aucune ne devient un attribut" \
     bash -c '! grep -qE "<[a-zA-Z][^<>]* data-data-fns=\"MARQUEUR" "$1"' _ "$actif"
   # Aucune page ne se fabrique à partir d'un fichier qui n'est pas une page Markdown.
-  pub="$reel/site/public"
   for fichier in tableau.canvas vue.base dessin.excalidraw; do
     check "vrai Quartz : pas de page fabriquée à partir de « $fichier »" absent "$pub/$fichier.html"
   done

@@ -24,3 +24,5 @@ Question ouverte à trancher pendant le travail : les images écrites en Markdow
 2026-12-27 — Décision de l’humain : bloquer les ressources distantes des pages du wiki. Conserver les liens cliquables externes et les images locales.
 
 Les images Markdown passent par le filtre avant les transformations de Quartz. Une mention visible reprend le texte alternatif disponible, sans nouvelle catégorie de lint. Le filtre HTML contrôle aussi les inclusions produites par Quartz.
+
+Un nœud image de Mermaid peut encore produire une adresse distante dans le navigateur. La Content Security Policy placée avant les ressources de chaque page bloque ce chargement, même si l’adresse reste dans le SVG. Le navigateur signale une violation de la directive `img-src`. Les liens externes restent cliquables et le rechargement à chaud utilise le port WebSocket local de Quartz.

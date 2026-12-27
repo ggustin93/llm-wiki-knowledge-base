@@ -1,6 +1,7 @@
 // Deux transformateurs Quartz filtrent le contenu du wiki. Les médias distants sont
 // signalés dans la page, les liens externes et les chemins locaux restent utilisables.
-// Les scripts du site et le rendu des diagrammes dans le navigateur sont hors de ce filtre.
+// Après ces filtres, la Content Security Policy posée par scripts/quartz_ts.py bloque dans
+// le navigateur les chargements externes, y compris ceux des diagrammes Mermaid.
 //
 // SanitizeMarkdown, avant tous les autres : du HTML écrit dans la page, seules des balises nues
 // d'une courte liste restent du HTML (<br>, <details>, <kbd>…) et les commentaires sont retirés ;
