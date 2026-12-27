@@ -126,3 +126,7 @@ tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 ```
 
 [CI](.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. Windows through WSL is untested.
+
+## Authorship
+
+Guillaume Gustin designed the concept and the architecture, building on Andrej Karpathy’s LLM Wiki pattern. Specialised AI agents wrote the code under his direction. Other agents reviewed most changes, and automated tests run in CI. He decides what is merged.

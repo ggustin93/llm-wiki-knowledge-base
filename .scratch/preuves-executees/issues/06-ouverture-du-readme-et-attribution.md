@@ -19,3 +19,7 @@ Une proposition d'ouverture à la première personne a été écartée : elle ne
 - [ ] Le titre et les deux premières phrases du README disent ce que le dépôt fait et pour qui.
 - [ ] Une section courte dit qui a conçu quoi et comment le travail a été relu, sans rien affirmer que l'humain n'a pas confirmé.
 - [ ] Le ton reste celui du README : factuel, sans première personne si l'humain ne la demande pas.
+
+## Comments
+
+**2026-12-27, réponses de l'humain.** Il a conçu le concept et l'architecture ; des agents spécialisés ont écrit le code. Ton demandé : humble et factuel. Il a validé le texte de la section « Authorship », ajoutée à la fin du README. Aucun public particulier n'est fixé : le titre et l'ouverture du README restent tels quels.
