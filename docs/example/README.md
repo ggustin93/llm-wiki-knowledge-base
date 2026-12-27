@@ -55,6 +55,8 @@ The records are in French. The [questions](questions.md) include English transla
 
 CI runs both lint checks, verifies the sealed questions against the SHA-256 digest in the author’s note and checks that every relative link in this guide points to a file.
 
+The screenshot in the main README shows the [Atlas project page](wiki/projets/atlas.md). [These steps](web-interface.md) reproduce it.
+
 Run these checks offline from the repository root.
 
 ```sh

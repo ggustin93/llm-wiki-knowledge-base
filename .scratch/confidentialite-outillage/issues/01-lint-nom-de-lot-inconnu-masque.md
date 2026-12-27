@@ -14,3 +14,7 @@ Blocked by: None (can start immediately)
 - [ ] Les autres messages d'erreur du lint qui recopient un argument sont relus ; ceux qui recopient une valeur sont corrigés de la même façon ou listés dans le rapport.
 - [ ] `AGENTS.md`, section « Lint », reste exact.
 - [ ] `tests/run.sh` passe, Ruff et ShellCheck de la CI aussi.
+
+## Comments
+
+**2026-12-27.** Fait dans `d112db5`, relu par le coordinateur. Le message donne le rang du `--lot` fautif et masque sa valeur. Les autres messages qui recopiaient un argument sont masqués aussi : dossier du wiki introuvable, dossier des conversions absent, liste des noms absente, racine des chemins dans les problèmes. Les nouveaux tests échouaient sur l'ancien code (5 échecs) et passent sous Python 3.9.6.

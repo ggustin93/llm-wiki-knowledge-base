@@ -16,3 +16,7 @@ Contraintes : l'interface web se prépare par un téléchargement (Quartz) et la
 - [ ] Les citations `[[raw/md/…]]` apparaissent comme liens morts dans l'interface : c'est voulu (`AGENTS.md`), et la légende ou le guide le dit si l'image en montre.
 - [ ] Si une capture réelle n'est pas possible, l'image est retirée du README plutôt que laissée contradictoire, et le rapport dit pourquoi.
 - [ ] Le hook `pre-commit` accepte les fichiers ajoutés.
+
+## Comments
+
+**2026-12-27.** Fait dans `0c1f1bf` : capture de la page projet de l'exemple Atlas, servie par `scripts/site.sh`, sans retouche. Le coordinateur a comparé l'image au texte de la page : 31 août 2026 fixé par le comité, 15 septembre demandé par Beta et écarté. Procédure dans `docs/example/web-interface.md`.
