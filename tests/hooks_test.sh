@@ -269,8 +269,16 @@ cat >"$tmp/faux/qmd" <<'QMD'
 #!/bin/sh
 set -eu
 if [ "$1" = collection ] && [ "$2" = show ]; then
+  if [ ! -f "$QMD_TEST/$3" ]; then
+    echo "Collection not found: $3" >&2
+    exit "${QMD_TEST_CODE_ABSENCE:-1}"
+  fi
   cat "$QMD_TEST/$3"
-  exit
+  if [ -f "$QMD_TEST/$3.erreur" ]; then
+    cat "$QMD_TEST/$3.erreur" >&2
+    exit 1
+  fi
+  exit 0
 fi
 echo "$*" >>"$QMD_TEST/ecritures"
 case "$1" in
@@ -361,6 +369,26 @@ for etat in "sans contexte" "absente"; do
   check "wiki $etat, sources prises : refus" echoue setup "$tmp/faux" "$tmp/nvm" "$clone2"
   check "wiki $etat, sources prises : aucune écriture" test ! -s "$QMD_TEST/ecritures"
 done
+
+# qmd peut échouer après avoir affiché le chemin. Le wiki absent ne doit pas être créé.
+echo "Erreur SQLite sur les sources" >"$QMD_TEST/demo-sources.erreur"
+: >"$QMD_TEST/ecritures"
+check "show en erreur après Path : refus" echoue setup "$tmp/faux" "$tmp/nvm" "$clone2"
+check "show en erreur après Path : cause affichée" grep -F 'Erreur SQLite sur les sources' "$tmp/setup.out"
+check "show en erreur après Path : aucune écriture" test ! -s "$QMD_TEST/ecritures"
+rm -f "$QMD_TEST/demo-sources.erreur" "$QMD_TEST/demo-wiki"
+
+: >"$QMD_TEST/ecritures"
+QMD_TEST_CODE_ABSENCE=2 check "absence avec un autre code : refus" echoue setup "$tmp/faux" "$tmp/nvm" "$clone"
+check "absence avec un autre code : aucune écriture" test ! -s "$QMD_TEST/ecritures"
+
+# Un changement de format ne justifie pas le retrait d'une collection.
+echo '  Directory: /wiki' >"$QMD_TEST/demo-wiki"
+: >"$QMD_TEST/ecritures"
+check "Path illisible : refus" echoue setup "$tmp/faux" "$tmp/nvm" "$clone"
+check "Path illisible : sortie incomprise signalée" grep -F 'sortie de qmd' "$tmp/setup.out"
+check "Path illisible : aucun conseil de retrait" echoue grep -F 'retirer' "$tmp/setup.out"
+check "Path illisible : aucune écriture" test ! -s "$QMD_TEST/ecritures"
 
 # Deux chemins peuvent désigner le même dossier, même sur un volume sensible à la casse.
 ln -s "$clone/wiki" "$tmp/alias wiki"

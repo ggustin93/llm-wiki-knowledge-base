@@ -72,11 +72,22 @@ mkdir -p raw/originals raw/md
 # Vérifier les deux noms avant toute écriture : sinon un conflit sur les sources laisserait
 # le wiki d'une base associé aux sources d'une autre.
 lire_collection() { # <nom> <dossier> <nom de l'autre collection>
-  local infos chemin
-  infos=$(qmd collection show "$1" 2>/dev/null) || return 0
+  local infos chemin code
+  # Une erreur de lecture peut survenir même après l'affichage du chemin.
+  infos=$(qmd collection show "$1" 2>&1) || {
+    code=$?
+    # Seule cette réponse vaut absence ; un avertissement de Node peut l'accompagner.
+    if [[ $code == 1 && $infos == *"Collection not found: $1"* ]]; then return 0; fi
+    printf 'Erreur : qmd collection show %s (code %s)\n%s\n' "$1" "$code" "$infos" >&2
+    return "$code"
+  }
   # ponytail: on lit la sortie de « qmd collection show » destinée à l'humain (lignes « Path: » et
   # « Contexts: ») ; limite : un changement de format. Passer à sa sortie JSON si qmd en offre une.
   chemin=$(sed -n 's/^ *Path: *//p' <<<"$infos")
+  if [[ -z $chemin ]]; then
+    echo "Erreur : sortie de qmd incomprise pour la collection $1 (champ Path: absent ou vide)." >&2
+    return 1
+  fi
   # La casse et les liens symboliques peuvent donner plusieurs chemins au même dossier.
   if [[ $chemin != "$racine/$2" && ! $chemin -ef "$racine/$2" ]]; then
     echo "Erreur : la collection $1 indexe « $chemin » au lieu de « $racine/$2 »." >&2
