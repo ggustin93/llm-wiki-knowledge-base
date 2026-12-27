@@ -10,6 +10,8 @@ Asked *“When did the delivery date change?”*, the agent is instructed to rea
 
 *Illustrative content. The graph view is off by default.*
 
+The image above is a mock-up. The [Atlas example](docs/example/README.md) records an actual run on two fictional documents, from conversion to five answers. The traces show how the agent distinguished a requested extension from the approved deadline and when it consulted the sources. A single run cannot establish answer accuracy.
+
 ## Usage
 
 Start in a clone of this template, on macOS or Linux, with a configured Git identity. An agent that can read the repository, edit Markdown and run the scripts is required.
