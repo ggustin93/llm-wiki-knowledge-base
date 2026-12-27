@@ -18,3 +18,7 @@ Solution recommandée : le lint refuse tout lien symbolique sous `wiki/`, dossie
 - [ ] Le dossier `wiki/` lui-même atteint par un lien reste accepté : l'interface web y accède ainsi.
 - [ ] `AGENTS.md`, section « Lint », dit la nouvelle règle.
 - [ ] `tests/run.sh` passe, Ruff et ShellCheck de la CI aussi.
+
+## Comments
+
+**2026-12-27.** Fait dans `2685c13`, relu par le coordinateur : nouvelle catégorie `lien-symbolique`, aussi avec `--donnees-perso`. Dans les hooks, seuls les liens sous `wiki/` sont refusés. Les 11 suites hors ligne passent ; `new_kb` a d'abord échoué sur un contrôle de durée pendant une veille de la machine, puis est passée une fois relancée seule, sans veille.
