@@ -261,7 +261,34 @@ clone="$tmp/clone"
 git clone -q "$tmp/distant.git" "$clone"
 mkdir -p "$tmp/faux" "$tmp/nvm"
 echo 'nvm() { :; }' >"$tmp/nvm/nvm.sh"
-for outil in node brew uvx qmd cwebp; do printf '#!/bin/sh\nexit 0\n' >"$tmp/faux/$outil"; done
+for outil in node brew uvx cwebp; do printf '#!/bin/sh\nexit 0\n' >"$tmp/faux/$outil"; done
+# Les deux clones partagent le même index, comme deux bases sur la même machine.
+export QMD_TEST="$tmp/index"
+mkdir "$QMD_TEST"
+cat >"$tmp/faux/qmd" <<'QMD'
+#!/bin/sh
+set -eu
+if [ "$1" = collection ] && [ "$2" = show ]; then
+  cat "$QMD_TEST/$3"
+  exit
+fi
+echo "$*" >>"$QMD_TEST/ecritures"
+case "$1" in
+  collection)
+    [ "$2" = add ] && [ "$4" = --name ] && [ "$#" -eq 5 ] || exit 2
+    [ ! -e "$QMD_TEST/$5" ] || exit 1
+    # setup.sh utilise toujours le même motif par défaut.
+    chemin=$(cd "$3" && pwd -P)
+    if grep -Fxq "  Path: $chemin" "$QMD_TEST"/*; then exit 1; fi
+    echo "  Path: $chemin" >"$QMD_TEST/$5" ;;
+  context)
+    [ "$2" = add ] || exit 2
+    nom=${3#qmd://}
+    echo "  Contexts: 1" >>"$QMD_TEST/${nom%/}" ;;
+  update|embed) ;;
+  *) exit 2 ;;
+esac
+QMD
 printf '#!/bin/sh\necho pptx\n' >"$tmp/faux/pandoc"
 printf '#!/bin/sh\nexit 0\n' >"$clone/scripts/site.sh"
 chmod +x "$tmp/faux"/* "$clone/scripts/site.sh"
@@ -284,7 +311,7 @@ check "setup.sh sans pandoc : hooks installés quand même" \
   same "$(git -C "$clone2" config --local core.hooksPath)" scripts/hooks
 
 # Node : celui du PATH convient s'il a la bonne version, sans nvm (Homebrew, fnm, paquet système).
-check "setup.sh, Node du PATH et pas de nvm : réussit" setup "$tmp/faux" "$tmp/sans-nvm" "$clone2"
+check "setup.sh, Node du PATH et pas de nvm : réussit" setup "$tmp/faux" "$tmp/sans-nvm" "$clone"
 cp "$tmp/faux"/* "$tmp/vieux-node/" && printf '#!/bin/sh\nexit 1\n' >"$tmp/vieux-node/node"
 check "setup.sh, Node trop ancien et pas de nvm : échoue" echoue setup "$tmp/vieux-node" "$tmp/sans-nvm" "$clone2"
 check "setup.sh, Node trop ancien : le dit" grep -q 'Node' "$tmp/setup.out"
@@ -296,6 +323,52 @@ printf '#!/bin/sh\ncase "$*" in *version_info*) exit 1 ;; esac\nexec "%s" "$@"\n
 chmod +x "$tmp/vieux-python/python3"
 check "setup.sh, Python trop ancien : échoue" echoue setup "$tmp/vieux-python" "$tmp/nvm" "$clone2"
 check "setup.sh, Python trop ancien : le dit" grep -q 'python3, version 3\.9 ou plus' "$tmp/setup.out"
+
+# --- Deux bases de même KB_NAME : aucune écriture dans l'index en cas de collision ----
+check "setup.sh : wiki du premier clone" grep -Fx "  Path: $clone/wiki" "$QMD_TEST/demo-wiki"
+check "setup.sh : sources du premier clone" grep -Fx "  Path: $clone/raw/md" "$QMD_TEST/demo-sources"
+check "setup.sh : relance sans recréer les collections ni leurs contextes" \
+  same "$(grep -c ' add ' "$QMD_TEST/ecritures")" 4
+printf '  Path: %s/wiki\n' "$clone" >"$QMD_TEST/demo-wiki"
+check "setup.sh : reprise après un ajout de contexte interrompu" setup "$tmp/faux" "$tmp/nvm" "$clone"
+check "setup.sh : contexte manquant rétabli" grep -Fx '  Contexts: 1' "$QMD_TEST/demo-wiki"
+for collection in demo-wiki demo-sources; do
+  dossier=wiki
+  if [[ $collection == demo-sources ]]; then
+    # Si le wiki est déjà au bon endroit, seule la seconde vérification peut détecter le conflit.
+    printf '  Path: %s/wiki\n  Contexts: 1\n' "$clone2" >"$QMD_TEST/demo-wiki"
+    dossier=raw/md
+  fi
+  : >"$QMD_TEST/ecritures"
+  check "collision $collection : setup.sh échoue" echoue setup "$tmp/faux" "$tmp/nvm" "$clone2"
+  check "collision $collection : collection et chemin signalés" grep -F "$collection indexe « $clone/$dossier »" "$tmp/setup.out"
+  check "collision $collection : changement de nom proposé" grep -F 'KB_NAME dans kb.env' "$tmp/setup.out"
+  check "collision $collection : retrait si périmée proposé" grep -E 'retirer .*périmée' "$tmp/setup.out"
+  check "collision $collection : ni modification, ni update, ni embed" test ! -s "$QMD_TEST/ecritures"
+done
+
+check "collision sources : retrait du wiki de cette base avant renommage" \
+  grep -F "retirer d'abord demo-wiki si elle indexe cette base" "$tmp/setup.out"
+
+# Cas d'une précédente installation interrompue : ni ajout de contexte ni création du wiki.
+for etat in "sans contexte" "absente"; do
+  if [[ $etat == "sans contexte" ]]; then
+    printf '  Path: %s/wiki\n' "$clone2" >"$QMD_TEST/demo-wiki"
+  else
+    rm -f "$QMD_TEST/demo-wiki"
+  fi
+  : >"$QMD_TEST/ecritures"
+  check "wiki $etat, sources prises : refus" echoue setup "$tmp/faux" "$tmp/nvm" "$clone2"
+  check "wiki $etat, sources prises : aucune écriture" test ! -s "$QMD_TEST/ecritures"
+done
+
+# Deux chemins peuvent désigner le même dossier, même sur un volume sensible à la casse.
+ln -s "$clone/wiki" "$tmp/alias wiki"
+printf '  Path: %s/alias wiki\n  Contexts: 1\n' "$tmp" >"$QMD_TEST/demo-wiki"
+check "wiki par lien symbolique : accepté" setup "$tmp/faux" "$tmp/nvm" "$clone"
+
+check "qmd factice : nom déjà pris" echoue "$tmp/faux/qmd" collection add "$clone2/wiki" --name demo-wiki
+check "qmd factice : dossier et motif déjà pris" echoue "$tmp/faux/qmd" collection add "$clone/raw/md" --name autre
 
 # --- pre-push : l'état du serveur, les erreurs de git, les chemins des refus -----------------
 kb3="$tmp/base trois"
