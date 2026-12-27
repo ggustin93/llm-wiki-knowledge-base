@@ -1,6 +1,6 @@
 # Private knowledge base
 
-A template for compiling private documents into a version-controlled Markdown wiki. An LLM agent runs the conversion scripts, writes a summary page for each document and answers questions. The [agent rules](AGENTS.md) require each factual claim to cite its source document. A person reviews and corrects the pages, and Git records each change.
+A template for compiling private documents into a version-controlled Markdown wiki. An LLM agent runs the conversion scripts, writes a summary page for each document and answers questions. The [agent rules](AGENTS.md) (in French) require each factual claim to cite its source document. A person reviews and corrects the pages, and Git records each change.
 
 Asked *“When did the delivery date change?”*, the agent is instructed to read the wiki first, to search the converted documents when the wiki does not answer, and to cite what it used. The answer can then be checked against the sources.
 
@@ -92,7 +92,7 @@ Question answering is a form of retrieval-augmented generation (RAG) directed by
 
 qmd indexes the wiki and the converted sources as two collections. By default, `qmd query` expands the query with a local model, runs BM25 and vector search, merges the rankings by reciprocal rank fusion and reranks the candidates with a local model (qmd 2.9; the version is not pinned). qmd downloads its own models, about 2 GB according to its documentation, which describes the default embedding model as English-optimised; keyword stemming also targets English. A multilingual model can be set with `QMD_EMBED_MODEL`. Retrieval in other languages is untested.
 
-No comparison with other retrieval designs has been run. See the [proposal for a shared question-answering service](docs/served-rag.md) and the French notes, desk research without benchmarks, on [retrieval approaches](docs/research/2026-12-01-base-connaissances-privee.md) and [document conversion](docs/research/2026-12-01-conversion-documents.md).
+No comparison with other retrieval designs has been run. See the [proposal for a shared question-answering service](docs/served-rag.md) and the two French notes based on desk research without benchmarks. The note on [retrieval approaches](docs/research/2026-12-01-base-connaissances-privee.md) recommended MarkItDown for PDFs. The note on [document conversion](docs/research/2026-12-01-conversion-documents.md) led to the choice of Docling because it supports local OCR, reconstructs tables and exports figures with page references and captions.
 
 ## Data protection
 

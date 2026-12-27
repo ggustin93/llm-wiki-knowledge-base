@@ -23,8 +23,8 @@ raw/md/.zips/          originaux extraits des zips
 wiki/                  pages rédigées, versionnées : la source de vérité
 wiki/index.md          catalogue, point d'entrée de chaque requête
 wiki/log.md            journal des opérations
-GLOSSARY.md            vocabulaire métier et ses équivalents, partagé avec /domain-modeling
-docs/adr/              décisions
+GLOSSARY.md            vocabulaire métier et ses équivalents, partagé avec /domain-modeling (à créer dans chaque base, non copié par new-kb.sh)
+docs/adr/              décisions (dossier à créer dans chaque base, non copié par new-kb.sh)
 ```
 
 Interface web locale : `scripts/site.sh` lance Quartz 5 sur http://localhost:8080, avec navigation, liens entrants et recherche ⌘K, rechargés à chaud. Apparence et plugins se règlent dans `quartz.config.yaml`. `site/` est un clone de Quartz régénérable, hors git. Les citations `[[raw/md/…]]` y apparaissent comme liens morts, c'est voulu.
@@ -93,7 +93,7 @@ Il permet à l'humain de retrouver qui se cache derrière les initiales du wiki 
 - Le fichier n'est lisible que par son propriétaire (mode 0600) : c'est la clé qui réidentifie les personnes.
 - **Personne nommée en clair**, quand `PROJECT.md` le permet (une fonction publique, par exemple) : une ligne `- Nom` dans `noms-connus.txt` la sort des contrôles et du masquage. Sa ligne d'annuaire, marquée « exclue », garde l'organisation et le rôle. Dans le wiki, elle s'écrit par son nom complet suivi de sa fonction. La colonne Rôle porte la fonction telle que la source l'écrit, avec le document et sa date : une fonction change avec le temps.
 - `python3 -I scripts/annuaire.py`, après une conversion, le crée ou le met à jour d'après `noms-connus.txt`, les conversions et les en-têtes des e-mails originaux. Les colonnes Organisation, Équipe et Rôle, les colonnes ou lignes ajoutées et le texte autour du tableau sont gardés ; le reste est recalculé. Un nom exclu par une ligne « - Nom » de `noms-connus.txt` garde sa ligne, marquée « exclue » : il n'est plus cherché ni compté parmi les homonymes, et lever l'exclusion la rétablit. Il refuse d'écrire s'il ne sait pas relire tout le tableau (code 2) : le corriger à la main. Une ligne ajoutée à la main n'est pas connue des hooks : ajouter aussi le nom à `noms-connus.txt`.
-- **La colonne « Forme dans le wiki » est l'identifiant de la personne, pas sa désignation complète** : dans le wiki, écrire cette forme exactement, **toujours suivie du rôle ou de l'équipe, et de l'organisation**, comme le demande `PROJECT.md`. Exemples (noms inventés) : « L.F., équipe Achats, Beta » ; pour des homonymes d'initiales, « B.Q. (Données), architecte, Alpha ». La forme d'un homonyme est « initiales (équipe) » : l'équipe, à défaut l'organisation, suivie du rôle si l'équipe est partagée. La commande les signale. « à préciser » n'est pas une forme : compléter l'équipe ou le rôle, relancer, puis seulement écrire ; « exclue » n'en est pas une non plus. Si elle signale une forme changée, corriger les pages qui emploient l'ancienne.
+- **La colonne « Forme dans le wiki » est l'identifiant de la personne, pas sa désignation complète** : dans le wiki, écrire cette forme exactement, **suivie du rôle ou de l'équipe, et de l'organisation**, comme le demande `PROJECT.md`. Dans les [pages de synthèse](scripts/templates/page-source.md) uniquement, la désignation complète figure dans « Acteurs cités » et la forme seule suffit ailleurs dans la page, avec son qualificatif en cas d'homonymie. Exemples (noms inventés) : « L.F., équipe Achats, Beta » ; pour des homonymes d'initiales, « B.Q. (Données), architecte, Alpha ». La forme d'un homonyme est « initiales (équipe) » : l'équipe, à défaut l'organisation, suivie du rôle si l'équipe est partagée. La commande les signale. « à préciser » n'est pas une forme : compléter l'équipe ou le rôle, relancer, puis seulement écrire ; « exclue » n'en est pas une non plus. Si elle signale une forme changée, corriger les pages qui emploient l'ancienne.
 - Pour savoir **de quel homonyme parle une source**, lire la colonne Documents : c'est celui dont les documents comprennent la conversion citée (chemin sous `raw/md/`, sans `.md`). Elle ne liste que les documents où le nom complet figure, dans le texte ou dans les en-têtes d'un e-mail. Si aucun des homonymes ou plusieurs d'entre eux y ont cette conversion, et que le contexte de la source (équipe, organisation, domaine) ne les départage pas, ne pas deviner : signaler le cas à l'humain.
 - La passe transverse d'une ingestion complète le rôle et l'équipe dans cet annuaire, jamais dans une page versionnée qui rapprocherait des initiales d'un nom, puis relance la commande.
 - Les hooks `pre-commit` et `pre-push` refusent tout fichier nommé comme lui (`annuaire.md`, ses copies et sauvegardes), n'importe où dans le dépôt, même ajouté de force depuis `raw/` ; au push, même s'il a été retiré par un commit suivant. Ce nom ne peut donc pas servir à une page du wiki.
@@ -113,7 +113,7 @@ Il permet à l'humain de retrouver qui se cache derrière les initiales du wiki 
 
 ### Issue tracker
 
-Specs et tickets en Markdown committé sous `.scratch/<sujet>/` (`spec.md`, `issues/NN-<slug>.md`), pas de GitHub Issues. Voir `docs/agents/issue-tracker.md`.
+Specs et tickets en Markdown committé sous `.scratch/<sujet>/` (`spec.md`, `issues/NN-<slug>.md`), pas de GitHub Issues. Le dossier `.scratch/` est à créer dans chaque base, car `scripts/new-kb.sh` ne le copie pas. Voir `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
