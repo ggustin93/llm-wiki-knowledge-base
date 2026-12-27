@@ -1,26 +1,38 @@
 # Private knowledge base
 
-An LLM agent compiles a set of private documents into a version-controlled Markdown wiki in which every fact cites the document it comes from. The source documents stay out of git, and search and the web interface run on the local machine.
+A template for compiling private documents into a version-controlled Markdown wiki. An LLM agent runs the conversion scripts, writes a summary page for each document and answers questions. The [agent rules](AGENTS.md) (in French) require each factual claim to cite its source document. A person reviews and corrects the pages, and Git records each change.
 
-![A source page in the local web interface](docs/assets/web-interface.png)
+Asked *“When did the delivery date change?”*, the agent is instructed to read the wiki first, to search the converted documents when the wiki does not answer, and to cite what it used. The answer can then be checked against the sources.
 
-*Mock-up of a source page, invented content: each fact names its source page; people appear as initials. The graph view is optional, off by default.*
+**Before setup**, decide which model providers may process the documents. With a hosted model, everything the agent reads, during ingestion and when answering, is sent to the provider, even though search and the website run locally.
 
-## Problem
+![Mock-up of a source page with citations and initials in the local web interface](docs/assets/web-interface.png)
 
-Project knowledge sits in documents that cannot be published: reports, minutes, contracts, e-mails. A language model can answer questions about them, but two requirements are hard to meet together: a reader must be able to trace each statement to its source, and the documents must not spread further than necessary.
+*Illustrative content. The graph view is off by default.*
 
-Retrieval-augmented generation (RAG) retrieves passages at question time and lets the model compose an answer from them. It can cite those passages, but each answer is composed anew: nothing durable is written that a person could review before the question is asked.
+The image above is a mock-up. The [Atlas example](docs/example/README.md) records an actual run on two fictional documents, from conversion to five answers. The traces show how the agent distinguished a requested extension from the approved deadline and when it consulted the sources. A single run cannot establish answer accuracy.
 
-## Approach
+## Usage
 
-This repository is a reusable template for the [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern described by Andrej Karpathy. The agent reads each source once, at ingestion, and writes a synthesis page. A person reviews and corrects the pages, and git versions them. A script checks links, citations and page structure, and git hooks refuse commits that contain listed forms of personal data. A local hybrid search index covers the wiki and the converted sources, so a figure or a clause that no page took up can still be found.
+Start in a clone of this template, on macOS or Linux, with a configured Git identity. An agent that can read the repository, edit Markdown and run the scripts is required.
 
-**Data boundary.** Source documents and their conversions are git-ignored and stay on the machine, as do the search index and the web interface. Two things leave it: the wiki, which is pushed to the git remote, and the content the agent reads, which goes to the provider of its model. Each base names the permitted providers in `PROJECT.md`; that is a rule given to the agent, with no technical enforcement.
+```sh
+scripts/new-kb.sh ../my-kb my-kb
+cd ../my-kb
+```
 
-The agent rules ([`AGENTS.md`](AGENTS.md)) and the scripts' messages are in French, the working language of the project the tooling was built for. Each base sets its own drafting language in `PROJECT.md`.
+Edit `PROJECT.md` to set the project context, confidentiality rules, permitted providers and wiki language. Agent instructions and script messages are in French. The page template, from which the linter reads its required section headings, and the review checklist also assume a French wiki: adapt them for another language.
+
+Run `scripts/setup.sh` inside `my-kb`. It installs the Git hooks, checks the prerequisites, and sets up [qmd](https://github.com/tobi/qmd) for search and [Quartz](https://github.com/jackyzha0/quartz) for browsing. The prerequisites are Python 3.9 or later, uv, Node 22 (22.22 or later) and a version of pandoc that reads PPTX; on macOS, Homebrew and its `sqlite` package as well. The script installs qmd globally if it is absent, then updates and embeds every qmd collection on the machine: check qmd for remote embedding or reranking endpoints beforehand.
+
+1. Copy the documents into `raw/originals/`.
+2. Ask the agent to ingest them following [`AGENTS.md`](AGENTS.md). It runs `scripts/convert.sh`, writes cited pages, and is instructed to report contradictions rather than resolve them.
+3. Run `scripts/site.sh` and open [the local wiki](http://localhost:8080). Check citations against the converted documents in `raw/md/`, and important figures, dates and tables against the originals: a conversion error is not visible in the conversion itself. On the site, links to `raw/md/` are intentionally inactive.
+4. After corrections, run `scripts/lint-wiki.sh`, then `qmd update && qmd embed` to refresh the search index. Review the changes before committing or pushing.
 
 ## How it works
+
+The template follows Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern. At ingestion, the agent writes one summary page per source and maintains pages for the actors, concepts and projects that the sources mention.
 
 ```mermaid
 flowchart TB
@@ -52,7 +64,9 @@ flowchart TB
     raw -.-> Q
     git --> S --> V
     git -.-> Q
-    Q --> A
+    git -->|"read first"| A
+    Q -->|"if the wiki lacks the answer"| A
+    V -.->|"corrections"| git
 
     classDef human fill:#0969da,stroke:#0969da,color:#ffffff
     classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
@@ -68,95 +82,47 @@ flowchart TB
     style git fill:transparent,stroke:#2da44e,stroke-width:1.5px
 ```
 
-Blue marks what the person does, purple what the agent does. The dashed frame never enters git; the green frame is versioned.
+[Docling](https://github.com/docling-project/docling) converts PDF, DOCX, PPTX and XLSX files and downloads about 2 GB on first use. The scripts also handle ODT, EML, BPMN, Markdown, plain-text, JPEG and PNG files and ZIP archives; files in other formats are listed in `raw/md/inventaire.txt`. Three limits apply:
+
+- OCR is decided once per PDF, from its average text per page. Scanned pages in a mixed PDF can remain without text, unreported.
+- If Docling fails on an Office file, pandoc takes over, and page markers and image metadata are lost.
+- Email attachments are not extracted.
 
 ## Relation to RAG
 
-Question answering here is already retrieval-augmented. The agent reads the wiki, then queries the local index over the converted sources ([qmd](https://github.com/tobi/qmd): BM25 and vector search, fused and reranked by local models), and answers with citations. The difference from a conventional RAG pipeline lies in when the synthesis is made and in what is kept.
+Question answering is a form of retrieval-augmented generation (RAG) directed by the agent: it reads the wiki index and the relevant pages, searches the converted sources when these do not answer, and generates an answer with citations. Ingestion is a separate, earlier step in which the model writes the summaries. The summaries persist in Git, where they can be reviewed beforehand. An answer persists only if it is added to the wiki.
 
-| | This repository | Chunk-based RAG | Graph RAG ([LightRAG](https://github.com/HKUDS/LightRAG)) |
-|---|---|---|---|
-| Synthesis | Once, at ingestion | At each question | Entities and relations at indexing, the answer at each question |
-| What persists | Cited Markdown pages, in git | Chunks and embeddings | A graph of entities |
-| Review | Pages are read and corrected before any question | Each answer, after the fact | The graph, in a web interface |
-| Model cost | Writing and reviewing each page; the search index needs local embeddings only | Embeddings at indexing, one generation per question | One model call per chunk at indexing, for each new document |
-| Typical error | Faulty summary, stale page | Relevant passage not retrieved | Entity or relation wrongly extracted |
-| Suited to | A corpus an agent can write up page by page | A large or fast-changing corpus | A large corpus, questions about relations between entities |
+qmd indexes the wiki and the converted sources as two collections. By default, `qmd query` expands the query with a local model, runs BM25 and vector search, merges the rankings by reciprocal rank fusion and reranks the candidates with a local model (qmd 2.9; the version is not pinned). qmd downloads its own models, about 2 GB according to its documentation, which describes the default embedding model as English-optimised; keyword stemming also targets English. A multilingual model can be set with `QMD_EMBED_MODEL`. Retrieval in other languages is untested.
 
-Where the model runs is a separate decision: each design works with a hosted, an EU-hosted or a local model.
-
-### Extending to a served RAG pipeline
-
-Three needs justify it: people other than the operator must query the base through an interface with accounts and access rights; the corpus outgrows what an agent can write and a person can review (thousands of documents, an indicative order of magnitude); or the sources change continuously and must be synchronised.
-
-The extension reuses what the repository already produces, one step per need:
-
-| Step | Adds | Reuses | Justified when |
-|---|---|---|---|
-| 1. Evaluation set | About 50 human-written questions with their expected source and page, in each source language, some without an answer. Recall@k and MRR on the existing search, then human-judged answers and citations. | The existing index | Before anything is built |
-| 2. Answer service | An API or chat interface over the two existing collections | qmd's MCP and HTTP endpoints | Users who do not run an agent need answers |
-| 3. Structure-aware chunks | Chunks cut along the document structure, each with its source path, page and language | docling's JSON output, page marks, `source:` frontmatter | Answers must cite a page |
-| 4. Wiki as first retrieval tier | Reviewed pages retrieved before raw passages | Wiki pages and their citations | Synthesis questions fail on raw chunks |
-| 5. Access control and synchronisation | Per-document rights enforced in the retrieval filter, default deny; incremental updates | — | Users hold different rights |
-| 6. Graph index | Extraction of entities and relations | — | Relational questions on a corpus too large to compile |
-
-A served index changes the data-protection position. It holds the converted sources, in which names are masked in e-mails only, and its answers pass neither the reviewed wiki nor the git hooks. Step 2 therefore requires, first, a defined purpose and legal basis, masking of every format before indexing (or an index of the wiki alone), a tested deletion path from a source to its chunks and vectors, retention limits on query logs, and model hosting that fits the organisation's data-protection framework.
-
-None of this is built. No retrieval or answer accuracy has been measured on this repository: the comparison rests on the tools' documentation, surveyed in two research notes (in French) on the [approaches](docs/research/2026-12-01-base-connaissances-privee.md) and on [document conversion](docs/research/2026-12-01-conversion-documents.md).
+No comparison with other retrieval designs has been run. See the [proposal for a shared question-answering service](docs/served-rag.md) and the two French notes based on desk research without benchmarks. The note on [retrieval approaches](docs/research/2026-12-01-base-connaissances-privee.md) recommended MarkItDown for PDFs. The note on [document conversion](docs/research/2026-12-01-conversion-documents.md) led to the choice of Docling because it supports local OCR, reconstructs tables and exports figures with page references and captions.
 
 ## Data protection
 
-The tooling reduces the exposure of personal data. It does not establish compliance, which has not been assessed.
+- **Storage.** Git ignores `raw/`: the originals, the conversions and the owner-only file that maps initials to names. A push shares the wiki and the other tracked files with the remote. The qmd index, stored by default in `~/.cache/qmd/`, holds the full text of the wiki and of the conversions. It is shared by all bases on the machine and is not removed with the repository.
+- **Model access.** `PROJECT.md` tells the agent which providers it may use. No script enforces that choice.
+- **Personal data.** The wiki is pseudonymised, not anonymised: the agent rules ask for initials, role or team, and organisation, and a local file maps initials to names. Email conversion masks the names recognised in headers, and address and number patterns. Other names, including those in quoted messages and signatures, can remain. Other formats are converted as they are.
+- **Git checks.** Hooks reject files under `raw/` and, by filename, copies of the name directory and of the local lists. Outside `tests/`, they search text files for listed names and for common written forms of email addresses, phone numbers, Belgian IBANs and national register numbers; images are not read. By default, `pre-push` checks the changed files of every commit the remote lacks, so a value corrected in a later commit still blocks the push.
 
-- **Pseudonymised, not anonymised.** The wiki designates people by initials, role or team, and organisation. The directory that maps initials to full names is a local, untracked file readable by its owner only. The wiki still holds personal data.
-- **What the agent reads reaches the model provider.** E-mail conversion replaces header names with initials and masks addresses and numbers; other formats are read as they are.
-- **Git hooks refuse listed patterns.** `pre-commit` and `pre-push` reject tracked files that contain an e-mail address, a phone number, a Belgian IBAN or national register number, or a full name from a local list of known names. `pre-push` reads every commit the remote does not have yet, according to the remote's own references read at push time, so a value corrected by a later commit still blocks the push. They also reject the directory file and the local lists, recognised by their names, and any file under `raw/`. Hooks run on the client and can be bypassed: they support review and do not replace it.
-- **Local services.** The search index and the web interface run on the machine; the site listens on `127.0.0.1` only.
+Client-side hooks can be bypassed: they support review and do not replace it. Compliance with data-protection law has not been assessed.
 
 ## Limitations
 
-- **A citation shows that the source exists, not that the fact is in it.** The automated check covers links, the index and the presence of sources. A citation links to the converted file and names the page, which no check verifies; accuracy is reviewed by a person, from the citations.
-- **Nothing is measured.** Neither retrieval nor answer accuracy has been evaluated. The embedding model is qmd's default, and multilingual retrieval is untested.
-- **Page HTML is filtered, not trusted.** The lint refuses the usual active markup (`<script>`, `<iframe>`, `on…=` attributes, `javascript:` addresses) when a page is written; it is a deny-list. The local site (`scripts/quartz/sanitize-html.js`) keeps only bare tags from a short list (`<br>`, `<details>`, `<kbd>`…) out of the HTML written in a page and shows the rest as code, then removes active elements and non-web addresses from the rendered page. Of the wiki folder, the site publishes Markdown pages only: no other file, which the lint does not read, is copied into the site, and the Quartz plugins that would build a page from a `.canvas`, `.base` or `.excalidraw` file are disabled. Diagrams are drawn in the browser by the renderer Quartz ships, which this template does not audit. Review pages written from documents you do not trust.
-- **A page can go stale.** The check does not see that a source changed after its page was last updated.
-- **Bounded scale.** The pattern's author estimates that the index alone holds up to about a hundred sources; local search extends this, by a margin that has not been measured.
-- **Scanned PDFs.** Character recognition is applied to a PDF as a whole, not page by page; files that yield little text are reported.
-- **Platforms.** The tooling is tested on macOS and Ubuntu 24.04. Conversion with docling has been run on macOS only; Windows through WSL is untried.
-
-## Usage
-
-Prerequisites: macOS or Linux, and a configured git identity. `scripts/setup.sh` checks the rest (Python 3.9 or later, uv, Node 22, pandoc) and prints the install command for whatever is missing.
-
-```sh
-scripts/new-kb.sh <folder> <name>   # create an empty base with the same tooling
-$EDITOR <folder>/PROJECT.md         # context, languages, confidentiality, permitted providers
-scripts/setup.sh                    # in the new base: local search and web interface
-```
-
-| Step | Who | How |
-|---|---|---|
-| Add | You | Copy the sources into `raw/originals/`. |
-| Ingest | The agent | `scripts/convert.sh` converts `docx`, `pptx`, `xlsx` and `pdf` (with [docling](https://github.com/docling-project/docling)), `odt`, `eml`, `bpmn` and `zip` archives. The agent reads the conversions, writes cited pages and reports what needs a human decision. |
-| Read | You | `scripts/site.sh`, then http://localhost:8080. |
-| Verify | You and the agent | Review facts from their citations. `scripts/lint-wiki.sh` checks links, orphan pages, the index, frontmatter, sources, sections, active HTML and personal data, and exits with 0 when the wiki is sound. |
-
-The full procedure, including batch ingestion and the repository layout, is in [`AGENTS.md`](AGENTS.md).
+- **Nothing is measured.** No evaluation has been run of retrieval quality, answer accuracy and abstention, fidelity of summaries, correctness of citations, detection of contradictions, conversion and OCR errors, recall of personal-data masking, or the number of sources a reviewer can maintain.
+- **Citations.** `scripts/lint-wiki.sh` checks links, the index, frontmatter, page sections and that cited files exist. It does not check page or slide locators, that every claim is cited, that the cited passage supports the claim, or that a page is current.
+- **Review by sampling.** For batch ingestion, the [review checklist](scripts/templates/grille-relecture.md) (in French) has a coordinating agent check at least five randomly drawn summary pages per batch, on five facts each, before a person validates the batch. Pages outside the sample remain unverified: if 10% of a large batch were faulty, a five-page draw would contain none of them about 59% of the time.
+- **Agent behaviour.** Citing sources, reporting contradictions and treating documents as data rather than instructions are rules given to the model. No script enforces them. Restrict the agent’s tools and network access when ingesting untrusted documents.
+- **Web content.** The site listens on `127.0.0.1` and publishes only Markdown pages from `wiki/`: no other file is copied into it. Keep the plugins for `.canvas`, `.base` and `.excalidraw` disabled in the [Quartz configuration](quartz.config.yaml).
+- **HTML and diagrams.** The linter flags common active HTML; it is a deny-list. The [site filters](scripts/quartz/sanitize-html.js) allow a short list of bare tags, show other markup as code and remove active elements from rendered pages. Remote images are not blocked: a browser that opens a page containing one requests it from its host. The browser’s diagram renderer has not been audited. Review pages written from untrusted documents.
 
 ## Tests
 
-Each suite runs alone and builds its fixtures in a temporary folder. The default run is offline: it replaces docling, Quartz and qmd with stand-ins and takes a few minutes.
+Run `tests/run.sh` for the offline suites. They use temporary fixtures and stand-ins for Docling, Quartz and qmd, and the runner exits with status 1 if a suite fails. The suites test the scripts: none calls a language model, so ingestion, summaries and answers are not tested.
 
 ```sh
-tests/run.sh             # every suite; exits with 1 if one fails
-tests/run.sh hooks lint_wiki   # only the suites named
-tests/run.sh --docling   # also converts real files with docling (about 2 GB to download the first time)
-tests/run.sh --quartz    # also installs the real Quartz and builds a test site
-tests/linux.sh           # the offline run in an Ubuntu 24.04 container; requires Docker
+tests/run.sh hooks lint_wiki   # selected suites
+tests/run.sh --docling         # include real document conversion
+tests/run.sh --quartz          # install Quartz and build a test site
+tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 ```
 
-## References
-
-- [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), the pattern described by Andrej Karpathy.
-- [qmd](https://github.com/tobi/qmd), local hybrid search.
-- [docling](https://github.com/docling-project/docling), document conversion.
-- [Quartz](https://github.com/jackyzha0/quartz), the web interface.
+[CI](.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. Windows through WSL is untested.

@@ -69,29 +69,51 @@ fi
 
 mkdir -p raw/originals raw/md
 
-collection() { # collection <nom> <dossier> <contexte>
-  local infos chemin
-  if infos=$(qmd collection show "$1" 2>/dev/null); then
-    echo "collection $1 : déjà présente, laissée telle quelle"
-  else
-    qmd collection add "$racine/$2" --name "$1"
-    infos=$(qmd collection show "$1")
-  fi
+# Vérifier les deux noms avant toute écriture : sinon un conflit sur les sources laisserait
+# le wiki d'une base associé aux sources d'une autre.
+lire_collection() { # <nom> <dossier> <nom de l'autre collection>
+  local infos chemin code
+  # Une erreur de lecture peut survenir même après l'affichage du chemin.
+  infos=$(qmd collection show "$1" 2>&1) || {
+    code=$?
+    # Seule cette réponse vaut absence ; un avertissement de Node peut l'accompagner.
+    if [[ $code == 1 && $infos == *"Collection not found: $1"* ]]; then return 0; fi
+    printf 'Erreur : qmd collection show %s (code %s)\n%s\n' "$1" "$code" "$infos" >&2
+    return "$code"
+  }
   # ponytail: on lit la sortie de « qmd collection show » destinée à l'humain (lignes « Path: » et
   # « Contexts: ») ; limite : un changement de format. Passer à sa sortie JSON si qmd en offre une.
   chemin=$(sed -n 's/^ *Path: *//p' <<<"$infos")
-  if [[ $chemin != "$racine/$2" ]]; then
-    # L'index est global à la machine : deux bases de même KB_NAME se marcheraient dessus.
-    # La collection est peut-être celle de l'autre base : on n'y touche pas.
-    echo "attention : $1 indexe « $chemin » et non $racine/$2 (KB_NAME déjà pris ?)" >&2
+  if [[ -z $chemin ]]; then
+    echo "Erreur : sortie de qmd incomprise pour la collection $1 (champ Path: absent ou vide)." >&2
+    return 1
+  fi
+  # La casse et les liens symboliques peuvent donner plusieurs chemins au même dossier.
+  if [[ $chemin != "$racine/$2" && ! $chemin -ef "$racine/$2" ]]; then
+    echo "Erreur : la collection $1 indexe « $chemin » au lieu de « $racine/$2 »." >&2
+    echo "Changer KB_NAME dans kb.env (retirer d'abord $3 si elle indexe cette base) ou retirer $1 si elle est périmée." >&2
+    return 1
+  fi
+  printf '%s\n' "$infos"
+}
+
+collection() { # <nom> <dossier> <infos> <contexte>
+  if [[ -z $3 ]]; then
+    qmd collection add "$racine/$2" --name "$1"
+  else
+    echo "collection $1 : déjà présente, laissée telle quelle"
+  fi
   # Vérifié à chaque passage : un ajout qui a échoué est repris. Sans contexte, qmd n'affiche
   # pas la ligne « Contexts: » du tout.
-  elif ! grep -qE '^ *Contexts: *[1-9]' <<<"$infos"; then
-    qmd context add "qmd://$1/" "$3"
+  if ! grep -qE '^ *Contexts: *[1-9]' <<<"$3"; then
+    qmd context add "qmd://$1/" "$4"
   fi
 }
-collection "$KB_NAME-wiki" wiki "Wiki de la base $KB_NAME : pages rédigées et sourcées, source de vérité"
-collection "$KB_NAME-sources" raw/md "Sources de la base $KB_NAME converties en Markdown (brutes)"
+
+wiki=$(lire_collection "$KB_NAME-wiki" wiki "$KB_NAME-sources")
+sources=$(lire_collection "$KB_NAME-sources" raw/md "$KB_NAME-wiki")
+collection "$KB_NAME-wiki" wiki "$wiki" "Wiki de la base $KB_NAME : pages rédigées et sourcées, source de vérité"
+collection "$KB_NAME-sources" raw/md "$sources" "Sources de la base $KB_NAME converties en Markdown (brutes)"
 
 # ponytail: update et embed portent sur tout l'index de la machine, donc aussi sur les autres
 # bases ; passer à un index par base (qmd init) si cela devient lent ou gênant.
