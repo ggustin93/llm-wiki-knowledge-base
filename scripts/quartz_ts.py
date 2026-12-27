@@ -11,7 +11,8 @@ de premier niveau. Sans raw/md/ (clone neuf), seuls ces libellés s'appliquent.
 
 Il y branche aussi les deux transformateurs de scripts/quartz/sanitize-html.js : le premier filtre
 le HTML écrit dans une page, le dernier nettoie la page rendue. Et il retire l'émetteur de Quartz
-qui copie dans le site les fichiers du wiki qui ne sont pas des pages.
+qui copie dans le site les fichiers du wiki qui ne sont pas des pages. La politique de sécurité
+est posée dans la tête des pages, y compris les redirections.
 
 Usage : python3 -I scripts/quartz_ts.py <racine du dépôt> <fichier quartz.ts à écrire>
 """
@@ -106,7 +107,99 @@ if (!Array.isArray(emitters) || !emitters.some((emitter) => emitter.name === "As
 }}
 config.plugins.emitters = emitters.filter((emitter) => emitter.name !== "Assets")
 export default config
-export const layout = await loadQuartzLayout()
+""" + POLITIQUE
+
+
+# La ressource additionalHead de Quartz vient après ses préchargements et ses scripts.
+# Remplacer le composant Head par l'API de mise en page pour passer avant eux.
+POLITIQUE = r"""
+import { h, cloneElement } from "preact"
+import { createHash } from "node:crypto"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { dirname, join, relative } from "node:path"
+
+function scriptHash(script) {
+  return "'sha256-" + createHash("sha256").update(script).digest("base64") + "'"
+}
+
+function securityPolicy(argv, scripts) {
+  // L'explorateur compile ses fonctions de tri et de libellé. Le script d'index
+  // écrit dans la page est autorisé par son empreinte, qui dépend de la profondeur.
+  const directives = [
+    "default-src 'self'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
+    "script-src 'self' 'unsafe-eval' " + scripts.map(scriptHash).join(" "),
+    "style-src-attr 'unsafe-inline'", // styles SVG des diagrammes
+    "img-src 'self' data:", // icônes SVG des encadrés
+  ]
+  if (argv.serve) {
+    const port = argv.wsPort
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("quartz.ts : CSP, port WebSocket invalide")
+    }
+    directives.push(`connect-src 'self' ws://localhost:${port} ws://127.0.0.1:${port}`)
+  }
+  return directives.join("; ")
+}
+
+const initial = await loadQuartzLayout()
+const Head = initial?.defaults?.head
+if (typeof Head !== "function" || Object.values(initial.byPageType).some((page) => page.head)) {
+  throw new Error("quartz.ts : CSP, tête commune des pages introuvable")
+}
+function protectedHead(props) {
+  const head = Head(props)
+  if (head?.type !== "head" || !head.props.children) {
+    throw new Error("quartz.ts : CSP, élément head introuvable")
+  }
+  const scripts = props.externalResources.js.filter((r) => r.contentType === "inline").map((r) => r.script)
+  const meta = h("meta", {
+    "http-equiv": "Content-Security-Policy",
+    content: securityPolicy(props.ctx.argv, scripts),
+  })
+  return cloneElement(head, {}, meta, head.props.children)
+}
+export const layout = await loadQuartzLayout({ defaults: { head: protectedHead } })
+if (layout?.defaults?.head !== protectedHead) {
+  throw new Error("quartz.ts : CSP, remplacement de la tête ignoré")
+}
+
+// Les deux émetteurs de redirections écrivent un document autonome, sans composant Head.
+// Les faire écrire à côté du site pour ne jamais servir une page sans politique.
+function redirectsWithPolicy(emit) {
+  return async function* (ctx, ...args) {
+    const output = ctx.argv.output
+    const tmp = await mkdtemp(join(dirname(output), ".redirects-"))
+    try {
+      const staging = { ...ctx, argv: { ...ctx.argv, output: tmp } }
+      for await (const file of emit(staging, ...args)) {
+        const name = relative(tmp, file)
+        if (!name.endsWith(".html") || name.startsWith("../")) {
+          throw new Error("quartz.ts : CSP, sortie de redirection inattendue")
+        }
+        const html = await readFile(file, "utf8")
+        const script = html.match(/^<script>(location\.replace\(.*)<\/script>$/m)
+        if (!/^<!doctype html>\s*<html[^>]*>\s*<head>/i.test(html) || !script) {
+          throw new Error("quartz.ts : CSP, format de redirection inconnu")
+        }
+        const policy = "default-src 'self'; base-uri 'none'; script-src " + scriptHash(script[1])
+        const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}">`
+        const target = join(output, name)
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, html.replace(/<head>/i, "<head>" + meta))
+        yield target
+      }
+    } finally {
+      await rm(tmp, { recursive: true, force: true })
+    }
+  }
+}
+
+for (const emitter of config.plugins.emitters) {
+  if (emitter.name === "AliasRedirects" || emitter.name === "SlugRedirects") {
+    emitter.emit = redirectsWithPolicy(emitter.emit)
+    emitter.partialEmit = redirectsWithPolicy(emitter.partialEmit)
+  }
+}
 """
 
 

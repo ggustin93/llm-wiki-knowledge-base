@@ -112,7 +112,7 @@ Client-side hooks can be bypassed: they support review and do not replace it. Co
 - **Review by sampling.** For batch ingestion, the [review checklist](scripts/templates/grille-relecture.md) (in French) has a coordinating agent check at least five randomly drawn summary pages per batch, on five facts each, before a person validates the batch. Pages outside the sample remain unverified: if 10% of a large batch were faulty, a five-page draw would contain none of them about 59% of the time.
 - **Agent behaviour.** Citing sources, reporting contradictions and treating documents as data rather than instructions are rules given to the model. No script enforces them. Restrict the agent’s tools and network access when ingesting untrusted documents.
 - **Web content.** The site listens on `127.0.0.1` and publishes only Markdown pages from `wiki/`: no other file is copied into it. Keep the plugins for `.canvas`, `.base` and `.excalidraw` disabled in the [Quartz configuration](quartz.config.yaml).
-- **HTML and diagrams.** The linter flags common active HTML; it is a deny-list. The [site filters](scripts/quartz/sanitize-html.js) allow a short list of bare tags, show other markup as code and remove active elements from rendered pages. Remote images are not blocked: a browser that opens a page containing one requests it from its host. The browser’s diagram renderer has not been audited. Review pages written from untrusted documents.
+- **HTML and diagrams.** The linter flags common active HTML. The [site filters](scripts/quartz/sanitize-html.js) allow a short list of bare tags, show other markup as code and remove active elements. They block remote media, show a notice in the page and preserve local image paths and external links. A Content Security Policy at the start of each page’s `<head>` blocks off-site resource loads, including images requested by diagrams. Live reload uses a loopback WebSocket. Review pages written from untrusted documents.
 
 ## Tests
 
@@ -126,3 +126,7 @@ tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 ```
 
 [CI](.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. Windows through WSL is untested.
+
+## Authorship
+
+Guillaume Gustin designed the concept and the architecture, building on Andrej Karpathy’s LLM Wiki pattern. Specialised AI agents wrote the code under his direction. Other agents reviewed most changes, and automated tests run in CI. He decides what is merged.

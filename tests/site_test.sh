@@ -161,6 +161,37 @@ Entités ==&lt;div class="explorer" data-data-fns="MARQUEUR1"&gt;x&lt;/div&gt;==
 
 Alias [[sain|&lt;div class="explorer" data-data-fns="MARQUEUR3"&gt;x&lt;/div&gt;]], inclusion ![[sain|&lt;div class="explorer" data-data-fns="MARQUEUR4"&gt;]], image ![[schema.png|&lt;div class="explorer" data-data-fns="MARQUEUR5"&gt;]].
 MD
+  cat >"$reel/wiki/medias.md" <<'MD'
+---
+title: Médias
+tags: [exemple]
+aliases: [ancien]
+---
+
+![En ligne](https://img.invalid/trace.png)
+
+![Par référence][partage] et [lien partagé][partage].
+
+[partage]: https://example.org/partage.png
+
+![Locale](../media/schema.png)
+
+![[https://wiki.invalid/photo.png]]
+
+![[https://video.invalid/film.mp4]]
+
+![[https://son.invalid/clip.mp3]]
+
+![Sans schéma](//photo.invalid/image.png)
+
+![Film](https://media.invalid/film.mp4)
+
+![Son](https://media.invalid/son.mp3)
+
+![Intégration](https://example.org/watch?v=aaaaaaaaaaa)
+
+<img src="https://html.invalid/x.png" alt="Brut">
+MD
   cat >"$reel/wiki/sain.md" <<'MD'
 ---
 title: Sain
@@ -214,6 +245,8 @@ JSON
                  libre acteurs/html acteurs/image.png; do
     echo "COPIE-TELLE-QUELLE" >"$reel/wiki/$fichier"
   done
+  mkdir -p "$reel/wiki/dossier"
+  printf '%s\n' '---' 'title: Note' '---' 'Contenu' >"$reel/wiki/dossier/note.md"
   # Une page dont le nom porte deux points reste une page.
   printf -- '---\ntitle: Rapport\ntype: concept\nsources: []\nupdated: 2026-01-01\n---\n\nUn lien [[sain]].\n' \
     >"$reel/wiki/rapport.v2.md"
@@ -224,6 +257,74 @@ JSON
   check "vrai Quartz : le site se construit" \
     bash -c 'cd "$1" && source scripts/node.sh && activer_node && cd site && npx quartz build' _ "$reel"
   actif="$reel/site/public/actif.html" sain="$reel/site/public/sain.html"
+  pub="$reel/site/public"
+  check "vrai Quartz : politique en tête de chaque page, redirections comprises" \
+    python3 -I - "$pub" <<'PY'
+from html.parser import HTMLParser
+from pathlib import Path
+import sys
+
+class Entete(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        if len(self.tags) < 3:
+            self.tags.append((tag, dict(attrs)))
+
+racine = Path(sys.argv[1])
+pages = set(racine.rglob("*.html"))
+for nom in ("medias", "ancien", "404", "tags/index", "tags/exemple", "dossier/index"):
+    if racine / (nom + ".html") not in pages:
+        raise SystemExit(f"Page absente : {nom}")
+for page in pages:
+    entete = Entete()
+    entete.feed(page.read_text(encoding="utf-8"))
+    if [tag for tag, _ in entete.tags] != ["html", "head", "meta"]:
+        raise SystemExit(f"Politique absente ou tardive : {page.name}")
+    attrs = entete.tags[2][1]
+    if attrs.get("http-equiv") != "Content-Security-Policy" or (
+            "default-src 'self'" not in attrs.get("content", "").split("; ")):
+        raise SystemExit(f"Politique invalide : {page.name}")
+PY
+  medias="$reel/site/public/medias.html"
+  check "vrai Quartz : mentions visibles dans l'article et aucun média distant chargé" \
+    python3 -I - "$medias" <<'PY'
+from html.parser import HTMLParser
+import sys
+
+class Medias(HTMLParser):
+    article = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            self.article = True
+        for name, value in attrs:
+            if name in ("src", "srcset", "poster", "background", "style", "xlink:href") or (
+                    name == "href" and tag != "a"):
+                if value and (".invalid" in value or "example.org" in value):
+                    raise SystemExit(f"Ressource distante dans {tag} {name}={value}")
+
+    def handle_endtag(self, tag):
+        if tag == "article":
+            self.article = False
+
+    def handle_data(self, data):
+        if self.article:
+            texte.append(data)
+
+texte = []
+with open(sys.argv[1], encoding="utf-8") as page:
+    Medias().feed(page.read())
+article = "".join(texte)
+for alt in ("En ligne", "Par référence", "Sans schéma", "Film", "Son", "Intégration",
+            "https://wiki.invalid/photo.png", "https://video.invalid/film.mp4", "https://son.invalid/clip.mp3"):
+    if f"[Ressource distante bloquée – {alt}]" not in article:
+        raise SystemExit(f"Mention absente pour {alt}")
+PY
+  check "vrai Quartz : le lien partagé reste cliquable" grep -qF '<a href="https://example.org/partage.png"' "$medias"
+  check "vrai Quartz : image locale conservée" grep -qF '<img src="../media/schema.png"' "$medias"
   # Le HTML écrit avec un attribut est affiché comme du code, les balises nues restent du HTML.
   check "vrai Quartz : la page au HTML actif est rendue" grep -qF '&lt;div onmouseover=' "$actif"
   check "vrai Quartz : une balise nue reste du HTML" grep -qF 'H<sub>2</sub>O' "$actif"
@@ -238,7 +339,6 @@ JSON
   check "vrai Quartz : aucune ne devient un attribut" \
     bash -c '! grep -qE "<[a-zA-Z][^<>]* data-data-fns=\"MARQUEUR" "$1"' _ "$actif"
   # Aucune page ne se fabrique à partir d'un fichier qui n'est pas une page Markdown.
-  pub="$reel/site/public"
   for fichier in tableau.canvas vue.base dessin.excalidraw; do
     check "vrai Quartz : pas de page fabriquée à partir de « $fichier »" absent "$pub/$fichier.html"
   done
