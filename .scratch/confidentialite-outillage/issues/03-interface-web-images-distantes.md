@@ -26,3 +26,5 @@ Question ouverte à trancher pendant le travail : les images écrites en Markdow
 Les images Markdown passent par le filtre avant les transformations de Quartz. Une mention visible reprend le texte alternatif disponible, sans nouvelle catégorie de lint. Le filtre HTML contrôle aussi les inclusions produites par Quartz.
 
 Un nœud image de Mermaid peut encore produire une adresse distante dans le navigateur. La Content Security Policy placée avant les ressources de chaque page bloque ce chargement, même si l’adresse reste dans le SVG. Le navigateur signale une violation de la directive `img-src`. Les liens externes restent cliquables et le rechargement à chaud utilise le port WebSocket local de Quartz.
+
+2026-12-28 — Relu par le coordinateur (`df09485`, `5ae2f21`). Essai avec un second serveur local dans le rôle du tiers : sans la politique, il reçoit la requête du nœud image de Mermaid ; avec elle, aucune. Rendu identique avec et sans la politique à 700 et 1200 px. Recherche, aperçu, mode sombre, rechargement à chaud et redirections vérifiés dans un navigateur.
