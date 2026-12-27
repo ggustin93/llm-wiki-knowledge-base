@@ -642,16 +642,17 @@ def check_personal_data(wiki: Path, conversions: Path, names: list[re.Pattern] |
     """Tous les fichiers texte du dossier (le wiki, ou l'arbre extrait par les hooks), cachés compris, et
     leurs chemins."""
     if not (conversions / KNOWN_NAMES).is_file():
-        print(f"note : pas de liste de noms connus ({conversions / KNOWN_NAMES}), "
+        print(f"note : pas de liste de noms connus ({MASKED}/{KNOWN_NAMES}), "
               "les noms complets ne sont pas cherchés", file=sys.stderr)
     if names is None:
         names = name_patterns(conversions)
+    wiki_label = shown(str(wiki).rstrip("/"), names)
     problems = []
     for path in sorted(p for p in wiki.rglob("*") if p.is_file()):
         relative = path.relative_to(wiki).as_posix()
         in_path = personal_data(relative, names)
         # Le chemin d'un fichier fautif n'est pas réaffiché non plus.
-        label = f"{str(wiki).rstrip('/')}/{MASKED if in_path else relative}"
+        label = f"{wiki_label}/{MASKED if in_path else relative}"
         problems += [f"donnee-perso: {label} ({kind} dans le chemin)" for _, kind in in_path]
         data = path.read_bytes()
         # ponytail: une image n'est pas lue (ni ses métadonnées, ni le texte qu'elle montre). Tout
@@ -701,10 +702,9 @@ def in_lots(key: str, lots: list[str]) -> bool:
 
 def check(wiki: Path, conversions: Path, lots: list[str]) -> list[str]:
     problems: list[str] = []
-    wiki_label = str(wiki).rstrip("/")
-    conversions_label = str(conversions).rstrip("/")
-
     names = name_patterns(conversions)
+    wiki_label = shown(str(wiki).rstrip("/"), names)
+    conversions_label = shown(str(conversions).rstrip("/"), names)
 
     def label(slug: str) -> str:
         return f"{wiki_label}/{shown(slug + '.md', names)}"
@@ -862,27 +862,25 @@ def main(argv: list[str]) -> int:
         print(USAGE, file=sys.stderr)
         return 2
 
-    wiki_arg = positional[0] if positional else "wiki"
-    conversions_arg = positional[1] if len(positional) > 1 else "raw/md"
-    wiki = Path(wiki_arg)
-    conversions = Path(conversions_arg)
+    wiki = Path(positional[0] if positional else "wiki")
+    conversions = Path(positional[1] if len(positional) > 1 else "raw/md")
 
     if not wiki.is_dir():
-        print(f"dossier wiki introuvable : {wiki_arg}", file=sys.stderr)
+        print(f"dossier wiki introuvable : {MASKED}", file=sys.stderr)
         print(USAGE, file=sys.stderr)
         return 2
     if not conversions.is_dir() and not personal_only:
         print(
-            f"note : dossier des conversions absent ({conversions_arg}), "
+            f"note : dossier des conversions absent ({MASKED}), "
             "aucune source convertie à vérifier",
             file=sys.stderr,
         )
     # Un lot mal écrit ne vérifierait rien et passerait pour sain.
     if lots:
         keys = [slug_of(path, conversions) for path in markdown_files(conversions)]
-        for lot in lots:
+        for rank, lot in enumerate(lots, start=1):
             if not any(in_lots(key, [lot]) for key in keys):
-                print(f"lot sans aucune conversion sous {conversions_arg} : {lot}", file=sys.stderr)
+                print(f"--lot n° {rank} : aucune conversion pour {MASKED}", file=sys.stderr)
                 return 2
 
     problems = (check_personal_data(wiki, conversions) if personal_only

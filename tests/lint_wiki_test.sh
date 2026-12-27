@@ -449,6 +449,10 @@ signale() { # signale <nombre de lignes> <motif>...
   for m in "$@"; do printf '%s\n' "$out" | grep -qF -- "$m" || return 1; done
 }
 refuse() { [ "$code" -eq 2 ]; }
+lot_inconnu() {
+  refuse && [ -z "$out" ] &&
+    [ "$(cat "$tmp/stderr")" = "--lot n° $1 : aucune conversion pour [chemin masqué]" ]
+}
 
 run_lot "$tmp/lots" --lot "Appel à idées"
 verdict "lot ingéré : sain" sort_propre
@@ -461,7 +465,9 @@ verdict "sans --lot : tout est signalé" signale 2 "rapport été.md" "autre.md"
 run_lot "$tmp/lots" --lot "$(python3 -I -c 'import unicodedata;print(unicodedata.normalize("NFD","Étude préalable"))')"
 verdict "lot écrit en NFD, dossier en NFC" signale 1 "rapport été.md"
 run_lot "$tmp/lots" --lot "Lot inconnu"
-verdict "lot sans aucune conversion : refusé" refuse
+verdict "premier lot inconnu : refusé sans réafficher son nom" lot_inconnu 1
+run_lot "$tmp/lots" --lot "Appel à idées" --lot="Lot lot@example.invalid"
+verdict "deuxième lot inconnu : refusé sans divulguer le lot ni le dossier des conversions" lot_inconnu 2
 run_lot "$tmp/lots" --lot ""
 verdict "lot vide : refusé" refuse
 printf '\nVoir [[raw/md/Étude préalable/disparue]].\n' >>"$tmp/lots/wiki/concepts/archives.md"
@@ -472,6 +478,24 @@ verdict "citation disparue dans le lot : signalée" signale 2 "source-disparue"
 printf '\nVoir [[page-inexistante]].\n' >>"$tmp/lots/wiki/concepts/archives.md"
 run_lot "$tmp/lots" --lot "Appel à idées"
 verdict "les autres contrôles portent sur tout le wiki" signale 1 "lien-mort"
+
+# Un chemin passé en argument peut lui aussi contenir une donnée personnelle.
+prive="$tmp/dossier@example.invalid"
+sans_chemin_prive() {
+  [ "$code" -eq "$1" ] && grep -Fq "$2" "$tmp/stderr" &&
+    [[ "$out" != *"dossier@example.invalid"* && "$(cat "$tmp/stderr")" != *"dossier@example.invalid"* ]]
+}
+run "$prive"
+verdict "wiki introuvable : chemin masqué" sans_chemin_prive 2 "dossier wiki introuvable"
+mkdir -p "$prive/wiki"
+run_lot "$prive" --lot "Lot inconnu"
+verdict "conversions absentes : chemin masqué" sans_chemin_prive 2 "dossier des conversions absent"
+build_fixture "$prive"
+echo "x@example.invalid" >>"$prive/wiki/log.md"
+echo "# Autre" >"$prive/raw/md/autre.md"
+run "$prive"
+verdict "dossiers privés : les deux problèmes sont signalés" signale 2 "donnee-perso" "source-sans-page"
+verdict "dossiers privés : chemins masqués dans les problèmes et la note" sans_chemin_prive 1 "pas de liste de noms connus"
 
 # 17. donnee-perso : chaque motif, un par un. La valeur fautive n'est jamais réaffichée.
 build_fixture "$tmp/perso"

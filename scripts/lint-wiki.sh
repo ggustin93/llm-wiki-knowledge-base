@@ -8,7 +8,7 @@
 #   lien-mort, orpheline, hors-index, frontmatter, source-sans-page, source-disparue, sections,
 #   donnee-perso
 # Codes de sortie : 0 wiki sain, 1 au moins un problème, 2 usage invalide
-#   (trop d'arguments ou dossier wiki introuvable). Un dossier de conversions
+#   (par exemple, lot sans conversion ou dossier wiki introuvable). Un dossier de conversions
 #   absent n'est pas une erreur : c'est une note sur la sortie d'erreur.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
