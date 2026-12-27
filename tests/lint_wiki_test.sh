@@ -449,6 +449,10 @@ signale() { # signale <nombre de lignes> <motif>...
   for m in "$@"; do printf '%s\n' "$out" | grep -qF -- "$m" || return 1; done
 }
 refuse() { [ "$code" -eq 2 ]; }
+lot_inconnu() {
+  refuse && [ -z "$out" ] &&
+    [ "$(cat "$tmp/stderr")" = "--lot n° $1 : aucune conversion pour [chemin masqué]" ]
+}
 
 run_lot "$tmp/lots" --lot "Appel à idées"
 verdict "lot ingéré : sain" sort_propre
@@ -461,7 +465,9 @@ verdict "sans --lot : tout est signalé" signale 2 "rapport été.md" "autre.md"
 run_lot "$tmp/lots" --lot "$(python3 -I -c 'import unicodedata;print(unicodedata.normalize("NFD","Étude préalable"))')"
 verdict "lot écrit en NFD, dossier en NFC" signale 1 "rapport été.md"
 run_lot "$tmp/lots" --lot "Lot inconnu"
-verdict "lot sans aucune conversion : refusé" refuse
+verdict "premier lot inconnu : refusé sans réafficher son nom" lot_inconnu 1
+run_lot "$tmp/lots" --lot "Appel à idées" --lot="Lot lot@example.invalid"
+verdict "deuxième lot inconnu : refusé sans divulguer le lot ni le dossier des conversions" lot_inconnu 2
 run_lot "$tmp/lots" --lot ""
 verdict "lot vide : refusé" refuse
 printf '\nVoir [[raw/md/Étude préalable/disparue]].\n' >>"$tmp/lots/wiki/concepts/archives.md"
@@ -472,6 +478,24 @@ verdict "citation disparue dans le lot : signalée" signale 2 "source-disparue"
 printf '\nVoir [[page-inexistante]].\n' >>"$tmp/lots/wiki/concepts/archives.md"
 run_lot "$tmp/lots" --lot "Appel à idées"
 verdict "les autres contrôles portent sur tout le wiki" signale 1 "lien-mort"
+
+# Un chemin passé en argument peut lui aussi contenir une donnée personnelle.
+prive="$tmp/dossier@example.invalid"
+sans_chemin_prive() {
+  [ "$code" -eq "$1" ] && grep -Fq "$2" "$tmp/stderr" &&
+    [[ "$out" != *"dossier@example.invalid"* && "$(cat "$tmp/stderr")" != *"dossier@example.invalid"* ]]
+}
+run "$prive"
+verdict "wiki introuvable : chemin masqué" sans_chemin_prive 2 "dossier wiki introuvable"
+mkdir -p "$prive/wiki"
+run_lot "$prive" --lot "Lot inconnu"
+verdict "conversions absentes : chemin masqué" sans_chemin_prive 2 "dossier des conversions absent"
+build_fixture "$prive"
+echo "x@example.invalid" >>"$prive/wiki/log.md"
+echo "# Autre" >"$prive/raw/md/autre.md"
+run "$prive"
+verdict "dossiers privés : les deux problèmes sont signalés" signale 2 "donnee-perso" "source-sans-page"
+verdict "dossiers privés : chemins masqués dans les problèmes et la note" sans_chemin_prive 1 "pas de liste de noms connus"
 
 # 17. donnee-perso : chaque motif, un par un. La valeur fautive n'est jamais réaffichée.
 build_fixture "$tmp/perso"
@@ -561,12 +585,41 @@ printf '\nAtelier partenaire : Zoé Vandersmissen-Roux.\n' >>"$tmp/sans-perso/wi
 run "$tmp/sans-perso"
 verdict "donnee-perso : nom exclu de la liste, plus cherché" sort_propre
 
-# Option des hooks : donnee-perso seule, les autres problèmes sont ignorés.
+# Option des hooks : donnee-perso et lien-symbolique, les autres problèmes sont ignorés.
 printf '\nVoir [[page-inexistante]].\n' >>"$tmp/sans-perso/wiki/concepts/archives.md"
 run_lot "$tmp/sans-perso" --donnees-perso
 verdict "--donnees-perso : ignore les autres contrôles" sort_propre
 run_lot "$tmp/perso-chemin" --donnees-perso
 verdict "--donnees-perso : signale" signale 2 "donnee-perso"
+
+# Un dossier lié n'est pas parcouru par le lint, mais Quartz en publie les pages.
+build_fixture "$tmp/liens"
+mkdir "$tmp/hors-wiki"
+echo "contact@example.invalid" >"$tmp/hors-wiki/prive.md"
+ln -s "$tmp/hors-wiki" "$tmp/liens/wiki/concepts/annexes"
+run "$tmp/liens"
+verdict "dossier lié sous le wiki : refusé" signale 1 "lien-symbolique: $tmp/liens/wiki/concepts/annexes"
+
+ln -s "$tmp/hors-wiki/prive.md" "$tmp/liens/wiki/renvoi.md"
+ln -s "$tmp/hors-wiki/absent.md" "$tmp/liens/wiki/masque@example.invalid.md"
+liens_refuses() {
+  local wiki="$tmp/liens/wiki"
+  signale 3 "lien-symbolique: $wiki/concepts/annexes" "lien-symbolique: $wiki/renvoi.md" \
+    "lien-symbolique: $wiki/[chemin masqué]" &&
+    ! grep -Fq -e "hors-wiki" -e "prive.md" -e "absent.md" -e "example.invalid" "$tmp/stderr" - <<<"$out"
+}
+run "$tmp/liens"
+verdict "liens symboliques : dossier, fichier et lien cassé refusés sans divulguer les cibles" liens_refuses
+run_lot "$tmp/liens" --donnees-perso
+verdict "--donnees-perso : mêmes refus et même masquage des liens symboliques" liens_refuses
+
+build_fixture "$tmp/racine"
+mv "$tmp/racine/wiki" "$tmp/racine/pages"
+ln -s pages "$tmp/racine/wiki"
+expect_clean "lien symbolique vers la racine du wiki : accepté" "$tmp/racine"
+ln -s . "$tmp/racine/wiki/.boucle"
+run "$tmp/racine"
+verdict "lien symbolique caché sous la racine liée : refusé" signale 1 "lien-symbolique: $tmp/racine/wiki/.boucle"
 
 # 18. Sections du gabarit d'une page de synthèse : présentes et dans l'ordre.
 verdict "gabarit : au moins deux sections" test "$(sections | grep -c .)" -ge 2

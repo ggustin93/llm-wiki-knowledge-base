@@ -40,6 +40,36 @@ commit() { git -C "$kb" add -A && git -C "$kb" commit -qm "$1"; }
 echo "Rien à signaler, J.S. (équipe Données)." >"$page"
 check "commit sain : accepté" commit sain
 
+# Le hook contrôle l'arbre extrait entier, mais seuls les liens sous wiki/ sont interdits.
+mkdir -p "$kb/docs"
+ln -s ../wiki/index.md "$kb/docs/renvoi"
+git -C "$kb" add -- docs/renvoi
+check "lien symbolique hors wiki : accepté" git -C "$kb" commit -qm renvoi
+ln -s index.md "$kb/wiki/renvoi"
+git -C "$kb" add -- wiki/renvoi
+if (cd "$kb" && scripts/hooks/pre-commit) >"$tmp/sortie" 2>&1 ||
+    ! grep -Fxq 'lien-symbolique: ./wiki/renvoi' "$tmp/sortie"; then
+  echo "ÉCHEC : lien symbolique sous wiki non refusé par le hook"
+  cat "$tmp/sortie"
+  fails=$((fails + 1))
+fi
+git -C "$kb" reset -q && rm "$kb/wiki/renvoi"
+# Le dossier wiki versionné lui-même comme lien, ou écrit autrement sur un disque qui ignore la casse.
+for lien in wiki Wiki/annexes; do
+  arbre=$(mktemp -d "$tmp/arbre.XXXXXX")
+  mkdir -p "$arbre/$(dirname "$lien")" && ln -s "$tmp" "$arbre/$lien"
+  (cd "$arbre" && python3 -I "$repo/scripts/lint_wiki.py" --donnees-perso . "$kb/raw/md") >"$tmp/lint" 2>&1
+  check "arbre versionné, lien « $lien » : refusé" grep -Fxq "lien-symbolique: ./$lien" "$tmp/lint"
+done
+# Git versionne le nom d'un lien et le texte de sa cible, même si elle n'existe pas ou est un dossier.
+for lien in "cv|../Anatole de Brumagne.pdf" "Anatole de Brumagne|../wiki"; do
+  ln -s "${lien#*|}" "$kb/docs/${lien%%|*}"
+  refuse "nom connu dans un lien hors wiki (${lien%%|*}) : refusé" commit lien
+  cp "$tmp/sortie" "$tmp/lint" # check réécrit « sortie »
+  check "nom connu dans un lien : pas réaffiché" bash -c '! grep -q Brumagne "$1"' _ "$tmp/lint"
+  git -C "$kb" reset -q && rm "$kb/docs/${lien%%|*}"
+done
+
 echo "GSM 0470 12 34 56" >"$page"
 refuse "commit avec un numéro : refusé" commit numero
 echo "Vu avec Anatole de Brumagne." >"$page"

@@ -17,3 +17,7 @@ Règles : lecture seule, par un lecteur qui n'a pas écrit le code ; on lui donn
 - [ ] Pour la collision qmd, la relecture couvre au moins : l'échec d'une lecture avec `set -e`, un index illisible, une collection sans contexte, et la relance sur la même base.
 - [ ] Les constats retenus sont ouverts comme tickets numérotés à la suite, avec leur `Level:` ; rien n'est corrigé dans ce ticket.
 - [ ] S'il n'y a aucun constat sérieux, le rapport le dit et ce ticket se ferme.
+
+## Comments
+
+**2026-12-27, point 1 (`c15e562..ef672e2`).** Relu en lecture seule par un agent qui n'a pas écrit le code (`gpt-6.3-astra`). Aucune régression sérieuse dans le diff : l'émetteur `Assets` est bien retiré, au rechargement compris, et la construction s'arrête s'il est introuvable. Lancé : `tests/run.sh sanitize_html site` (2 sur 2), `tests/run.sh --quartz site` (1 sur 1), constructions réelles avant et après le changement dans un dossier temporaire. Cinq constats, relus par le coordinateur contre le code : un écart antérieur devient le ticket 06, les quatre autres le ticket 07.

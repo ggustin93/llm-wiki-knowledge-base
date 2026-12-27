@@ -6,11 +6,11 @@ Asked *“When did the delivery date change?”*, the agent is instructed to rea
 
 **Before setup**, decide which model providers may process the documents. With a hosted model, everything the agent reads, during ingestion and when answering, is sent to the provider, even though search and the website run locally.
 
-![Mock-up of a source page with citations and initials in the local web interface](docs/assets/web-interface.png)
+![Atlas project page showing that the committee set delivery for 31 August 2026 and rejected Beta’s request for 15 September 2026](docs/assets/web-interface.png)
 
-*Illustrative content. The graph view is off by default.*
+*[Screenshot](docs/example/web-interface.md) of the Atlas project page in the local web interface. Citations in grey are inactive because the site does not publish the source documents.*
 
-The image above is a mock-up. The [Atlas example](docs/example/README.md) records an actual run on two fictional documents, from conversion to five answers. The traces show how the agent distinguished a requested extension from the approved deadline and when it consulted the sources. A single run cannot establish answer accuracy.
+The [Atlas example](docs/example/README.md) records one run on two fictional documents, from conversion to five answers. The traces show how the agent distinguished a requested extension from the approved deadline and when it consulted the sources. A single run cannot establish answer accuracy.
 
 ## Usage
 

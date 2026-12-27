@@ -53,6 +53,10 @@ The coordinator compared the [five answers](traces/reponses.md) and the [separat
 
 The records are in French. The [questions](questions.md) include English translations. In the wiki, `[[raw/md/atlas/…]]` refers to a file under `conversions/atlas/`. In the questions and [author’s note](LISEZMOI.md), read `originaux/<file>` as `originaux/atlas/<file>`. The [ingestion trace](traces/ingestion.md) retains the original `demo-atlas/` paths. Local paths in prompts and traces use `<gabarit>` for the template, `<travail>` for the working directory and `~` for the home directory.
 
+CI runs both lint checks, verifies the sealed questions against the SHA-256 digest in the author’s note and checks that every relative link in this guide points to a file.
+
+The screenshot in the main README shows the [Atlas project page](wiki/projets/atlas.md). [These steps](web-interface.md) reproduce it.
+
 Run these checks offline from the repository root.
 
 ```sh

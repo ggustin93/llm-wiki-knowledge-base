@@ -15,3 +15,7 @@ Blocked by: None (can start immediately)
 - [ ] Dans une base créée par `scripts/new-kb.sh`, qui reçoit `tests/` mais pas `docs/example/`, le test se saute en le disant, sans échouer.
 - [ ] `tests/run.sh` passe, ShellCheck et Ruff de la CI aussi.
 - [ ] Le guide de l'exemple dit que ces contrôles tournent en CI.
+
+## Comments
+
+**2026-12-27.** Fait dans `65ba338` : `tests/atlas_test.sh`. Le coordinateur a relancé la suite sur quatre copies : verte sur l'exemple intact, en échec avec une section retirée, une question modifiée et un lien cassé. Le saut dans une base neuve a été vérifié par l'auteur du test. Reste à voir : la CI distante, après le push.
