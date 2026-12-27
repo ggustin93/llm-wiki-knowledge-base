@@ -40,6 +40,21 @@ commit() { git -C "$kb" add -A && git -C "$kb" commit -qm "$1"; }
 echo "Rien à signaler, J.S. (équipe Données)." >"$page"
 check "commit sain : accepté" commit sain
 
+# Le hook contrôle l'arbre extrait entier, mais seuls les liens sous wiki/ sont interdits.
+mkdir -p "$kb/docs"
+ln -s ../wiki/index.md "$kb/docs/renvoi"
+git -C "$kb" add -- docs/renvoi
+check "lien symbolique hors wiki : accepté" git -C "$kb" commit -qm renvoi
+ln -s index.md "$kb/wiki/renvoi"
+git -C "$kb" add -- wiki/renvoi
+if (cd "$kb" && scripts/hooks/pre-commit) >"$tmp/sortie" 2>&1 ||
+    ! grep -Fxq 'lien-symbolique: ./wiki/renvoi' "$tmp/sortie"; then
+  echo "ÉCHEC : lien symbolique sous wiki non refusé par le hook"
+  cat "$tmp/sortie"
+  fails=$((fails + 1))
+fi
+git -C "$kb" reset -q && rm "$kb/wiki/renvoi"
+
 echo "GSM 0470 12 34 56" >"$page"
 refuse "commit avec un numéro : refusé" commit numero
 echo "Vu avec Anatole de Brumagne." >"$page"
