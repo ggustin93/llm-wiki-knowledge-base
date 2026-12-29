@@ -53,7 +53,7 @@ tests/run.sh --quartz          # install Quartz and build a test site
 tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 ```
 
-[CI](../.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04 with fixtures and stand-ins for Docling, Quartz and qmd. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. Windows through WSL is untested.
+[CI](../.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04 with fixtures and stand-ins for Docling, Quartz and qmd. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. A push to `main` that changes only prose outside the tested examples, such as the README or this guide, does not start a run. Windows through WSL is untested.
 
 ## Architecture
 

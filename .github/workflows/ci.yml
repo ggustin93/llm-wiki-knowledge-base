@@ -3,6 +3,15 @@ name: CI
 on:
   push:
     branches: [main]
+    # Prose that no suite reads does not start a run. docs/example, docs/atlas-search,
+    # docs/assets and AGENTS.md stay out of this list: the Atlas suite checks them.
+    paths-ignore:
+      - README.md
+      - LICENSE
+      - docs/setup.md
+      - docs/served-rag.md
+      - docs/research/**
+      - .scratch/**
   pull_request:
   schedule:
     - cron: "17 4 * * 1" # Mondays: real docling, real Quartz
