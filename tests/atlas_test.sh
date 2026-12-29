@@ -20,7 +20,10 @@ echo "$sortie"
 python3 -I - <<'PY'
 import hashlib
 import re
+import runpy
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 note = Path("LISEZMOI.md").read_text(encoding="utf-8")
@@ -39,4 +42,29 @@ for cible in liens:
         continue
     if not Path(unquote(lien.path)).is_file():
         raise SystemExit(f"Atlas : lien cassé dans README.md : {cible}")
+
+# La démo locale n'utilise que les pages et les sections publiées.
+demo = runpy.run_path("../atlas-search/serve.py")
+pages = demo["wiki_pages"]()
+assert set(pages) == {str(p.relative_to("wiki").with_suffix("")) for p in Path("wiki").rglob("*.md")}
+contenu = set(pages) - {"index", "log"}
+paires = {frozenset((page, cible)) for page in contenu for cible in pages[page]["links"]
+          if cible in contenu and cible != page}
+assert len(paires) == 17
+
+# Vérifier la construction des requêtes sans appeler qmd ni toucher à son index.
+with tempfile.TemporaryDirectory() as dossier, patch.object(demo["Search"], "run") as qmd:
+    recherche = demo["Search"](Path(dossier))
+    sections = [s["id"] for doc in recherche.documents for s in doc["sections"]]
+    assert len(sections) == 10
+    assert set(sections) == {p.name for p in (Path(dossier) / "sections").iterdir()}
+    qmd.return_value = "#id,1.00,qmd://atlas/" + sections[0] + "\n"
+    for mode, commande in [
+        ("hybrid", ("query", "lex: contrôle qualité\nvec: contrôle qualité ?", "--no-rerank")),
+        ("semantic", ("query", "vec: contrôle qualité ?", "--no-rerank")),
+        ("keyword", ("search", "contrôle qualité")),
+    ]:
+        assert recherche.find(mode, "contrôle qualité ?") == sections[:1]
+        qmd.assert_called_with(*commande, "-c", "atlas", "-n", "3", "--files")
+print("Atlas : réseau, sections et trois modes de recherche conformes")
 PY

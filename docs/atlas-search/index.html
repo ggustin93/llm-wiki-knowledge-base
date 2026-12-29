@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas · Document search</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/network.js" defer></script>
+  <script src="/wiki.js" defer></script>
+  <script src="/previews.js" defer></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="graph" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10.5 8-4 7m7-7 4 7M8 18h8"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V3h14v18m-9 0v-5h4v5M9 7h1m4 0h1m-6 4h1m4 0h1"/></symbol>
+    <symbol id="concept" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12zM12 8v8m-4-4h8"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <a class="brand" href="#search" aria-label="Atlas home">
+        <svg viewBox="0 0 40 36" aria-hidden="true"><path fill="#3449C8" d="M1 30 15 3h10L11 30z"/><path fill="#8898ff" d="m21 15 6-11 12 26H28z"/><path fill="#3449C8" d="m14 30 6-12 5 12z"/></svg>Atlas
+      </a>
+      <nav class="views" aria-label="Atlas">
+        <a href="#search" aria-current="page"><svg aria-hidden="true"><use href="#lens"/></svg>Search</a>
+        <a href="#wiki"><svg aria-hidden="true"><use href="#book"/></svg>Wiki</a>
+        <a href="#network"><svg aria-hidden="true"><use href="#graph"/></svg>Network</a>
+      </nav>
+      <button id="library" aria-label="2 documents"><svg aria-hidden="true"><use href="#file"/></svg><span>2 documents</span></button>
+    </header>
+    <section id="search-view">
+    <h1 class="visually-hidden" tabindex="-1">Search source documents</h1>
+    <form role="search" aria-label="Source documents">
+      <svg aria-hidden="true"><use href="#lens"/></svg>
+      <textarea rows="1" aria-label="Search source documents" placeholder="Search source documents" maxlength="240" required autocomplete="off" enterkeyhint="search"></textarea>
+      <button class="clear" type="button" aria-label="Clear search"><svg><use href="#close"/></svg></button>
+      <button class="submit" aria-label="Search"><svg><use href="#arrow"/></svg></button>
+    </form>
+    <nav class="modes" aria-label="Search method">
+      <button data-mode="hybrid" aria-pressed="true" title="Combine keywords and meaning">Hybrid</button>
+      <button data-mode="semantic" aria-pressed="false">Semantic</button>
+      <button data-mode="keyword" aria-pressed="false">Keyword</button>
+      <span role="status"></span>
+    </nav>
+    <section id="suggestions">
+      <p></p>
+      <div></div>
+    </section>
+    <section id="results" aria-label="Search results"></section>
+    </section>
+    <section id="wiki-view" hidden>
+      <div class="page-tools">
+        <nav id="breadcrumbs" aria-label="Breadcrumb"></nav>
+        <button id="browse" title="Browse pages" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"><svg aria-hidden="true"><use href="#list"/></svg>Browse pages</button>
+      </div>
+      <div id="page" lang="fr"></div>
+    </section>
+    <section id="network-view" hidden>
+      <h1 tabindex="-1">Page network</h1>
+      <p class="network-help">Select a circle to see its links. Select the name to open the page.</p>
+      <div id="map" role="group" aria-label="Linked wiki pages">
+        <svg id="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <div class="legend">
+        <span data-kind="projets"><svg aria-hidden="true"><use href="#folder"/></svg>Project</span>
+        <span data-kind="acteurs"><svg aria-hidden="true"><use href="#building"/></svg>Organisation</span>
+        <span data-kind="concepts"><svg aria-hidden="true"><use href="#concept"/></svg>Concept</span>
+        <span data-kind="sources"><svg aria-hidden="true"><use href="#file"/></svg>Source</span>
+      </div>
+      <div id="selection" aria-live="polite">
+        <h2 lang="fr"></h2>
+        <a id="open-page">Open page <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <p id="neighbours"></p>
+      </div>
+    </section>
+    <footer>Fictional project archive · Local search with qmd</footer>
+  </main>
+  <div id="link-preview" role="tooltip" hidden>
+    <div><svg aria-hidden="true"><use href="#book"/></svg><span></span></div>
+    <strong lang="fr"></strong>
+    <p lang="fr"></p>
+  </div>
+  <template id="result">
+    <button class="result" aria-haspopup="dialog">
+      <span class="byline"><svg><use href="#file"/></svg><span></span></span>
+      <strong lang="fr"></strong>
+      <span class="excerpt" lang="fr"></span>
+      <svg class="open"><use href="#arrow"/></svg>
+    </button>
+  </template>
+  <dialog aria-labelledby="reader-title">
+    <header>
+      <h2 id="reader-title">Documents</h2>
+      <button aria-label="Close" autofocus><svg><use href="#close"/></svg></button>
+    </header>
+    <article lang="fr"></article>
+  </dialog>
+  <dialog id="page-browser" aria-labelledby="browse-title">
+    <header>
+      <h2 id="browse-title">Browse pages</h2>
+      <button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </header>
+    <label class="filter"><svg aria-hidden="true"><use href="#lens"/></svg>
+      <input type="search" placeholder="Filter by title" aria-label="Filter by title" autocomplete="off" autofocus>
+    </label>
+    <div id="page-list"></div>
+    <div class="browse-info"><button>All pages</button><span role="status"></span></div>
+  </dialog>
+</body>
+</html>

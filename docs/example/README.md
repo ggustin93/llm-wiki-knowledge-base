@@ -2,6 +2,8 @@
 
 This example records an actual run of the template, from [creating a knowledge base](traces/ingestion.md) for two fictional documents to [answering five questions](traces/reponses.md). The traces show which files each agent opened, what it searched for and when it went back to a source. One run with one model and five questions provides too little evidence to estimate accuracy.
 
+For a separate test of retrieval, see the [Atlas search results](../atlas-search/README.md#retrieval-results). That check used qmd on the ten numbered sections of the two conversions. The agent sessions below used the wiki and `grep`.
+
 ## How the run worked
 
 All times are CET on 27 December 2026. The [coordinator](question-ajoutee.md) (Claude) wrote the prompts, reviewed the traces and graded the answers. According to the coordinator, each row represents a separate Codex session using `gpt-6.3-astra`. The orchestrator reported `high` reasoning effort for stages 3 and 3b. No other settings are known. The [ingestion trace](traces/ingestion.md) and the traces for [stage 3](traces/reponses.md) and [stage 3b](traces/reponse-seule.md) record the model but give no effort setting.
@@ -53,9 +55,9 @@ The coordinator compared the [five answers](traces/reponses.md) and the [separat
 
 The records are in French. The [questions](questions.md) include English translations. In the wiki, `[[raw/md/atlas/…]]` refers to a file under `conversions/atlas/`. In the questions and [author’s note](LISEZMOI.md), read `originaux/<file>` as `originaux/atlas/<file>`. The [ingestion trace](traces/ingestion.md) retains the original `demo-atlas/` paths. Local paths in prompts and traces use `<gabarit>` for the template, `<travail>` for the working directory and `~` for the home directory.
 
-CI runs both lint checks, verifies the sealed questions against the SHA-256 digest in the author’s note and checks that every relative link in this guide points to a file.
+The offline Atlas suite runs both lint checks, verifies the sealed questions against the SHA-256 digest in the author’s note and checks this guide’s relative links. It also checks the demo’s page links, section files and search commands with a stand-in for qmd.
 
-The screenshot in the main README shows the [Atlas project page](wiki/projets/atlas.md). [These steps](web-interface.md) reproduce it.
+The [local Atlas demo](../atlas-search/README.md) provides the three screenshots in the main README. In **Search**, choose the first suggested question in Hybrid mode. In **Wiki**, hover over the first dotted citation on the [project page](wiki/projets/atlas.md) to preview the decision. In **Network**, select the circle for Beta to highlight its links. The [Quartz screenshot](../assets/web-interface.png) shows the separate wiki site used in a real base. Follow [these steps](web-interface.md) to reproduce it.
 
 Run these checks offline from the repository root.
 

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="460" viewBox="0 0 860 460" role="img" aria-labelledby="title desc">
+  <title id="title">Architecture of the private knowledge base</title>
+  <desc id="desc">Originals are converted to Markdown. An LLM agent updates linked pages for human review in Quartz and correction in Git. Source conversions and wiki pages feed separate collections in the same qmd index. For a question, the agent starts with the wiki. If evidence is missing, it searches the source collection and reads the passages before answering or reporting a gap.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 15px; fill: #1b2840; text-anchor: middle }
+    .heading { font-size: 13px; font-weight: 650; letter-spacing: 1.15px; fill: #53617b; text-anchor: start }
+    .name { font-weight: 600 }
+    .note { font-size: 14px; fill: #51607a }
+    .path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; fill: #455679 }
+    .page { fill: white; stroke: #cdd6e6 }
+    .wiki { fill: #eff3ff; stroke: #a9b7ef }
+    .flow { fill: none; stroke: #7282a3; stroke-width: 1.6; stroke-linejoin: round; marker-end: url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 6 4 0 8" stroke="#7282a3" stroke-width="1.6" fill="none"/>
+    </marker>
+  </defs>
+  <rect x=".5" y=".5" width="859" height="459" rx="14" fill="#f7f9fd" stroke="#dce3ee"/>
+  <text class="heading" x="22" y="31">INGESTION AND REVIEW</text>
+  <rect class="page" x="22" y="62" width="155" height="68" rx="8"/>
+  <text class="name" x="99" y="89">Original files</text>
+  <text class="path" x="99" y="112">raw/originals/</text>
+  <path class="flow" d="M177 96h47"/>
+  <rect class="page" x="227" y="62" width="177" height="68" rx="8"/>
+  <text class="name" x="316" y="89">Converted sources</text>
+  <text class="path" x="316" y="112">raw/md/</text>
+  <path class="flow" d="M404 96h49"/>
+  <rect class="wiki" x="456" y="62" width="177" height="68" rx="8"/>
+  <text class="name" x="544" y="89">Linked wiki pages</text>
+  <text class="path" x="544" y="112">wiki/</text>
+  <path class="flow" d="M633 96h47"/>
+  <rect class="page" x="683" y="62" width="155" height="68" rx="8"/>
+  <text class="name" x="760" y="89">Human review</text>
+  <text class="note" x="760" y="112">Quartz</text>
+  <text class="note" x="202" y="52">convert.sh</text>
+  <text class="note" x="430" y="52">LLM agent</text>
+  <path class="flow" d="M760 130v54H617v-51"/>
+  <text class="note" x="689" y="174">Edits in Git</text>
+  <path class="flow" d="M316 130v36"/>
+  <path class="flow" d="M544 130v36"/>
+  <text class="name" x="99" y="187">qmd</text>
+  <text class="note" x="99" y="209">One local index</text>
+  <rect x="187" y="169" width="401" height="52" rx="8" fill="#fff" stroke="#b3c1d9"/>
+  <path d="M400 180v30" stroke="#cdd6e6"/>
+  <text class="path" x="294" y="200">&lt;KB_NAME&gt;-sources</text>
+  <text class="path" x="494" y="200">&lt;KB_NAME&gt;-wiki</text>
+  <path d="M22 248h816" stroke="#dce3ee"/>
+  <text class="heading" x="22" y="276">ANSWERING A QUESTION</text>
+  <rect class="page" x="22" y="300" width="155" height="64" rx="8"/>
+  <text class="name" x="99" y="337">Question</text>
+  <path class="flow" d="M177 332h47"/>
+  <rect class="wiki" x="227" y="300" width="208" height="64" rx="8"/>
+  <text class="name" x="331" y="326">Read the wiki first</text>
+  <text class="note" x="331" y="347">Index and relevant pages</text>
+  <path class="flow" d="M435 332h187"/>
+  <text class="note" x="529" y="321">Sufficient evidence</text>
+  <rect x="625" y="300" width="213" height="64" rx="8" fill="#eaf7f4" stroke="#a2cfc5"/>
+  <text class="name" x="731" y="326">Cited answer</text>
+  <text class="note" x="731" y="347">or an explicit gap</text>
+  <path class="flow" d="M331 364v49h101"/>
+  <text class="note" x="242" y="418">Missing evidence</text>
+  <rect class="page" x="435" y="386" width="259" height="54" rx="8"/>
+  <text class="name" x="564" y="408">Search and read sources</text>
+  <text class="note" x="564" y="428">qmd · keywords + embeddings</text>
+  <path class="flow" d="M694 413h37v-46"/>
+</svg>

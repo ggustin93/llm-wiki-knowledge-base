@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="222" viewBox="0 0 860 222" role="img" aria-labelledby="title desc">
+  <title id="title">From two sources to one cited answer</title>
+  <desc id="desc">The report gives the original and requested deadlines. The minutes give the approved date. The wiki connects them so the answer can cite the committee decision.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #1b2840; font-size: 15px }
+    .heading { font-size: 13px; font-weight: 650; letter-spacing: 1.15px; fill: #53617b }
+    .name { font-weight: 600 }
+    .ref { fill: #3449c8; font-weight: 600 }
+    .muted { fill: #51607a; font-size: 14px }
+    .approved { fill: #006a59; font-weight: 650 }
+    .flow { stroke: #7282a3; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; fill: none }
+  </style>
+  <rect x=".5" y=".5" width="859" height="221" rx="14" fill="#f7f9fd" stroke="#dce3ee"/>
+  <text class="heading" x="22" y="33">SOURCE DOCUMENTS</text>
+  <text class="heading" x="283" y="33">LINKED WIKI PAGE</text>
+  <text class="heading" x="617" y="33">CITED ANSWER</text>
+  <g fill="#fff" stroke="#cdd6e6">
+    <rect x="22" y="52" width="218" height="65" rx="8"/>
+    <rect x="22" y="133" width="218" height="65" rx="8"/>
+  </g>
+  <text class="ref" x="36" y="80">[1]</text>
+  <text class="name" x="65" y="80">Quarterly report</text>
+  <text class="muted" x="65" y="101">§ 5 · Extension request</text>
+  <text class="ref" x="36" y="161">[2]</text>
+  <text class="name" x="65" y="161">Committee minutes</text>
+  <text class="muted" x="65" y="182">§ 3 · Decision</text>
+  <path class="flow" d="M240 84h9q10 0 10 10v62q0 10-10 10h-9m19-41h21m-7-6 7 6-7 6M575 125h39m-7-6 7 6-7 6"/>
+  <rect x="283" y="52" width="292" height="146" rx="8" fill="#eff3ff" stroke="#a9b7ef"/>
+  <path d="M300 71q6-2 11 1 5-3 11-1v15q-6-2-11 1-5-3-11-1ZM311 72v15" fill="none" stroke="#3449c8" stroke-linejoin="round" stroke-width="1.7"/>
+  <text class="name" x="333" y="84" style="font-size:17px">Delivery schedule</text>
+  <path d="M300 98h258" stroke="#cbd5f7"/>
+  <text x="300" y="122">Original</text>
+  <text x="406" y="122">30 June</text>
+  <text class="ref" x="536" y="122">[1]</text>
+  <text x="300" y="150">Requested</text>
+  <text x="406" y="150">15 September</text>
+  <text class="ref" x="536" y="150">[1]</text>
+  <text class="approved" x="300" y="178">Approved</text>
+  <text class="approved" x="406" y="178">31 August</text>
+  <text class="ref" x="536" y="178">[2]</text>
+  <rect x="617" y="52" width="221" height="146" rx="8" fill="#fff" stroke="#b3d6d1"/>
+  <text class="name" x="633" y="84">Which deadline applies?</text>
+  <text class="approved" x="633" y="124" style="font-size:23px">31 August 2026</text>
+  <path d="M633 143h189" stroke="#d4e6e2"/>
+  <text class="ref" x="633" y="173">[2]</text>
+  <text class="muted" x="660" y="173">Minutes, section 3</text>
+</svg>

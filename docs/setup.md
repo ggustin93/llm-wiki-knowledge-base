@@ -1,0 +1,67 @@
+# Working with a private knowledge base
+
+[Project overview](../README.md) · [Architecture](#architecture) · [Setup](#setup) · [Document conversion](#document-conversion) · [Data protection](#data-protection) · [Tests](#tests)
+
+## Setup
+
+Start in a clone on macOS or Linux with a configured Git identity and an agent that can read files, edit Markdown and run scripts. Install Python 3.9+, uv, Node 22 (22.22 or later in the 22.x series) and pandoc with PPTX input support. macOS also requires Homebrew and its `sqlite` package.
+
+```sh
+scripts/new-kb.sh ../my-kb my-kb
+cd ../my-kb
+```
+
+**Before setup**, set the context, confidentiality rules, permitted providers and wiki language in `PROJECT.md`. A hosted model receives the content the agent sends it during ingestion and questioning, even when search and browsing run locally. Review [data protection](#data-protection) before adding documents.
+
+The instructions and script messages are in French. For another wiki language, adapt the [page template](../scripts/templates/page-source.md) and [review checklist](../scripts/templates/grille-relecture.md). The linter reads mandatory headings from the template.
+
+1. Run `scripts/setup.sh`. It checks prerequisites, installs Git hooks, prepares [Quartz](https://github.com/jackyzha0/quartz) and installs qmd globally if missing. It runs `qmd update` and `qmd embed` across **all collections on the machine**. Check any remote embedding or reranking endpoints first.
+2. Copy documents into `raw/originals/`. Ask the agent to ingest them following `AGENTS.md`.
+3. Run `scripts/site.sh` and open [the local wiki](http://localhost:8080). The [Quartz site](assets/web-interface.png) keeps source documents off the site. Follow citations in `raw/md/` on disk and verify important figures, dates and tables against the originals.
+4. After corrections, run `scripts/lint-wiki.sh` and refresh the index with `qmd update && qmd embed`. Review the changes before committing or pushing.
+
+### Document conversion
+
+[Docling](https://github.com/docling-project/docling) converts PDF, DOCX, PPTX and XLSX files. Allow about 2 GB for its first download and about 2 GB for qmd models. The scripts also handle ODT, EML, BPMN, Markdown, plain text, JPEG, PNG and ZIP archives. Check `raw/md/inventaire.txt` for skipped files and conversion warnings.
+
+| Input | What to check |
+| --- | --- |
+| Mixed PDFs | OCR depends on the average text per page across the file. Inspect scanned pages for missing text even if there is no warning. |
+| Office files | If Docling fails, pandoc takes over. Look for `repli: pandoc` and check locations and figures manually because page markers and image metadata are lost. |
+| Email | Extract any attachments you need separately. The converter reads the message only. |
+
+## Data protection
+
+- **Storage.** Git ignores `raw/`, including the originals, conversions and owner-only file mapping initials to names. A push shares tracked files, including the wiki. The machine-wide qmd index holds full text under `~/.cache/qmd/` by default and survives deletion of the repository.
+- **Agent access.** No script enforces the provider rules in `PROJECT.md` or ensures the agent ignores instructions embedded in documents. Restrict its tools and network access. Check how the agent and provider retain prompts, answers and logs.
+- **Pseudonymisation.** The wiki rules call for initials, role or team, and organisation. People may still be identifiable. Email conversion masks recognised header names and common address and number patterns. Other names can remain, including in signatures and quoted messages. Other formats retain personal data.
+- **Git checks.** Client-side hooks reject `raw/` and copies of the name mapping and local lists identified by filename. Outside `tests/`, they scan text for listed names and common forms of email addresses, phone numbers, Belgian IBANs and national register numbers. They skip image contents. By default, `pre-push` checks each outgoing commit, including values removed in a later commit. Hooks can be bypassed. Review the history before sharing it.
+- **Local site.** Quartz listens on `127.0.0.1` and publishes only Markdown from `wiki/`. Keep the `.canvas`, `.base` and `.excalidraw` plugins disabled in the [configuration](../quartz.config.yaml). The linter flags common active HTML. [Site filters](../scripts/quartz/sanitize-html.js) restrict HTML and block remote media while preserving external links. A [Content Security Policy](../scripts/quartz_ts.py) blocks off-site resource loads, including diagram images. Live reload uses a loopback WebSocket.
+
+Compliance with data protection law has not been assessed.
+
+## Tests
+
+From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
+
+```sh
+tests/run.sh                   # all offline suites
+tests/run.sh hooks lint_wiki   # selected suites
+tests/run.sh --docling         # include real document conversion
+tests/run.sh --quartz          # install Quartz and build a test site
+tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
+```
+
+[CI](../.github/workflows/ci.yml) runs the offline suites on macOS and Ubuntu 24.04 with fixtures and stand-ins for Docling, Quartz and qmd. Weekly and manual runs also exercise real Docling and Quartz on Ubuntu. Windows through WSL is untested.
+
+## Architecture
+
+![Ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
+
+**Ingestion.** The agent [converts the documents](../scripts/convert.sh), writes a [summary per source](../scripts/templates/page-source.md) and links related pages. The [instructions](../AGENTS.md) ask the agent to cite factual claims and flag contradictions for human review.
+
+**Answering.** The agent reads the [wiki index](../wiki/index.md) and relevant pages first. If evidence is missing, it searches the converted sources. It can propose a correction for review.
+
+**Retrieval.** The [setup script](../scripts/setup.sh) creates two collections in the machine-wide [qmd](https://github.com/tobi/qmd) index. `<KB_NAME>-wiki` covers `wiki/` and `<KB_NAME>-sources` covers `raw/md/`. The [Atlas interface](atlas-search/README.md#how-the-modes-retrieve-sections) searches source sections only. Its hybrid mode combines keyword and vector rankings without query expansion or model reranking.
+
+[Document conversion study](research/2026-12-01-conversion-documents.md) · [Initial design study](research/2026-12-01-base-connaissances-privee.md) · [Shared service proposal](served-rag.md)

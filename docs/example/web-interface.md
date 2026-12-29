@@ -1,6 +1,6 @@
-# Reproduce the Atlas screenshot
+# Reproduce the Quartz screenshot
 
-From the repository root, serve the example wiki in a temporary base.
+From the repository root, serve the example wiki in a temporary base. For Search, Wiki and Network in one interface, use the [Atlas demo](../atlas-search/README.md).
 
 ```sh
 kb="$(mktemp -d)/atlas"
