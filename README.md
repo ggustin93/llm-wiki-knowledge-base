@@ -1,31 +1,44 @@
-# Knowledge management with an LLM wiki
+# From documents to a navigable knowledge base
 
 [![CI](https://github.com/ggustin93/llm-wiki-knowledge-base/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ggustin93/llm-wiki-knowledge-base/actions/workflows/ci.yml)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](docs/setup.md#setup)
 [![Tested on macOS and Ubuntu](https://img.shields.io/badge/tested_on-macOS_%7C_Ubuntu-526579)](.github/workflows/ci.yml)
 [![Apache 2.0 licence](https://img.shields.io/badge/license-Apache_2.0-405b78)](LICENSE)
 
-This project adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern to private document collections. During ingestion, an LLM agent updates a Markdown knowledge base, links related findings and cites the supporting passages.
+This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: an agent uses a large language model (LLM) to write linked Markdown pages, one per project, organisation, concept or source, with every fact cited. Synthesis takes place once, at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site. At present, every step except the model can run locally, and Git records each revision.
 
-Readers can follow a decision back to its sources. When the wiki leaves a question open, the agent combines **keyword and semantic search** to find relevant passages in the converted documents.
-
-![Two documents feed one wiki page. The supplier requested 15 September, but the committee approved 31 August 2026. The answer cites the minutes.](docs/assets/wiki-concept.svg)
-
-*In the fictional Atlas project, the [wiki page](docs/example/wiki/projets/atlas.md) connects a [supplier’s request](docs/example/originaux/atlas/atlas-rapport-t1-2026.md) to the [committee’s decision](docs/example/originaux/atlas/atlas-comite-2026-04-23.md).*
-
-[Architecture](#architecture) · [Atlas demo](#atlas-demo) · [Evaluation](#evaluation) · [Room for improvement](#room-for-improvement) · [Setup](docs/setup.md)
+[Architecture](#architecture) · [Atlas demo](#atlas-demo) · [Evaluation](#evaluation) · [Next steps](#next-steps) · [Setup](docs/setup.md)
 
 ## Architecture
 
-The [agent instructions](AGENTS.md) call for a [summary of each source](scripts/templates/page-source.md), updates to related pages and human review of conflicting accounts. Reviewers can inspect the wiki in Quartz and correct it in Git.
+![Private documents remain outside Git and the local Quartz site. The agent maintains linked wiki pages and searches sources with qmd using keywords and embeddings when needed.](docs/assets/wiki-architecture.svg)
 
-![Originals are converted to Markdown. The agent maintains the wiki under human review. Two collections share one qmd index. For each question the agent reads the wiki first, then searches sources if needed.](docs/assets/wiki-architecture.svg)
+The [wiki schema](AGENTS.md) instructs the agent to [summarise each source](scripts/templates/page-source.md), update related pages and flag conflicting claims for human review.
 
-For retrieval-augmented generation (RAG), the agent starts with the [wiki index](wiki/index.md). [qmd](https://github.com/tobi/qmd) keeps wiki pages and [converted sources](scripts/convert.sh) in two collections within one local search index.
+To answer a question, the agent reads the [wiki index](wiki/index.md) and relevant pages first. If evidence is missing, it searches the converted sources with qmd and can [propose a wiki update](docs/example/traces/reponse-seule.md).
+
+### Compared with conventional RAG
+
+| | Conventional RAG | This project |
+|---|---|---|
+| **Synthesis** | At each question, from retrieved passages | Once, at ingestion, in wiki pages |
+| **What persists** | An index of passages | Linked pages recording relations between documents, dates and conflicting claims |
+| **What people read** | The answer and the retrieved passages | The pages themselves, which they can review and correct |
+| **Main cost** | Per question | Upfront ingestion and upkeep |
+
+**Limits.** A summary may omit an exception or become outdated, hence the citation required for each fact. The approach is also bounded by corpus size: each document adds a page to write and review, and a line to the index the agent reads before every question. Karpathy reports that the pattern works at around a hundred sources; this project has run it on two short fictional documents only, so the size at which it [stops being practical](docs/served-rag.md) is unknown. Whether it improves answers or helps readers [has not been measured](#next-steps).
+
+### What the adaptation adds
+
+- **Local conversion.** A [conversion script](scripts/convert.sh) turns PDF, Office files and e-mails into Markdown on the machine. It relies on [Docling](https://github.com/docling-project/docling), with OCR for scanned pages.
+- **Privacy safeguards.** Source files stay outside Git. People are referred to by initials, and [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
+- **Checked citations.** Each fact in the wiki cites its converted source. A [lint script](scripts/lint-wiki.sh) reports broken links, citations to missing sources and pages without incoming links; it does not verify the claims themselves.
+- **Local search.** [qmd](https://github.com/tobi/qmd) builds a local index of the wiki and the sources, in two separate collections. It stores keywords and embeddings, so a search can match exact terms or passages with a similar meaning. The index is a single local file, with no vector database server, and search uses a small local embedding model.
+- **Local reading.** [Quartz](docs/example/web-interface.md) serves the wiki as a local site with links between pages. A [demo interface](docs/atlas-search/README.md) adds source previews on citations and a network view of the pages. Reading requires no model; a capable LLM is needed only to write the wiki and to answer questions.
 
 ## Atlas demo
 
-The [local demo](docs/atlas-search/README.md) offers three ways to explore the same two French documents and nine wiki pages. It uses a temporary search index. Readers can search, browse and verify passages without generating a new answer.
+The [local demo](docs/atlas-search/README.md) uses two fictional documents in French and nine wiki pages. Its temporary search index covers ten source sections. The interface displays passages without generating answers.
 
 With Python 3.9+ and qmd installed, run this command from the repository root. The first run may download the embedding model.
 
@@ -55,51 +68,26 @@ Select the supplier [Beta](http://127.0.0.1:8787/#network/acteurs/beta) to highl
 
 ## Evaluation
 
-### What the Atlas demo showed
+This repository is a prototype. The first checks use a small fictional corpus, Atlas, and show that the workflow runs end to end.
 
-The [four original questions](docs/example/questions.md) were written before ingestion. In one [French-language run](docs/example/traces/reponses.md), the agent answered the first three from the wiki alone. Each answer matched the key and cited the relevant source sections. The agent copied all four references from the wiki without opening the documents.
+**Agent answers.** In [one run in French](docs/example/README.md#results), the first three answers matched the [answer key](docs/example/questions.md), using citations from the wiki alone. For the fourth question, the agent searched with `grep`, read both documents and reported that neither specified a daily penalty.
 
-| Scenario | Observed behaviour |
-| --- | --- |
-| Reconciling two documents | The agent distinguished the original deadline (30 June), the supplier’s request (15 September) and the committee’s decision (31 August). |
-| Missing information | For the fourth question, the agent searched with `grep`, read both documents and declined to infer a daily penalty. |
-| Incomplete summary | A [fresh agent](docs/example/traces/reponse-seule.md) traced a [detail omitted from the wiki](docs/example/question-ajoutee.md) to a note on a folder flap. This question was added after ingestion. |
+**Source retrieval.** A [separate qmd test](docs/atlas-search/README.md#original-questions) used French and English versions of the three answerable questions. In both languages, Hybrid and Semantic returned all required sections within the first three results. For one English question, the relevant section ranked first but the preview omitted the answer.
 
-In a [separate search check](docs/atlas-search/README.md#original-questions), **how many results did a reader need to scan to find all required sections?** Hybrid and Semantic returned the same rankings for each full query.
+**[Limitations](docs/example/README.md#limits).** Four questions, one run, and the same model wrote the documents and the questions. These results show feasibility. Accuracy, time savings and resource use remain to be measured.
 
-| Question | French query | English query |
-| --- | ---: | ---: |
-| Plans digitised | 1 | 1 |
-| Original, requested and approved deadlines | 2 | 2 |
-| Box number on the movement slip | 3 | 1 |
+## Next steps
 
-The previews contained all required facts for all three French queries and two of their English translations. For the movement slip, the English query ranked the right section first, but the preview omitted the second paragraph containing the answer, *box 7*.
-
-These [observations](docs/example/README.md#limits) cover two fictional French documents. The same model wrote the documents and original questions, then answered in a separate session. One coordinator graded the answers.
-
-### Planned evaluation
-
-**Does starting from the wiki help an agent give more accurate, better-supported answers than searching the sources directly?**
-
-The [proposed comparison](docs/served-rag.md#evaluate-the-current-workflow-first) would use the same independently written questions, model and context budget for both workflows. Reviewers would score answers without knowing which workflow produced them.
-
-The primary measure would be the share of answerable questions where the answer is complete, correct and supported by citations for every required fact. We would report correct abstentions separately.
-
-## Room for improvement
-
-| Open question | Next check |
-| --- | --- |
-| Can readers verify claims? | Check summaries against cited passages. Record whether excerpts contain the evidence and how long verification takes. |
-| How does the agent handle gaps and conflicts? | Count unsupported answers, unnecessary refusals and missed contradictions separately. |
-| What survives conversion and masking? | Check scanned tables and measure missed identifiers and false positives on labelled fictional records. |
-| How much can one person review? | Track minutes and corrections per source as the collection grows. |
+1. **A larger test set.** Build it from selected extracts of the EU AI Act and seal it before ingestion, so that questions and answers stay independent of the agent.
+2. **A reader study.** The [proposed pilot](.scratch/ai-act-ux/spec.md) would assess whether linked wiki summaries help readers reach correct conclusions and cite the supporting passages, with the same search results and document viewer with and without the wiki.
+3. **Agent answers.** A [separate comparison](docs/served-rag.md#evaluate-the-current-workflow-first) would test whether starting from the wiki improves them.
 
 ## Setup
 
-Follow the [setup guide](docs/setup.md) to create a private base. Conversion and search can run locally. A hosted model receives any passages the agent sends it. Review [data protection](docs/setup.md#data-protection) before ingestion.
+Follow the [setup guide](docs/setup.md) to create a private knowledge base and review the [data protection guidance](docs/setup.md#data-protection) before ingestion.
 
 Run `tests/run.sh atlas` to check the published example offline. The [test guide](docs/setup.md#tests) describes the full suite and the checks that use real models.
 
 ## Authorship
 
-Guillaume Gustin designed the concept and the architecture, building on Andrej Karpathy’s LLM Wiki pattern. Specialised AI agents wrote the code under his direction. Other agents reviewed most changes, and automated tests run in CI. He decides what is merged.
+Guillaume Gustin designed the architecture and decides which changes to merge. AI agents wrote the code under his supervision. Other agents reviewed most changes, and automated tests run in CI.
