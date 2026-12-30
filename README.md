@@ -5,42 +5,46 @@
 [![Tested on macOS and Ubuntu](https://img.shields.io/badge/tested_on-macOS_%7C_Ubuntu-526579)](.github/workflows/ci.yml)
 [![Apache 2.0 licence](https://img.shields.io/badge/license-Apache_2.0-405b78)](LICENSE)
 
-This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: an agent uses a large language model (LLM) to write linked Markdown pages, one per project, organisation, concept or source, where every fact must cite its source. Synthesis takes place once, at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site. At present, every step except the model can run locally, and Git records each revision.
+This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: [Docling](https://github.com/docling-project/docling) converts PDF and Office files to Markdown on the machine, then an agent uses a large language model (LLM) to write linked pages, one per project, organisation, concept or source, where every fact must cite its source. Synthesis takes place at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site.
 
 [Architecture](#architecture) · [AI Act demo](#ai-act-demo) · [Atlas](#atlas-a-small-bilingual-example) · [Evaluation](#evaluation) · [Next steps](#next-steps) · [Setup](docs/setup.md)
 
 ## Architecture
 
-![Private documents remain outside Git and the local Quartz site. Conversion is local and masks e-mails only in part. The agent maintains linked wiki pages and searches sources with qmd when needed.](docs/assets/wiki-architecture.svg)
+![Private documents remain outside Git and the local Quartz site. Conversion is local, with Docling, and a privacy filter can be added. The agent maintains linked wiki pages and searches sources with qmd when needed.](docs/assets/wiki-architecture.svg)
 
-Masking is partial: names in PDF and Office files, and some in e-mails, reach the model, and converted sources and wiki pages may still contain personal data.
+[Docling](https://github.com/docling-project/docling) converts the documents on the machine. A local privacy filter, such as [Presidio](https://github.com/data-privacy-stack/presidio) or OpenAI’s [Privacy Filter](https://github.com/openai/privacy-filter), can then mask personal data before the model reads the sources. This step is [optional](docs/setup.md#data-protection) and not included in the template, which masks only the names, addresses and phone numbers it recognises in e-mails: other names reach the model.
 
 The [wiki schema](AGENTS.md) instructs the agent to [summarise each source](scripts/templates/page-source.md), update related pages and flag conflicting claims for human review.
 
 To answer a question, the agent reads the [wiki index](wiki/index.md) and relevant pages first. If evidence is missing, it searches the converted sources with qmd and can [propose a wiki update](docs/example/traces/reponse-seule.md).
 
+qmd indexes each passage in two ways. A keyword index finds exact terms, such as a date or a reference number. An embedding, a vector computed by a small local model, places passages of similar meaning close together: a semantic search can then find a passage that shares no word with the question, or that is written in another language. Hybrid search, which the agent uses by default, combines both rankings.
+
 ### Compared with conventional RAG
 
 | | Conventional RAG | This project |
 |---|---|---|
-| **Synthesis** | At each question, from retrieved passages | Once, at ingestion, in wiki pages |
+| **Synthesis** | At each question, from retrieved passages | At ingestion, in wiki pages, then when a source or a page changes |
 | **What persists** | An index of passages | Linked pages recording relations between documents, dates and conflicting claims |
 | **What people read** | The answer and the retrieved passages | The pages themselves, which they can review and correct |
 | **Main cost** | Per question | Upfront ingestion and upkeep |
 
-**Limits.** A summary may omit an exception or become outdated, hence the citation required for each fact. The approach is also bounded by corpus size: each document adds a page to write and review, and a line to the index the agent reads before every question. Karpathy reports that the pattern works at around a hundred sources; this project has run it only on two short fictional documents and on a 6,400-word extract of the EU AI Act, so the size at which it [stops being practical](docs/served-rag.md) is unknown. Whether it improves answers or helps readers [has not been measured](#next-steps).
+**Limits.** A summary may omit an exception or become outdated, hence the citation required for each fact. The approach is also bounded by corpus size: each document adds a page to write and review, and a line to the index the agent reads before every question. Karpathy reports that the pattern works at around a hundred sources; this project has run it only on two short fictional documents and on a 6,400-word extract of the EU AI Act, so the size at which it [stops being practical](docs/served-rag.md) is unknown.
 
 ### What the adaptation adds
 
 - **Local conversion.** A [conversion script](scripts/convert.sh) turns PDF, Office files and e-mails into Markdown on the machine. It relies on [Docling](https://github.com/docling-project/docling), with OCR for scanned pages.
 - **Privacy safeguards.** Source files stay outside Git. People are referred to by initials; a [local directory](scripts/annuaire.py), never committed, links these to names. [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
-- **Checked citations.** Each fact in the wiki cites its converted source. A [lint script](scripts/lint-wiki.sh) reports broken links, citations to missing sources and pages without incoming links; it does not verify the claims themselves.
-- **Local search.** [qmd](https://github.com/tobi/qmd) builds a local index of the wiki and the sources, in two separate collections. It stores keywords and embeddings, so a search can match exact terms or passages with a similar meaning. The index is a single local file, with no vector database server, and search uses a small local embedding model.
+- **Checked citations.** Each fact in the wiki must cite its converted source. A [lint script](scripts/lint-wiki.sh) reports broken links, citations to missing sources and pages without incoming links; it does not verify the claims themselves.
+- **Local search.** [qmd](https://github.com/tobi/qmd) keeps the wiki and the sources in two separate collections of a single local index file. It needs no vector database server, and it computes the embeddings on the machine.
 - **Local reading.** [Quartz](docs/example/web-interface.md) serves the wiki as a local site with links between pages. A [demo interface](docs/atlas-search/README.md) adds source previews on citations and a network view of the pages. Reading requires no model; a capable LLM is needed only to write the wiki and to answer questions.
 
 ## AI Act demo
 
-The [demo](docs/atlas-search/README.md) applies the approach to an extract of the EU AI Act: Articles 3, 6, 16, 26 and 27, and Annex III. An agent wrote [19 linked pages](docs/ai-act-ux/base/README.md) by role, topic and article. You can read what a deployer must do, open the exact paragraph behind each statement, and go from a paragraph back to the pages that cite it.
+The [demo](docs/atlas-search/README.md) applies the approach to an extract of the EU AI Act: Articles 3, 6, 16, 26 and 27, and Annex III. An agent wrote [19 linked pages](docs/ai-act-ux/base/README.md) by role, topic and article. You can read how the wiki summarises the duties of a deployer, open the exact paragraph behind each statement, and go from a paragraph back to the pages that cite it.
+
+**The pages are not legal advice.** A language model wrote them and no human has reviewed them. They cover part of a [consolidated version dated 27 July 2026](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), and only the Official Journal is authentic.
 
 With Python 3.9+ and qmd installed, run this command from the repository root. The first run may download the embedding model.
 
@@ -50,11 +54,13 @@ python3 -I docs/atlas-search/serve.py --ai-act
 
 ![The Deployer page of the wiki, with a preview of the paragraph behind one of its citations](docs/assets/ai-act-deployer.png)
 
-**The pages are not legal advice.** A language model wrote them and no human has reviewed them. They cover part of a [consolidated version dated 27 July 2026](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), and only the Official Journal is authentic.
-
 In [Search](http://127.0.0.1:8787/#search), try **“How long must logs be kept?”**. The first result is Article 26(6), with its six-month minimum and its exceptions. *Cited in* lists the wiki pages that rely on it. The interface displays passages and never generates an answer.
 
 ![Article 26(6) opened from the search results, with links to the wiki pages that cite it](docs/assets/ai-act-passage.png)
+
+**Network** shows how the pages link to one another. Selecting a page, here Deployer, highlights the roles, topics and article summaries it links to.
+
+![The page network, with Deployer selected and its links to twelve other pages highlighted](docs/assets/ai-act-network.png)
 
 ### Atlas, a small bilingual example
 
@@ -62,16 +68,17 @@ Without `--ai-act`, the same command opens Atlas: two fictional documents in Fre
 
 ## Evaluation
 
-This repository is a prototype. The checks below show that writing, linking, citation checks and retrieval work on two small text corpora, and where they fail. Neither corpus went through PDF conversion or OCR.
+The prototype has been checked on two small text corpora: Atlas, two fictional documents, and the AI Act extract of 6,400 words. Each result is given with the step that would extend it. Neither corpus went through PDF conversion or OCR.
 
-| Check | Result | What it does not show |
+| Measure | Result | Next step |
 |---|---|---|
-| [Agent answers](docs/example/README.md#results), Atlas | 4 of 4 correct, one of them stating that the documents give no answer | A success rate: one run, and the same model wrote the documents and the questions |
-| [Source retrieval](docs/atlas-search/README.md#original-questions), Atlas | All required sections in the first three results, for 3 of 3 questions in French and in English, with hybrid and semantic search. Keyword search found none | Performance at scale: the index holds ten sections |
-| [Citation targets](docs/ai-act-ux/ingestion.md), AI Act | 686 citations, all pointing to the passage they name | That the passage supports the sentence |
-| [Review by other agents](docs/ai-act-ux/ingestion.md#review), AI Act | 42 findings, 3 of them critical, in pages that had passed every automatic check | That none remain: the reviewers run a model of the same family as the writer |
+| [Agent answers](docs/example/README.md#results), Atlas | **4 of 4 correct**, including one that rightly reports that the documents give no answer | More runs, on questions written by a third party |
+| [Source retrieval](docs/atlas-search/README.md#original-questions), Atlas | **6 of 6 queries** return every required section in the first three results, in hybrid and in semantic search: three questions, each in French and in English. Keyword search alone found none for these full questions | A larger index: this one holds ten sections |
+| [Citation targets](docs/ai-act-ux/ingestion.md), AI Act | **686 of 686 citations** open the passage they name. Of the 179 passages of the extract, 144 are cited outside the article summaries | A human sample, to judge whether each passage supports its sentence |
+| [Review by other agents](docs/ai-act-ux/ingestion.md#review), AI Act | **Critical errors: 3 in the first round, none in the second.** Two agents checked every page against the legal text and asked for 42 corrections, 18 of them matters of wording. A third rechecked the 195 passages changed and asked for nine, none critical. All were applied | A reviewer from another model family, then a person |
+| [Sealed test set](docs/ai-act-ux/README.md#sealing-the-test-set), AI Act | **12 tasks with their answer key**, in four categories, three of them deliberately undecidable. A model of another family wrote them. They were sealed with a SHA-256 hash before the wiki was written, and its writer never saw them | A person verifies the answer key, then the reader study can start |
 
-**A valid citation does not make a summary faithful.** Almost all of the 42 findings came from a short sentence that had lost a condition, an addressee or part of a deadline. They were corrected, but the final pages still need a human reviewer. Accuracy, time saved, and any advantage over direct search or RAG have not been measured.
+**Each check catches what the previous one cannot.** The automatic checks establish that every citation opens the right passage. The review by agents then found errors of meaning, which those checks cannot see. Almost all were of one kind: a short sentence that had lost a condition, an addressee or part of a deadline. A fault this regular can be targeted in the instructions of the writer and of the reviewer. No person has read the pages yet. Faithfulness to the law, time saved for a reader and any advantage over direct search or RAG remain to be measured, and the reader study has its instruments ready.
 
 ## Next steps
 

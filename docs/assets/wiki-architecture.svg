@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="593" viewBox="0 0 960 593" role="img" aria-labelledby="title desc">
   <title id="title">Wiki architecture and review process</title>
-  <desc id="desc">Original files remain unchanged and outside Git. Conversion to Markdown is local and masks e-mails only in part. The agent updates the wiki, which Quartz displays locally without the source files, and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
+  <desc id="desc">Original files remain unchanged and outside Git. Conversion to Markdown is local, with Docling, and a privacy filter can be added to mask personal data. The agent updates the wiki, which Quartz displays locally without the source files, and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 17px; fill: #142944 }
@@ -43,7 +43,7 @@
   <path class="flow" d="M46 201v22"/>
   <path class="ink" d="M51 249v-6l-7-7H30v30h21v-6M44 236v7h7M40 254h22m-6-6 6 6-6 6"/>
   <text class="bold" x="81" y="247">Local conversion</text>
-  <text class="note" x="81" y="270">Only e-mails partly masked</text>
+  <text class="note" x="81" y="270">Docling, optional privacy filter</text>
   <path class="flow" d="M46 279v22"/>
   <path class="ink" d="M29 317h34v24H29zM35 335v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
   <text class="bold" x="81" y="325">Markdown sources</text>
