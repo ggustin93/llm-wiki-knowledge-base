@@ -53,7 +53,8 @@ class Search:
         if mode == "keyword":
             args = ["search", terms]
         else:
-            query = "vec: " + text
+            # qmd refuses a vec: line where a word starts with a hyphen, which it reads as an exclusion.
+            query = "vec: " + re.sub(r"(?<!\S)-+", "", text)
             if mode == "hybrid":
                 query = "lex: " + terms + "\n" + query
             args = ["query", query, "--no-rerank"]
@@ -113,7 +114,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(b"{}", status=400)
         try:
             matches = self.server.search.find(mode, query.strip())
-        except subprocess.SubprocessError:
+        except subprocess.SubprocessError as error:
+            self.log_error("qmd: %s", getattr(error, "stderr", None) or error)
             return self.send(b"{}", status=503)
         self.send(json.dumps(matches).encode())
 
@@ -132,8 +134,8 @@ def contents(corpus):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8787)
-    parser.add_argument("--ai-act", type=Path, metavar="BASE",
-                        help="show the AI Act extract and the wiki of this knowledge base instead of Atlas")
+    parser.add_argument("--ai-act", type=Path, metavar="BASE", nargs="?", const=corpora.PILOT / "base",
+                        help="show the AI Act extract and its wiki instead of Atlas (default: the wiki in docs/ai-act-ux/base)")
     args = parser.parse_args()
     if not shutil.which("qmd"):
         parser.error("Install qmd first (tested with 2.9.0).")

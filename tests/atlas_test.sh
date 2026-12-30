@@ -54,10 +54,19 @@ paires = {frozenset((page, cible)) for page in contenu for cible in pages[page][
 assert len(paires) == 17
 assert {node["slug"] for node in corpus["settings"]["layout"]} == contenu
 
+# « Cited in » : Atlas nomme une section par son titre, sans ancre. Citer le document entier ne cite aucune
+# section : la page de Beta cite le rapport et sa section 3, celle d'Alpha aussi, chacune à sa place.
+citees = {s["id"]: s["cited"] for doc in corpus["documents"] for s in doc["sections"]}
+assert citees["atlas-rapport-t1-2026-3.md"] == ["acteurs/alpha", "acteurs/beta", "sources/atlas/atlas-rapport-t1-2026"]
+assert citees["atlas-rapport-t1-2026-4.md"] == ["projets/atlas", "sources/atlas/atlas-rapport-t1-2026"]
+assert {doc["slug"]: doc["cited"] for doc in corpus["documents"]} == {
+    "atlas-comite-2026-04-23": ["acteurs/alpha", "sources/atlas/atlas-comite-2026-04-23"],
+    "atlas-rapport-t1-2026": ["acteurs/alpha", "acteurs/beta", "sources/atlas/atlas-rapport-t1-2026"]}
+
 # L'accueil reste celui d'Atlas : rien de l'autre corpus, aucune variable oubliée.
 accueil = demo["contents"](corpus)["/"][0].decode("utf-8")
 assert "<title>Atlas · Document search</title>" in accueil and "2 documents" in accueil
-assert "notice" not in accueil and "AI Act" not in accueil and "$" not in accueil
+assert "notice" not in accueil and "intro" not in accueil and "AI Act" not in accueil and "$" not in accueil
 
 # Vérifier la construction des requêtes sans appeler qmd ni toucher à son index.
 with tempfile.TemporaryDirectory() as dossier, patch.object(demo["Search"], "run") as qmd:
@@ -73,5 +82,8 @@ with tempfile.TemporaryDirectory() as dossier, patch.object(demo["Search"], "run
     ]:
         assert recherche.find(mode, "contrôle qualité ?") == sections[:1]
         qmd.assert_called_with(*commande, "-c", "atlas", "-n", "3", "--files")
+    # Un tiret en début de mot serait une exclusion, que qmd refuse ; dans un mot, il reste.
+    recherche.find("semantic", "-remise mi-lot --beta")
+    assert qmd.call_args[0][1] == "vec: remise mi-lot beta"
 print("Atlas : réseau, sections et trois modes de recherche conformes")
 PY

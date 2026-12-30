@@ -43,6 +43,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from itertools import combinations
 from pathlib import Path
 
@@ -78,10 +79,15 @@ PAGES = {
                        "- [[sources/article-2|Article 2]]\n- [[sources/article-10|Article 10]]\n"),
     "log": ("Log", "- [[roles/flyer]]\n"),
     "limits": ("Limits", "# The limits\n\n> A note.\n\nSee [[roles/flyer|the flyer]].\n"),
-    "roles/builder": ("Builder", "# Builder\n\nWorks with the [[roles/flyer|flyer]] and [[roles/flyer|again]].\n"),
+    # L'annexe entière, une ancre et un fichier inconnus : aucun passage n'est cité.
+    "roles/builder": ("Builder", "# Builder\n\nWorks with the [[roles/flyer|flyer]] and [[roles/flyer|again]]. "
+                                 "[[raw/md/annex-i|Annex I]], [[raw/md/article-2#art_2.par_9|Article 2(1)]], "
+                                 "[[raw/md/article-9#art_2.par_1|Article 2(1)]].\n"),
     "roles/flyer": ("Flyer", "# Flyer\n\n<script>alert(1)</script> Flies "
-                             "([[raw/md/article-2#art_2.par_1|Article 2(1)]]). See [[roles/builder]].\n"),
-    "sources/article-2": ("article-2", "# Article 2: Kites\n\nA tail. See [[index]].\n"),
+                             "([[raw/md/article-2#art_2.par_1|Article 2(1)]]). See [[roles/builder]]. "
+                             "Again ([[raw/md/article-2#art_2.par_1|Article 2(1)]]; "
+                             "[[raw/md/article-2#art_2.par_1.pt_a|Article 2(1), point (a)]]).\n"),
+    "sources/article-2": ("article-2", "# Article 2: Kites\n\nA tail ([[raw/md/article-2#art_2.par_1|Article 2(1)]]). See [[index]].\n"),
     "sources/article-10": ("article-10", "# Article 10: Strings\n\nA string.\n"),
     "topics/unlisted": ("Unlisted", "# Unlisted\n\nMissing from the index.\n"),
 }
@@ -117,6 +123,16 @@ assert not pages["limits"]["body"].startswith("# ")
 assert {s: p["kind"] for s, p in pages.items()} == {
     "index": "other", "log": "other", "limits": "scope", "roles/flyer": "roles", "roles/builder": "roles",
     "sources/article-2": "sources", "sources/article-10": "sources", "topics/unlisted": "topics"}
+
+# « Cited in » : les pages qui citent ce passage même, une fois chacune, dans l'ordre de l'index. Citer
+# un document entier ne cite aucun de ses passages, ni citer un point son paragraphe.
+assert {i: s["cited"] for i, s in sections.items() if s["cited"]} == {
+    "art_2.par_1.md": ["roles/flyer", "sources/article-2"], "art_2.par_1.pt_a.md": ["roles/flyer"]}
+assert {d["slug"]: d["cited"] for d in corpus["documents"]} == {
+    "article-2": [], "article-10": [], "annex-i": ["roles/builder"]}
+
+# L'accueil ne propose la page du déployeur que si la base en a une.
+assert "#wiki/" not in corpus["texts"]["intro"]
 
 # Le réseau : ni index, ni journal, ni citation ; toujours la même disposition.
 reseau = corpus["settings"]["layout"]
@@ -160,16 +176,52 @@ for vide in (tmp / "bin", tmp / "absent", tmp / "sans-titre"):
         continue
     raise AssertionError(f"base sans wiki lisible acceptée : {vide}")
 
-# Le serveur, sur le vrai extrait et le wiki fictif.
-journal = tmp / "journal.jsonl"
-serveur = subprocess.Popen(
-    [sys.executable, "-I", "docs/atlas-search/serve.py", "--port", "0", "--ai-act", str(base)],
-    env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", "DOUBLURE_JOURNAL": str(journal)},
-    stdout=subprocess.PIPE, stderr=(tmp / "stderr").open("w"), text=True)
+# Le titre se lit avec ou sans guillemets, comme pour le lint. Une base sans page de sujet est refusée, et dit pourquoi.
+index = tmp / "sans-titre/wiki/index.md"
+for titre in ("Index", "'Index'", '"Index"'):
+    index.write_text(f"---\ntitle: {titre}\n---\nTexte.\n", encoding="utf-8")
+    assert corpora["read_page"](index.parent.resolve(), "index")["title"] == "Index", titre
 try:
-    hote = next((m[1] for m in (re.search(r"http://(127\.0\.0\.1:\d+)", ligne) for ligne in serveur.stdout) if m), None)
-    assert hote, (tmp / "stderr").read_text()
+    ai_act(tmp / "sans-titre", extrait)
+except ValueError as erreur:
+    assert "No page about a role" in str(erreur), erreur
+else:
+    raise AssertionError("base sans page de sujet acceptée")
 
+journal = tmp / "journal.jsonl"
+
+
+@contextmanager
+def servir(*options):
+    """L'adresse du serveur lancé avec ces options, depuis un autre dossier que le dépôt."""
+    serveur = subprocess.Popen(
+        [sys.executable, "-I", str(Path("docs/atlas-search/serve.py").resolve()), "--port", "0", *options], cwd=tmp,
+        env={**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", "DOUBLURE_JOURNAL": str(journal)},
+        stdout=subprocess.PIPE, stderr=(tmp / "stderr").open("w"), text=True)
+    try:
+        hote = next((m[1] for m in (re.search(r"http://(127\.0\.0\.1:\d+)", ligne) for ligne in serveur.stdout) if m), None)
+        assert hote, (tmp / "stderr").read_text()
+        yield hote
+    finally:
+        serveur.terminate()
+        serveur.wait()
+
+
+# Sans chemin, le wiki publié dans le dépôt : ses pages, et l'accueil qui mène à celle du déployeur.
+with servir("--ai-act") as hote:
+    connexion = http.client.HTTPConnection(hote, timeout=20)
+    connexion.request("GET", "/wiki")
+    servies = set(json.loads(connexion.getresponse().read()))
+    connexion.request("GET", "/")
+    accueil = connexion.getresponse().read().decode("utf-8")
+    connexion.close()
+publiees = Path("docs/ai-act-ux/base/wiki")
+assert servies == {p.relative_to(publiees).with_suffix("").as_posix() for p in publiees.rglob("*.md")}
+assert 'href="#wiki/roles/deployer"' in accueil and "roles/deployer" in servies
+
+# Le serveur, sur le vrai extrait et le wiki fictif.
+journal.unlink()
+with servir("--ai-act", str(base)) as hote:
     def appeler(methode, chemin, corps=None, **entetes):
         connexion = http.client.HTTPConnection(hote, timeout=20)
         connexion.request(methode, chemin, corps, {k.replace("_", "-"): v for k, v in entetes.items()})
@@ -182,12 +234,15 @@ try:
     assert reponse.status == 200
     assert "default-src 'self'" in reponse.headers["Content-Security-Policy"]
     lisible = " ".join(re.sub(r"<[^>]+>", " ", accueil).split())
-    for mention in ("consolidated version of 27 July 2026", "Only the Official Journal text is authentic",
-                    "Articles 3, 6, 16, 26 and 27 and Annex III only", "written by a language model",
-                    "no human review"):
-        assert mention in lisible, mention
-    # Dans le lecteur aussi, dont la fenêtre couvre l'en-tête.
-    assert lisible.count("consolidated version of 27 July 2026") == lisible.count("and Annex III only") == 2
+    # Toujours visible : la version, l'extrait partiel, l'absence de relecture humaine. Le reste s'ouvre à la
+    # demande, sans script. Dans le lecteur aussi, dont la fenêtre couvre l'en-tête.
+    entete, lecteur = re.findall(r"<details[^>]*><summary>(.*?)</summary>(.*?)</details>", accueil, re.DOTALL)
+    for resume, detail in (entete, lecteur):
+        assert "Consolidated version of 27 July 2026" in resume and "Partial extract" in resume, resume
+        assert "Articles 3, 6, 16, 26 and 27 and Annex III only" in detail and "Official Journal is authentic" in detail
+    assert "not reviewed by a human" in entete[0] and "review" not in "".join(lecteur)
+    assert "written by a language model" in entete[1] and "not legal advice" in entete[1]
+    assert "linked wiki" in lisible
     assert "Atlas" not in accueil and 'lang="fr"' not in accueil
 
     for chemin in ("/app.js", "/wiki.js", "/network.js", "/previews.js", "/style.css", "/corpus.js"):
@@ -219,8 +274,5 @@ try:
     assert [a["args"] for a in appels[2:]] == [
         ["query", "lex: paper tail\nvec: paper tail?", "--no-rerank", *fin],
         ["query", "vec: paper tail?", "--no-rerank", *fin], ["search", "paper tail", *fin]]
-finally:
-    serveur.terminate()
-    serveur.wait()
 print("AI Act dans l'interface Atlas : pages, passages, réseau, recherche et refus conformes")
 PY

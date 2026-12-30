@@ -57,7 +57,7 @@ The records are in French. The [questions](questions.md) include English transla
 
 The offline Atlas suite runs both lint checks, verifies the sealed questions against the SHA-256 digest in the author’s note and checks this guide’s relative links. It also checks the demo’s page links, section files and search commands with a stand-in for qmd.
 
-The [local Atlas demo](../atlas-search/README.md) provides the three screenshots in the main README. In **Search**, choose the first suggested question in Hybrid mode. In **Wiki**, hover over the first dotted citation on the [project page](wiki/projets/atlas.md) to preview the decision. In **Network**, select the circle for Beta to highlight its links. The [Quartz screenshot](../assets/web-interface.png) shows the separate wiki site used in a real base. Follow [these steps](web-interface.md) to reproduce it.
+The [local Atlas demo](../atlas-search/README.md) shows this example in three views. In **Search**, choose the first suggested question in Hybrid mode. In **Wiki**, hover over the first dotted citation on the [project page](wiki/projets/atlas.md) to preview the decision. In **Network**, select the circle for Beta to highlight its links. The [Quartz screenshot](../assets/web-interface.png) shows the separate wiki site used in a real base. Follow [these steps](web-interface.md) to reproduce it.
 
 Run these checks offline from the repository root.
 

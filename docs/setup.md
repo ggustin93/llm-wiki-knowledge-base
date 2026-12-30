@@ -43,9 +43,9 @@ Compliance with data protection law has not been assessed.
 
 ## Tests
 
-From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. `atlas_ai_act` checks the same interface on the AI Act extract and an invented wiki. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
+From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. `atlas_ai_act` checks the same interface on the AI Act extract with an invented wiki, and that the published one starts without a path. Both check which pages each passage lists under **Cited in**. No suite opens a browser. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
 
-Six suites cover the [AI Act pilot](ai-act-ux/README.md):
+Seven suites cover the [AI Act pilot](ai-act-ux/README.md):
 
 - `ai_act_ux` checks the corpus extraction on an invented archive: identifiers, order, text, byte positions, cross-references and repeatability.
 - `ai_act_ux_archive` checks the published extract. It compares the extract with the real EUR-Lex archive only when that archive is present locally, and otherwise reports the comparison as skipped. The archive stays outside the repository, so CI never makes this comparison.
@@ -53,6 +53,7 @@ Six suites cover the [AI Act pilot](ai-act-ux/README.md):
 - `ai_act_ux_lecteur` checks both journeys of the [reader](ai-act-ux/lecteur/README.md) over HTTP, with a stand-in for qmd and an invented wiki.
 - `ai_act_ux_sessions` checks [timed sessions](ai-act-ux/lecteur/README.md#timed-sessions), private traces, blind marking and erasure with invented tasks and a stand-in for qmd.
 - `ai_act_ux_ingestion` checks the [conversion to Markdown and the citation checker](ai-act-ux/ingestion.md) on an invented extract and invented pages.
+- `ai_act_ux_base` checks the [published wiki](ai-act-ux/base/README.md). It rebuilds the conversions in a temporary folder, then runs the linter and the citation checker.
 
 ```sh
 tests/run.sh                   # all offline suites

@@ -2,7 +2,7 @@
 
 Status: needs-triage
 
-Proposition du 29 décembre 2026. Aucune ingestion ni évaluation lancée. Les nombres et le périmètre ci-dessous sont proposés pour le pilote.
+Proposition du 29 décembre 2026. État au 30 décembre 2026 : tickets 01 à 06 réalisés, base d’essai rédigée et relue par des modèles seuls. Aucune séance avec des lecteurs ni évaluation. Les nombres et le périmètre ci-dessous sont proposés pour le pilote.
 
 ## Question
 
@@ -16,8 +16,8 @@ Conserver Atlas comme exemple de décision répartie entre plusieurs documents. 
 
 Décision du 30 décembre 2026. **Ce pilote livre un prototype et une vérification fonctionnelle.** Idéalement, une étape ultérieure le testera avec au moins quatre lecteurs, après contrôle humain du corrigé. D’ici là, aucun gain du wiki sur la recherche directe n’est annoncé.
 
-- **Maintenant** : étapes 1 à 4, tickets 01 à 05. Le jeu de test est scellé avant l’ingestion avec le statut « LLM » : relu par des modèles seuls.
-- **Plus tard** : étapes 5 et 6, tickets 06 à 09. Avant toute séance, une personne répond aux douze tâches depuis le texte, sans voir le corrigé, le wiki ni les réponses des modèles. Elle est à l’aise en anglais ; un profil juridique n’est pas requis. `sceller.py verifier --exiger-humain` doit passer.
+- **Maintenant** : étapes 1 à 4, tickets 01 à 05, puis l’instrumentation (06), avancée le 30 décembre 2026 à la demande de l’humain. Le jeu de test est scellé avant l’ingestion avec le statut « LLM » : relu par des modèles seuls.
+- **Plus tard** : étapes 5 et 6, tickets 07 à 09. Avant toute séance, une personne répond aux douze tâches depuis le texte, sans voir le corrigé, le wiki ni les réponses des modèles. Elle est à l’aise en anglais ; un profil juridique n’est pas requis. `sceller.py verifier --exiger-humain` doit passer.
 - **Lecteurs** : quatre suffisent à un plan équilibré (24 observations, chaque tâche une fois par parcours), huit doublent l’effectif. Dans les deux cas, donner des comptes et non une preuve d’efficacité.
 - **Tâche fautive découverte après l’écriture du wiki** : les questions ne changent plus. Si le texte tranche clairement, corriger le corrigé seul, en consignant l’ancienne et la nouvelle réponse, le motif, le passage et la date. Si la tâche est ambiguë ou change de catégorie, la retirer des deux parcours sans la remplacer. Au-delà de deux retraits, ou si une catégorie tombe sous deux tâches, refaire un jeu avec des auteurs qui n’ont pas vu le wiki. Le wiki n’est jamais modifié à cause du corrigé. Le premier scellement est conservé et un second le complète avant la première séance.
 - **Risque connu** : le corrigé et le wiki, tous deux écrits par des modèles, peuvent partager une même erreur de lecture, qui avantagerait à tort le parcours B. C’est la raison du contrôle humain.

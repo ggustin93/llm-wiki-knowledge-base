@@ -2,7 +2,7 @@
 
 How the wiki over the [frozen extract](README.md) was prepared on 30 December 2026, for ticket 04 of the pilot. It is a record of work done, not a result: nothing here shows that the wiki helps a reader more than direct search. **No human has reviewed the pages.** A language model wrote them, and three other agents, running a model of the same family, checked them.
 
-The base is outside the repository, by default in `~/orca/data/ai-act-base`. It has its own local Git repository, with no remote.
+The wiki and its glossary are published in [base/](base/README.md). They were written in a separate base, outside this repository, with its own local Git repository. The commands below create such a base, here in `~/orca/data/ai-act-base`.
 
 ## Versions
 
@@ -53,6 +53,8 @@ The writer reopened the passage for each finding and agreed with all of them. Th
 
 Almost all the findings had the same cause: a short summary had lost a trigger, a qualifier, an addressee or part of a deadline. The three critical ones were loose summary sentences, contradicted by the correct rule elsewhere in the wiki. The writer then reread every page for the same fault and made about 45 further edits. A third agent then compared the 195 changed passages with the extract: no critical error, two important findings and seven minor ones, both important ones the loss of the word “high-risk”. All nine were corrected, with one more case of the same fault. These last edits have not been checked again.
 
+Only these totals are published. The list of findings is not in this repository, so the counts cannot be recomputed from it.
+
 **What the automatic checks had not seen.** Before the review, the lint and the citation checker passed, every passage was cited and no factual paragraph was reported without a citation. None of the 42 findings came from them. A citation can point to the right passage under a sentence that misreports it. One critical sentence had no citation at all: the checker skips a sentence that ends with a colon, because it takes it for the introduction to a list.
 
 ## What was produced
@@ -73,6 +75,7 @@ These counts describe the corrected version. The wiki has about 14,200 words wit
 From the repository root:
 
 ```sh
+mkdir -p ~/orca/data
 scripts/new-kb.sh ~/orca/data/ai-act-base ai-act
 python3 -I docs/ai-act-ux/convertir.py ~/orca/data/ai-act-base              # writes raw/md/, then checks it
 python3 -I docs/ai-act-ux/convertir.py ~/orca/data/ai-act-base --verifier   # checks only
@@ -82,6 +85,9 @@ python3 -I docs/ai-act-ux/citations.py ~/orca/data/ai-act-base
 
 - [convertir.py](convertir.py) writes one Markdown file per unit. The check reads the files back and compares each passage with `extrait.json`: identifier, parent, text and out-of-extract references. It also reports any other change to the files.
 - [citations.py](citations.py) fails when a citation targets an unknown passage or the wrong file, or when its label names another provision. It lists, without failing, the passages no page cites and the paragraphs without a citation. Like the lint, it refuses symbolic links and masks page paths that contain personal data. It cannot tell whether a sentence is faithful to the passage it cites.
+- `lint-wiki.sh` fails on the new base until its pages are written. It also reads the expected section titles in `scripts/templates/page-source.md`, in French: translate them there for a wiki in English, as [the test](../../tests/ai_act_ux_base_test.sh) does.
+
+`tests/run.sh ai_act_ux_base` applies the conversion, the linter and the citation checker to the published pages, in a temporary folder. It also fails when a passage is no longer cited or a paragraph has no citation.
 
 The search index is separate from the machine's global index. From the base:
 

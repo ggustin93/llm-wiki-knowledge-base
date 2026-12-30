@@ -5,9 +5,9 @@
 [![Tested on macOS and Ubuntu](https://img.shields.io/badge/tested_on-macOS_%7C_Ubuntu-526579)](.github/workflows/ci.yml)
 [![Apache 2.0 licence](https://img.shields.io/badge/license-Apache_2.0-405b78)](LICENSE)
 
-This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: an agent uses a large language model (LLM) to write linked Markdown pages, one per project, organisation, concept or source, with every fact cited. Synthesis takes place once, at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site. At present, every step except the model can run locally, and Git records each revision.
+This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: an agent uses a large language model (LLM) to write linked Markdown pages, one per project, organisation, concept or source, where every fact must cite its source. Synthesis takes place once, at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site. At present, every step except the model can run locally, and Git records each revision.
 
-[Architecture](#architecture) · [Atlas demo](#atlas-demo) · [Evaluation](#evaluation) · [Next steps](#next-steps) · [Setup](docs/setup.md)
+[Architecture](#architecture) · [AI Act demo](#ai-act-demo) · [Atlas](#atlas-a-small-bilingual-example) · [Evaluation](#evaluation) · [Next steps](#next-steps) · [Setup](docs/setup.md)
 
 ## Architecture
 
@@ -28,7 +28,7 @@ To answer a question, the agent reads the [wiki index](wiki/index.md) and releva
 | **What people read** | The answer and the retrieved passages | The pages themselves, which they can review and correct |
 | **Main cost** | Per question | Upfront ingestion and upkeep |
 
-**Limits.** A summary may omit an exception or become outdated, hence the citation required for each fact. The approach is also bounded by corpus size: each document adds a page to write and review, and a line to the index the agent reads before every question. Karpathy reports that the pattern works at around a hundred sources; this project has run it on two short fictional documents only, so the size at which it [stops being practical](docs/served-rag.md) is unknown. Whether it improves answers or helps readers [has not been measured](#next-steps).
+**Limits.** A summary may omit an exception or become outdated, hence the citation required for each fact. The approach is also bounded by corpus size: each document adds a page to write and review, and a line to the index the agent reads before every question. Karpathy reports that the pattern works at around a hundred sources; this project has run it only on two short fictional documents and on a 6,400-word extract of the EU AI Act, so the size at which it [stops being practical](docs/served-rag.md) is unknown. Whether it improves answers or helps readers [has not been measured](#next-steps).
 
 ### What the adaptation adds
 
@@ -38,57 +38,52 @@ To answer a question, the agent reads the [wiki index](wiki/index.md) and releva
 - **Local search.** [qmd](https://github.com/tobi/qmd) builds a local index of the wiki and the sources, in two separate collections. It stores keywords and embeddings, so a search can match exact terms or passages with a similar meaning. The index is a single local file, with no vector database server, and search uses a small local embedding model.
 - **Local reading.** [Quartz](docs/example/web-interface.md) serves the wiki as a local site with links between pages. A [demo interface](docs/atlas-search/README.md) adds source previews on citations and a network view of the pages. Reading requires no model; a capable LLM is needed only to write the wiki and to answer questions.
 
-## Atlas demo
+## AI Act demo
 
-The [local demo](docs/atlas-search/README.md) uses two fictional documents in French and nine wiki pages. Its temporary search index covers ten source sections. The interface displays passages without generating answers.
+The [demo](docs/atlas-search/README.md) applies the approach to an extract of the EU AI Act: Articles 3, 6, 16, 26 and 27, and Annex III. An agent wrote [19 linked pages](docs/ai-act-ux/base/README.md) by role, topic and article. You can read what a deployer must do, open the exact paragraph behind each statement, and go from a paragraph back to the pages that cite it.
 
 With Python 3.9+ and qmd installed, run this command from the repository root. The first run may download the embedding model.
 
 ```sh
-python3 -I docs/atlas-search/serve.py
+python3 -I docs/atlas-search/serve.py --ai-act
 ```
 
-### Search
+![The Deployer page of the wiki, with a preview of the paragraph behind one of its citations](docs/assets/ai-act-deployer.png)
 
-In [Search](http://127.0.0.1:8787/#search), try **“Which delivery deadline was approved?”** EmbeddingGemma 300M represents the English question and French passages as vectors. Semantic and Hybrid ranked the committee’s decision first and the supplier’s request second. Keyword found no matches.
+**The pages are not legal advice.** A language model wrote them and no human has reviewed them. They cover part of a [consolidated version dated 27 July 2026](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), and only the Official Journal is authentic.
 
-![The committee decision and the supplier’s request in separate search results](docs/assets/atlas-search.png)
+In [Search](http://127.0.0.1:8787/#search), try **“How long must logs be kept?”**. The first result is Article 26(6), with its six-month minimum and its exceptions. *Cited in* lists the wiki pages that rely on it. The interface displays passages and never generates an answer.
 
-For *29 mai 2026*, Hybrid and Keyword ranked the [handover table](docs/example/conversions/atlas/atlas-comite-2026-04-23.md#4-remises-intermédiaires) first. Semantic missed it in the top three. [Compare the rankings](docs/atlas-search/README.md#retrieval-results) or [try qmd in a terminal](docs/atlas-search/terminal.md).
+![Article 26(6) opened from the search results, with links to the wiki pages that cite it](docs/assets/ai-act-passage.png)
 
-### Wiki
+### Atlas, a small bilingual example
 
-The [project page](http://127.0.0.1:8787/#wiki/projets/atlas) brings the original, requested and approved dates together. Hover over the first citation or focus it with Tab to check the decision against the minutes.
-
-![Wiki preview of section 3 of the minutes confirming the 31 August deadline](docs/assets/atlas-preview.png)
-
-### Network
-
-Select the supplier [Beta](http://127.0.0.1:8787/#network/acteurs/beta) to highlight its connections. Follow *Contrôle qualité* ↗ to see how Beta checks the plans. Each line represents a [link between wiki pages](docs/atlas-search/README.md#page-network).
-
-![Network with Beta selected and links to the project, the client, two concepts and two source summaries](docs/assets/atlas-network.png)
+Without `--ai-act`, the same command opens Atlas: two fictional documents in French, nine wiki pages, and questions in French or English. It shows [each step of a run](docs/example/README.md), from the original files to the answers, and [compares keyword, semantic and hybrid search](docs/atlas-search/README.md#retrieval-results).
 
 ## Evaluation
 
-This repository is a prototype. The first checks use a small fictional corpus, Atlas, and show that the workflow runs end to end.
+This repository is a prototype. The checks below show that writing, linking, citation checks and retrieval work on two small text corpora, and where they fail. Neither corpus went through PDF conversion or OCR.
 
-**Agent answers.** In [one run in French](docs/example/README.md#results), the first three answers matched the [answer key](docs/example/questions.md), using citations from the wiki alone. For the fourth question, the agent searched with `grep`, read both documents and reported that neither specified a daily penalty.
+| Check | Result | What it does not show |
+|---|---|---|
+| [Agent answers](docs/example/README.md#results), Atlas | 4 of 4 correct, one of them stating that the documents give no answer | A success rate: one run, and the same model wrote the documents and the questions |
+| [Source retrieval](docs/atlas-search/README.md#original-questions), Atlas | All required sections in the first three results, for 3 of 3 questions in French and in English, with hybrid and semantic search. Keyword search found none | Performance at scale: the index holds ten sections |
+| [Citation targets](docs/ai-act-ux/ingestion.md), AI Act | 686 citations, all pointing to the passage they name | That the passage supports the sentence |
+| [Review by other agents](docs/ai-act-ux/ingestion.md#review), AI Act | 42 findings, 3 of them critical, in pages that had passed every automatic check | That none remain: the reviewers run a model of the same family as the writer |
 
-**Source retrieval.** A [separate qmd test](docs/atlas-search/README.md#original-questions) used French and English versions of the three answerable questions. In both languages, Hybrid and Semantic returned all required sections within the first three results. For one English question, the relevant section ranked first but the preview omitted the answer.
-
-**[Limitations](docs/example/README.md#limits).** Four questions, one run, and the same model wrote the documents and the questions. These results show feasibility. Accuracy, time savings and resource use remain to be measured.
+**A valid citation does not make a summary faithful.** Almost all of the 42 findings came from a short sentence that had lost a condition, an addressee or part of a deadline. They were corrected, but the final pages still need a human reviewer. Accuracy, time saved, and any advantage over direct search or RAG have not been measured.
 
 ## Next steps
 
-1. **A larger test set.** Build it from selected extracts of the EU AI Act and seal it before ingestion, so that questions and answers stay independent of the agent.
-2. **A reader study.** The [proposed pilot](.scratch/ai-act-ux/spec.md) would assess whether linked wiki summaries help readers reach correct conclusions and cite the supporting passages, with the same search results and document viewer with and without the wiki.
+1. **A human check of the claims.** Draw 100 statements at random from the AI Act pages. Two reviewers, at least one of them human, judge whether the cited passage supports each one.
+2. **A reader study.** The [pilot](.scratch/ai-act-ux/spec.md) compares [two versions of a reader](docs/ai-act-ux/lecteur/README.md), with and without the wiki, over the same search. The tools are ready and twelve tasks were sealed before ingestion. A person must verify the answer key before anyone takes part.
 3. **Agent answers.** A [separate comparison](docs/served-rag.md#evaluate-the-current-workflow-first) would test whether starting from the wiki improves them.
 
 ## Setup
 
 Follow the [setup guide](docs/setup.md) to create a private knowledge base and review the [data protection guidance](docs/setup.md#data-protection) before ingestion.
 
-Run `tests/run.sh atlas` to check the published example offline. The [test guide](docs/setup.md#tests) describes the full suite and the checks that use real models.
+Run `tests/run.sh atlas` to check the Atlas example offline. The [test guide](docs/setup.md#tests) describes the full suite and the checks that use real models.
 
 ## Authorship
 

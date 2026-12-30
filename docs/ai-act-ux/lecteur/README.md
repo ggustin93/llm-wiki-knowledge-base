@@ -5,8 +5,8 @@ Search and read the [frozen extract](../README.md) of the AI Act, with no genera
 With Python 3.9 or later and [qmd](https://github.com/tobi/qmd) (tried with version 2.9.0), from the repository root:
 
 ```sh
-python3 -I docs/ai-act-ux/lecteur/serve.py                                               # journey A
-python3 -I docs/ai-act-ux/lecteur/serve.py --port 8790 --base ~/orca/data/ai-act-base    # journey B
+python3 -I docs/ai-act-ux/lecteur/serve.py                                         # journey A
+python3 -I docs/ai-act-ux/lecteur/serve.py --port 8790 --base docs/ai-act-ux/base    # journey B
 ```
 
 Open <http://127.0.0.1:8789> (`--port` changes the port, `--extrait` reads another file in the same format). On first use, qmd may download its embedding model. Ctrl+C stops the server and deletes the index.

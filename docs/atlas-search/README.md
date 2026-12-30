@@ -12,7 +12,7 @@ python3 -I docs/atlas-search/serve.py
 
 Open [Atlas](http://127.0.0.1:8787). The first run may download the embedding model. Use `--port 8788` if needed and open the address printed by the server. Ctrl+C stops the server and removes its temporary index. Downloaded models remain cached.
 
-- **[Search](http://127.0.0.1:8787/#search)** starts in Hybrid mode. Choose **Which delivery deadline was approved?** and compare the committee’s decision with the supplier’s request. Select a result to read it in context. Switching modes reruns the same query.
+- **[Search](http://127.0.0.1:8787/#search)** starts in Hybrid mode. Choose **Which delivery deadline was approved?** and compare the committee’s decision with the supplier’s request. Select a result to read it in context. Under the passage, **Cited in** lists the wiki pages that cite it. Switching modes reruns the same query.
 - **[Wiki](http://127.0.0.1:8787/#wiki)** opens the [project page](../assets/atlas-wiki.png). Follow a link to a related page or select a dotted citation to read the source. The [separate Quartz site](../example/web-interface.md) keeps private sources off the site.
 - **[Network](http://127.0.0.1:8787/#network)** highlights the connections of the page you were reading. Select a circle to explore its neighbours. Select the name or its arrow to open the wiki page directly.
 
@@ -20,19 +20,27 @@ The [server](serve.py) binds to loopback and builds a separate qmd index from th
 
 ## Show the AI Act pilot
 
-The same interface can show the [AI Act extract](../ai-act-ux/README.md) and the wiki written from it, kept in a base outside the repository:
+The same interface can show the [AI Act extract](../ai-act-ux/README.md) and the [wiki written from it](../ai-act-ux/base/README.md):
 
 ```sh
-python3 -I docs/atlas-search/serve.py --port 8788 --ai-act ~/orca/data/ai-act-base
+python3 -I docs/atlas-search/serve.py --ai-act
 ```
+
+It uses the same port as Atlas unless `--port` gives another. To show the wiki of another base, add its path: `--ai-act path/to/base`.
 
 - **Search** covers the 179 legal passages of the extract, never the wiki. Each result carries its designation, such as *Article 6(3), second subparagraph, point (a)*, and opens in its article. Hybrid and Semantic return the ten nearest passages, even when none answers. A provision typed by its number may not come first: open **Legal text** and choose the article instead.
 - **Wiki** starts at the index of the base. A dotted citation opens the exact passage. Restart the server after editing a page.
 - **Network** places the pages on an ellipse, in the order of the index. The [layout](corpora.py) is computed the same way each time. The index and the log stay out, as in Atlas.
 
-The header states the version, the limits of the extract and the origin of the pages in every view. That a language model wrote the wiki and that no human reviewed it is fixed text in [corpora.py](corpora.py): change it if the pages are reviewed. The server reads the published extract and the base's `wiki/`, never its `raw/`, and refuses a wiki that contains a symbolic link.
+One line under the header states, in every view, the version, that the extract is partial and that no human has reviewed the wiki. **Scope and limits** opens the rest. These statements are fixed text in [corpora.py](corpora.py): change them if the pages are reviewed. The server reads the published extract and the base's `wiki/`, never its `raw/`, and refuses a wiki that contains a symbolic link.
 
-This demo is separate from the [reader](../ai-act-ux/lecteur/README.md), which compares reading with and without the wiki. The rest of this page is about Atlas.
+This demo is separate from the [reader](../ai-act-ux/lecteur/README.md), which compares reading with and without the wiki. The rest of this page is about Atlas, except the next section, which applies to both.
+
+## From a passage to the wiki
+
+Open a search result. **Cited in** lists each wiki page that cites this exact passage, once. A link opens the page at its first citation of the passage, highlighted with its sentence. The browser's Back button returns to the same results and reopens the passage. If no page cites the passage, nothing is shown.
+
+The server [works out the citations](corpora.py) at startup. In the AI Act wiki, a citation names a passage by its identifier. In Atlas it names a section by its title. A citation of a whole document appears only when that document is opened from the document list or from such a citation, under **Whole document cited in**. It is never shown under a passage.
 
 ## Find a wiki page
 
@@ -109,7 +117,7 @@ We chose these examples during development and excluded them from the coverage c
 
 **Semantic** sends only the `vec:` line. Both structured queries skip query expansion and model reranking.
 
-**Keyword** passes the words of the query to `qmd search` after removing punctuation. All three modes return up to three sections without generating an answer.
+**Keyword** passes the words of the query to `qmd search` after removing punctuation. All three modes return up to three sections without generating an answer. Hybrid and Semantic return the nearest sections even when none answers, and the results say so.
 
 <details>
 <summary>Replay the ten full queries against the running demo</summary>

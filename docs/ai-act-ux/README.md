@@ -4,7 +4,7 @@ Six units of the [English EUR-Lex consolidation of 27 July 2026](https://eur-lex
 
 - [extrait.md](extrait.md) is for reading: one list item per passage, nested as in the text.
 - [extrait.json](extrait.json) feeds the [reader](lecteur/README.md): identifiers, parents, texts, cross-references and positions in the archive.
-- The [Atlas interface](../atlas-search/README.md#show-the-ai-act-pilot) shows the extract and the wiki in three views: search, wiki and network. It is a demonstration, not part of the comparison between journeys A and B.
+- The [Atlas interface](../atlas-search/README.md#show-the-ai-act-pilot) shows the extract and the wiki in three views: search, wiki and network. Run `python3 -I docs/atlas-search/serve.py --ai-act` from the repository root. It is a demonstration, not part of the comparison between journeys A and B.
 - [manifeste.json](manifeste.json) identifies the archive: URL, CELEX 02024R1689-20260727, collection date, language, file name and SHA-256.
 
 ## Scope and limits
@@ -17,7 +17,11 @@ The text is that of the archive, errors included (“carried out by provider”,
 
 The reader also supports [timed sessions with invented tasks](lecteur/README.md#timed-sessions). It records task outcomes and effort locally and exports answers for blind marking. This is a functional check. No reader study or comparison of performance has taken place. Human verification of the answer key is still required before any session with readers.
 
-A first wiki was written from this extract, in a base outside the repository. [ingestion.md](ingestion.md) records how, with its limits. No human has reviewed it.
+A first wiki was written from this extract. Its pages are in [base/](base/README.md), and [ingestion.md](ingestion.md) records how they were written, with their limits. No human has reviewed them.
+
+## Reuse
+
+The legal text is © European Union. The [EUR-Lex legal notice](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html) places consolidated texts under the [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/), which requires credit and an indication of changes. Here, six units were selected and split into passages, with the spacing changes described above. The Apache licence of this repository does not cover that text.
 
 ## Identifiers
 

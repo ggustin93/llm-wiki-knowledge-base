@@ -30,7 +30,7 @@ function filterPages() {
       const link = element("a", page.title);
       link.lang = corpus.lang;
       link.href = "#wiki/" + slug;
-      if (link.hash === location.hash) link.setAttribute("aria-current", "page");
+      if (link.hash === wikiLink.hash) link.setAttribute("aria-current", "page");
       link.onclick = () => browser.close();
       pageList.append(link);
     }
@@ -122,7 +122,7 @@ function wikiReference(target, label) {
   button.setAttribute("aria-haspopup", "dialog");
   button.dataset.document = doc.slug;
   if (section) button.dataset.section = section.id;
-  button.onclick = () => openDocument(doc, section);
+  button.onclick = () => openDocument(doc, section, button);
   return button;
 }
 
@@ -192,22 +192,50 @@ async function showPage(slug) {
   }
 }
 
-function switchView() {
-  const [, view = "search", slug] = location.hash.match(/^#(wiki|network)(?:\/(.*))?$/) || [];
+// The first citation of a passage or of a whole document, marked with the sentence around it.
+function markCitation(cites) {
+  const citation = [...pageBody.querySelectorAll(".citation")]
+    .find(({dataset}) => cites === (dataset.section || dataset.document));
+  if (!citation) return;
+  const block = citation.parentElement;
+  block.className = "target";
+  block.tabIndex = -1;
+  citation.setAttribute("aria-current", "location");
+  return {citation, block};
+}
+
+async function switchView() {
+  // A “Cited in” link names the citation to show: #wiki/<page>?cites=<passage or document>.
+  const [, view = "search", slug, cites] =
+    location.hash.match(/^#(wiki|network)(?:\/([^?]*)(?:\?cites=(.*))?)?$/) || [];
+  const passage = history.state;
   const page = Object.hasOwn(pages, slug) ? slug : corpus.home;
   const key = view === "wiki" ? page : view;
   if (reader.open) reader.close();
   if (browser.open) browser.close();
   if (previousView && previousView !== key) offsets.set(previousView, window.scrollY);
+  let shown;
   if (view === "network") {
     selectNode(page);
   } else if (view === "wiki") {
     if (slug !== page) history.replaceState(null, "", "#wiki/" + page);
     wikiLink.href = "#wiki/" + page;
     networkLink.href = "#network/" + (nodes.has(page) ? page : centre.slug);
-    showPage(page);
+    shown = showPage(page);
   }
-  if (previousView === key) return;
+  if (previousView !== key) showPanel(view, key);
+  const {hash} = location;
+  await shown;
+  if (location.hash !== hash) return;
+  const target = markCitation(cites);
+  if (passage) reopen(passage);
+  else if (target) {
+    target.block.focus({preventScroll: true});
+    target.citation.scrollIntoView({block: "center"});
+  }
+}
+
+function showPanel(view, key) {
   for (const [link, panel] of [[searchLink, searchView], [wikiLink, wikiView], [networkLink, networkView]]) {
     panel.hidden = panel.id !== view + "-view";
     if (panel.hidden) link.removeAttribute("aria-current");
@@ -233,7 +261,7 @@ Promise.all([documentsReady, loadJSON("/wiki")]).then(([, data]) => {
   catalogue = Object.keys(corpus.kinds).flatMap(kind => entries.filter(([, page]) => page.kind === kind));
   buildNetwork(pages);
   window.addEventListener("hashchange", switchView);
-  switchView();
+  return switchView();
 }).catch(() => {
   statusLine.textContent = "Reload to retry";
 });

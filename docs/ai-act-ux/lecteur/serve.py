@@ -162,7 +162,9 @@ class Recherche:
         with self.verrou:
             if requete not in self.deja:
                 # Les lignes lex: et vec: sont écrites ici : qmd n'appelle ni expansion ni reclassement.
-                sortie = self.qmd("query", "lex: " + mots + "\nvec: " + " ".join(requete.replace('"', " ").split()),
+                # Il refuse une ligne vec: où un mot commence par un tiret, qu'il lit comme une exclusion.
+                texte = re.sub(r"(?<!\S)-+", "", " ".join(requete.replace('"', " ").split()))
+                sortie = self.qmd("query", "lex: " + mots + "\nvec: " + texte,
                                   "--no-rerank", "-c", "ai-act", "-n", str(NOMBRE), "--json")
                 self.deja[requete] = [r["file"].rsplit("/", 1)[1][:-len(".md")] for r in json.loads(sortie)]
             return self.deja[requete]

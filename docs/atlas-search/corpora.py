@@ -11,6 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 EXAMPLE = HERE.parent / "example"
+PILOT = HERE.parent / "ai-act-ux"
 ATLAS_FILES = ("atlas-comite-2026-04-23.md", "atlas-rapport-t1-2026.md")
 ATLAS_PAGES = (
     "projets/atlas", "index", "acteurs/alpha", "acteurs/beta",
@@ -39,11 +40,34 @@ def read_page(root, slug):
     if path.resolve() != path:
         raise ValueError(f"Expected a regular page, not a symbolic link: {slug}")
     meta, _, body = path.read_text(encoding="utf-8").partition("\n---\n")
-    title = re.search(r'^title: "(.+)"$', meta, re.MULTILINE)
+    title = re.search(r'''^title: *(["']?)(.+)\1 *$''', meta, re.MULTILINE)
     if not title:
         raise ValueError(f"No title in the front matter of {slug}")
-    return {"title": title[1], "body": body.strip(), "kind": slug.split("/")[0] if "/" in slug else "other",
+    return {"title": title[2], "body": body.strip(), "kind": slug.split("/")[0] if "/" in slug else "other",
             "links": re.findall(r"\[\[([^|#\]]+)", body)}
+
+
+def cite(pages, documents):
+    """Note on each passage the pages that cite it, once each, in the order of the wiki, and return the documents.
+
+    As in wiki.js, a citation names a passage by its anchor or, without one, by its title. Any other is a
+    citation of the whole document, noted there and never on one of its passages.
+    """
+    targets = {}
+    for doc in documents:
+        targets[doc["path"], None] = doc
+        for section in doc["sections"]:
+            targets[doc["path"], section["id"]] = targets[doc["path"], section["title"]] = section
+    for target in targets.values():
+        target["cited"] = []
+    for slug, page in pages.items():
+        for path, anchor, label in re.findall(r"\[\[([^|#\]]+)(?:#([^|\]]+))?(?:\|([^\]]+))?\]\]", page["body"]):
+            target = targets.get((path, anchor + ".md" if anchor else label))
+            if not target and not anchor:
+                target = targets.get((path, None))
+            if target and slug not in target["cited"]:
+                target["cited"].append(slug)
+    return documents
 
 
 def atlas_documents():
@@ -63,19 +87,21 @@ def atlas_documents():
 
 
 def atlas():
+    pages = {slug: read_page(EXAMPLE / "wiki", slug) for slug in ATLAS_PAGES}
     return {
         "collection": "atlas",
         "results": 3,
-        "pages": {slug: read_page(EXAMPLE / "wiki", slug) for slug in ATLAS_PAGES},
-        "documents": atlas_documents(),
+        "pages": pages,
+        "documents": cite(pages, atlas_documents()),
         "texts": {
             "name": "Atlas", "title": "Atlas · Document search", "lang": "fr",
             "documents": "Documents", "library": "2 documents",
             "sources": "Source documents", "search": "Search source documents",
-            "footer": "Fictional project archive · Local search with qmd", "notice": "", "source_notice": "",
+            "footer": "Fictional project archive · Local search with qmd", "intro": "", "notice": "", "source_notice": "",
         },
         "settings": {
             "name": "Atlas", "lang": "fr", "home": "projets/atlas", "units": dict.fromkeys(("hybrid", "semantic", "keyword"), "section"),
+            "nearest": "The nearest sections are always shown, even when none answers.",
             "examples": ["Which delivery deadline was approved?", "29 mai 2026", "contrôle qualité"],
             "hints": {
                 "hybrid": "Search by meaning and keywords. Try a question, date or phrase.",
@@ -117,8 +143,19 @@ def ring(slugs):
     return nodes
 
 
-def notice(*lines):
-    return '<p class="notice">' + " ".join(f"<span>{escape(line)}</span>" for line in lines) + "</p>"
+def notice(points, text):
+    """One line that stays in view. The browser opens the rest on demand, without a script."""
+    return (f'<details class="notice"><summary>{escape(" · ".join(points))} · <span>Scope and limits</span></summary>'
+            f"<p>{escape(text)}</p></details>")
+
+
+def intro(pages):
+    """What the demo is for, above the search field, with a page to start from if the wiki has it."""
+    start = "roles/deployer"
+    link = f' <a href="#wiki/{start}">Start with the duties of deployers</a>' if start in pages else ""
+    return ('<div class="intro"><h2>Explore the EU AI Act through a linked wiki</h2>'
+            "<p>Read AI-written summaries by role or topic, then check each statement against the legal text."
+            f"{link}</p></div>")
 
 
 def ai_act_pages(base):
@@ -141,9 +178,8 @@ def ai_act_pages(base):
 
 
 def ai_act(base, extract=None):
-    """The wiki of a trial base over the frozen extract. Its raw/ folder is never read."""
-    pilot = HERE.parent / "ai-act-ux"
-    sys.path[:0] = [str(pilot / "lecteur"), str(pilot)]  # absent with python3 -I
+    """The wiki of a base over the frozen extract. Its raw/ folder is never read."""
+    sys.path[:0] = [str(PILOT / "lecteur"), str(PILOT)]  # absent with python3 -I
     from extraire import nom_fichier
     from serve import EXTRAIT, Extrait  # the pilot's reader, which names each passage
 
@@ -169,28 +205,33 @@ def ai_act(base, extract=None):
                           "title": f"{unit['numero'].replace('ANNEX', 'Annex')}: {unit['titre']}"})
 
     subjects = [slug for slug, page in pages.items() if page["kind"] != "other"]
+    if not subjects:
+        raise ValueError(f"No page about a role, a topic or an article in {base}/wiki")
     # “Article 6: Classification rules…” is “Article 6” in the network.
     layout = [{**node, "label": pages[node["slug"]]["title"].split(": ")[0]} for node in ring(subjects)]
-    version = f"AI Act, consolidated version of {law.version}. Only the Official Journal text is authentic."
-    extract_only = f"Extract: {law.perimetre()} only."
-    origin = "Wiki pages written by a language model, with no human review."
+    version = f"Consolidated version of {law.version}"
+    limits = (f"The extract contains {law.perimetre()} only: absence from it says nothing about the rest of the law. "
+              "Consolidated text is for documentation: only the text published in the Official Journal is authentic.")
+    origin = "The wiki was written by a language model and is not legal advice."
     return {
         "collection": "ai-act",
         "results": 10,
         "pages": pages,
-        "documents": documents,
+        "documents": cite(pages, documents),
         "texts": {
             "name": "AI Act", "title": "AI Act · Passage search", "lang": "en-GB",
             "documents": "Legal text", "library": "Legal text",
             "sources": "Legal text", "search": "Search the legal text",
             "footer": "AI Act extract and trial wiki · Local search with qmd",
-            "notice": notice(version, f"{extract_only} {origin}"),
-            "source_notice": notice(version, extract_only),
+            "intro": intro(pages),
+            "notice": notice((version, "Partial extract", "Wiki not reviewed by a human"), f"{limits} {origin}"),
+            "source_notice": notice((version, "Partial extract"), limits),
         },
         "settings": {
             "name": "AI Act", "lang": "en-GB", "home": "index",
             # A vector search returns neighbours for any query, even an unrelated one.
             "units": {"hybrid": "nearest passage", "semantic": "nearest passage", "keyword": "passage"},
+            "nearest": "The nearest passages are always shown, even when none answers.",
             "examples": ["Which systems count as high-risk?", "How long must logs be kept?", "emotion recognition"],
             "hints": {
                 "hybrid": "Search the legal text by meaning and keywords. Try a question or a term.",

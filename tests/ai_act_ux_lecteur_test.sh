@@ -211,6 +211,9 @@ try:
     # Une espace insécable copiée du texte et des guillemets ne cassent pas la requête.
     page("/?q=article%C2%A06+%22high+risk")
     assert requetes()[-1][1] == "lex: article 6 high risk\nvec: article 6 high risk"
+    # Un tiret en début de mot serait une exclusion, que qmd refuse ; dans un mot, il reste.
+    page("/?q=-article+%22-6+high-risk")
+    assert requetes()[-1][1] == "lex: article 6 high risk\nvec: article 6 high-risk"
     # qmd en panne : l'erreur est dite, la lecture reste possible.
     p = page("/?q=panne", 503)
     assert "Search unavailable" in p.texte

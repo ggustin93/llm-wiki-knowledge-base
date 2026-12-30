@@ -108,6 +108,7 @@ textarea:placeholder-shown + .clear { display: none }
 .open { position: absolute; top: 24px; right: 2px; transform: rotate(-45deg) }
 .result strong { display: block; font-size: 21px; letter-spacing: -.025em; margin: 6px 0 }
 @media (hover: hover) { .result:hover strong { text-decoration: underline; text-underline-offset: 4px } }
+#results > p { color: var(--muted); font-size: 14px; margin-top: 12px }
 .excerpt, article p { color: #35405a; line-height: 1.6 }
 footer { margin: 44px 0 28px; color: var(--muted); font-size: 13px }
 dialog { border: 0; padding: 0; width: min(700px,94%); max-height: 85vh; color: inherit; border-radius: 18px }
@@ -117,6 +118,12 @@ h2 { font-size: 17px; line-height: 1.3 }
 article { max-height: 70vh; overflow: auto; padding: 12px 24px 24px }
 article section { padding: 18px; margin: 0 -12px; scroll-margin-top: 8px }
 article .current { background: var(--wash); border-radius: 8px }
+.current:focus { outline: none }
+.cited { margin-top: 16px; padding-top: 12px; border-top: 1px solid #cfd8f5; font-size: 15px }
+.cited h4 { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600 }
+.cited ul { margin: 4px 0 0; padding: 0; list-style: none }
+.cited a { display: inline-block; padding: 4px 0; color: var(--blue); text-underline-offset: 3px }
+article > .cited { margin: 6px 6px 12px; padding: 0 0 12px; border-width: 0 0 1px }
 h3 { margin: 0 }
 article p, table { margin-top: 12px }
 table { width: 100%; font-size: .9rem; text-align: left; border-collapse: collapse }
@@ -203,6 +210,10 @@ h1[tabindex="-1"]:focus { outline: none }
   text-decoration: underline dotted;
   text-underline-offset: 4px;
 }
+/* Where a “Cited in” link leads: the citation, and the sentence it supports. */
+.target { background: var(--wash); box-shadow: 0 0 0 8px var(--wash); border-radius: 2px }
+.target:focus { outline: none }
+.target .citation[aria-current] { color: var(--blue); font-weight: 600; text-decoration: underline solid 2px }
 #link-preview {
   position: fixed;
   z-index: 3;
@@ -324,13 +335,21 @@ h1[tabindex="-1"]:focus { outline: none }
 #neighbours a { display: inline-block }
 #neighbours { grid-column: 1 / -1; color: var(--muted); font-size: 15px; line-height: 1.8 }
 [hidden] { display: none }
-/* A corpus with a notice keeps it in view, and focused links out from under it. */
+.intro { margin-bottom: 26px }
+.intro h2 { font-size: clamp(25px, 4vw, 32px); font-weight: 620; letter-spacing: -.03em; line-height: 1.15 }
+.intro p { margin-top: 10px; color: #35405a; text-wrap: pretty }
+.intro a { display: inline-block; color: var(--blue); text-underline-offset: 3px }
+/* A corpus with a notice keeps its first line in view, and focused links out from under it. */
 .notice { color: var(--muted); font-size: 13px; line-height: 1.5 }
-.notice span { display: block }
-main > header .notice { grid-column: 1 / -1; margin-top: 14px }
-dialog .notice { padding: 11px 24px; border-top: 1px solid var(--rule) }
-:root:has(.notice) { scroll-padding-top: 160px }
-article:has(+ .notice) { max-height: 62vh }
+.notice summary { padding: 6px 0; cursor: pointer; outline-offset: -3px }
+.notice summary span { color: var(--blue); text-decoration: underline; text-underline-offset: 3px }
+.notice p { max-height: 40vh; overflow: auto; padding-bottom: 6px }
+main > header .notice { grid-column: 1 / -1; margin: 8px 0 -10px }
+dialog .notice { padding: 5px 24px; border-top: 1px solid var(--rule) }
+:root:has(.notice) { scroll-padding-top: 125px }
+:root:has(main > header .notice[open]) { scroll-padding-top: 220px }
+dialog[open]:has(.notice) { display: flex; flex-direction: column }
+article:has(+ .notice) { max-height: none }
 /* Legal passages: nested like the text, with a glimpse of the previous one above the current one. */
 article [data-level] { padding: 12px 18px; scroll-margin-top: 84px }
 article [data-level="1"] { margin-left: 14px }
@@ -408,9 +427,10 @@ article [data-level] p { margin-top: 4px }
 }
 @media (max-width: 560px) {
   .notice { font-size: 12px; line-height: 1.4 }
-  .notice span { display: inline }
-  main > header .notice { margin-top: 8px }
-  :root:has(.notice) { scroll-padding-top: 150px }
+  main > header .notice { margin: 4px 0 -4px }
+  dialog .notice { padding: 5px 17px }
+  :root:has(main > header .notice[open]) { scroll-padding-top: 280px }
+  .cited a { padding: 9px 0 }
   article [data-level] { padding: 10px 12px }
   article [data-level="2"] { margin-left: 28px }
   #map:has([data-side]) { --names: 106px; height: calc(var(--count) * 33px) }

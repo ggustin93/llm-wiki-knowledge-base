@@ -4,6 +4,7 @@ const input = select("textarea");
 const statusLine = select(".modes [role=status]");
 const suggestions = select("#suggestions");
 const results = select("#results");
+const intro = select(".intro");
 const reader = select("dialog[aria-labelledby=reader-title]");
 const article = select("article");
 let mode = "hybrid";
@@ -84,13 +85,52 @@ function makeTable(text) {
   return table;
 }
 
-function openDocument(doc, selected, terms) {
+// Closing the reader gives the focus back to the button that opened it.
+let opener;
+// Only the visible ones: the hidden views change between leaving a page and coming back to it.
+const openers = () => [...document.querySelectorAll("main button")].filter(button => button.offsetParent);
+
+function openReader(button) {
+  if (reader.open) return;
+  opener = button;
+  opener?.focus({preventScroll: true});
+  reader.showModal();
+}
+
+// The pages that cite exactly this passage, or the document as a whole. Going back from one reopens the reader here.
+function citedIn(label, target, position) {
+  if (!pages || !target.cited.length) return "";
+  const block = element("div", "");
+  block.className = "cited";
+  block.lang = "en";
+  const list = document.createElement("ul");
+  for (const slug of target.cited) {
+    const link = element("a", pages[slug].title);
+    link.lang = corpus.lang;
+    link.href = "#wiki/" + slug + "?cites=" + (position.section || position.document);
+    link.onclick = () => {
+      if (link.hash !== location.hash) {
+        history.replaceState({...position, opener: openers().indexOf(opener), scroll: window.scrollY}, "");
+        return;
+      }
+      // Already at this address: the browser would not navigate.
+      history.replaceState(null, "");
+      switchView();
+    };
+    list.appendChild(document.createElement("li")).append(link);
+  }
+  block.append(element("h4", label), list);
+  return block;
+}
+
+function openDocument(doc, selected, button, terms) {
   select("#reader-title").textContent = doc.title;
   article.replaceChildren();
+  const position = {document: doc.slug, section: selected?.id, terms};
+  if (!selected) article.append(citedIn("Whole document cited in", doc, position));
   for (const part of doc.sections) {
     const section = document.createElement("section");
     section.append(element("h3", part.title));
-    if (part === selected) section.className = "current";
     if (part.level !== undefined) section.dataset.level = part.level;
     for (const block of part.body.split("\n\n")) {
       section.append(block.startsWith("|") ? makeTable(block) : element("p", block));
@@ -98,19 +138,38 @@ function openDocument(doc, selected, terms) {
     if (terms) {
       section.querySelectorAll("h3, p, td, th").forEach(node => highlight(node, terms));
     }
+    if (part === selected) {
+      section.className = "current";
+      section.tabIndex = -1;
+      section.setAttribute("aria-label", part.title);
+      section.append(citedIn("Cited in", part, position));
+    }
     article.append(section);
   }
-  if (!reader.open) reader.showModal();
+  openReader(button);
   article.scrollTop = 0;
-  if (selected) select(".current").scrollIntoView({block: "start"});
-  reader.querySelector("button").focus({preventScroll: true});
+  const current = select(".current");
+  current?.scrollIntoView({block: "start"});
+  (current || reader.querySelector("button")).focus({preventScroll: true});
 }
+
+// Back to the passage left through one of its “Cited in” links.
+function reopen({document: slug, section, terms, opener: index, scroll}) {
+  const doc = documents.find(d => d.slug === slug);
+  if (!doc) return;
+  window.scrollTo(0, scroll);
+  openDocument(doc, doc.sections.find(s => s.id === section), openers()[index], terms);
+}
+// Once closed by the reader, the passage does not come back on a reload.
+reader.onclose = () => {
+  if (!reader.open) history.replaceState(null, "");
+};
 
 const libraryTitle = select("#reader-title").textContent;
 select("#library").onclick = () => {
   select("#reader-title").textContent = libraryTitle;
   article.replaceChildren(...documents.map(doc => action(doc.title, () => openDocument(doc))));
-  reader.showModal();
+  openReader(select("#library"));
 };
 reader.querySelector("button").onclick = () => reader.close();
 
@@ -126,7 +185,7 @@ function render(id, terms) {
   result.querySelector("strong").textContent = title;
   result.querySelector(".excerpt").textContent = preview(section.body, terms);
   result.querySelectorAll(".byline span, strong, .excerpt").forEach(node => highlight(node, terms));
-  result.onclick = () => openDocument(doc, section, terms);
+  result.onclick = () => openDocument(doc, section, result, terms);
   results.append(result);
 }
 
@@ -134,6 +193,8 @@ function reset() {
   activeRequest?.abort();
   statusLine.textContent = "";
   results.replaceChildren();
+  // Typing a new search leaves the field where it is.
+  if (intro && !input.value) intro.hidden = false;
   showExamples();
 }
 
@@ -145,6 +206,7 @@ async function search() {
   const controller = new AbortController();
   activeRequest = controller;
   suggestions.hidden = true;
+  if (intro) intro.hidden = true;
   results.replaceChildren();
   statusLine.textContent = "Searching…";
   try {
@@ -156,6 +218,7 @@ async function search() {
     const matches = await response.json();
     if (controller.signal.aborted) return;
     const terms = queryTerms(query);
+    if (matches.length && mode !== "keyword") results.append(element("p", corpus.nearest));
     matches.forEach(id => render(id, terms));
     statusLine.textContent = count(matches.length, corpus.units[mode]);
     if (!matches.length) showExamples(mode === "keyword"
