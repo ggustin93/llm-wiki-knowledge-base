@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections import Counter
 from functools import partial
 from html import escape
@@ -18,6 +19,7 @@ from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 sys.path += [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]  # absents avec python3 -I
 from extraire import ORDINAUX
+from sessions import Session, taches, prive
 from references import dispositions
 from syntheses import LIMITES, Wiki
 
@@ -122,21 +124,35 @@ class Recherche:
     """Recherche hybride de qmd dans un index jetable qui ne contient que les passages."""
 
     def __init__(self, base, extrait):
+        debut = time.monotonic()
         self.base = base
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("QMD_")}
         self.env.update(QMD_CONFIG_DIR=str(base / "config"), INDEX_PATH=str(base / "ai-act.sqlite"))
         self.verrou = Lock()
-        self.deja = {}
+        self.reinitialiser()
         dossier = base / "passages"
         dossier.mkdir()
         for ident, p in extrait.passages.items():
             (dossier / (ident + ".md")).write_text(p["texte"] + "\n", encoding="utf-8")
         self.qmd("collection", "add", str(dossier), "--name", "ai-act")
         self.qmd("embed", timeout=900)
+        self.preparation = {"appels_qmd": self.appels_qmd, "duree_s": time.monotonic() - debut,
+                            "appels_generation": 0, "appels_modeles": None, "encodages": None, "jetons": None}
+
+    def reinitialiser(self):
+        with self.verrou:
+            self.deja = {}
+            self.appels_qmd = 0
 
     def qmd(self, *args, timeout=60):
-        return subprocess.run(["qmd", *args], env=self.env, cwd=self.base, timeout=timeout,
-                              check=True, capture_output=True, encoding="utf-8").stdout
+        try:
+            sortie = subprocess.run(["qmd", *args], env=self.env, cwd=self.base, timeout=timeout,
+                                    check=True, capture_output=True, encoding="utf-8")
+        except subprocess.SubprocessError:
+            self.appels_qmd += 1  # Échec ou délai dépassé après lancement. Un échec au lancement est un OSError.
+            raise
+        self.appels_qmd += 1
+        return sortie.stdout
 
     def chercher(self, requete):
         """Les identifiants des passages, du premier au dernier. Aucune réponse n'est générée."""
@@ -377,17 +393,28 @@ class RenduB(Rendu):
 
 class Serveur(ThreadingHTTPServer):
     daemon_threads = True
+    session = None
+
+    def service_actions(self):
+        if self.session and self.session.verrou.acquire(blocking=False):
+            try:
+                self.session.expirer()
+            finally:
+                self.session.verrou.release()
 
 
 class Requete(BaseHTTPRequestHandler):
     timeout = 10
+    cache = "no-cache"
 
     def envoyer(self, corps, statut=200, mime="text/html"):
         donnees = corps.encode("utf-8")
         self.send_response(statut)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(donnees)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", self.cache)
+        if statut == 303:
+            self.send_header("Location", corps)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", CSP)
@@ -429,12 +456,67 @@ class Requete(BaseHTTPRequestHandler):
         return self.envoyer(rendu.resultats(trouves))
 
 
+class RequeteSession(Requete):
+    """Les GET relisent une page déjà produite. Seuls les formulaires du lecteur modifient la session."""
+
+    cache = "no-store"
+
+    def log_message(self, *args):
+        pass  # Ne pas journaliser les adresses, requêtes ni erreurs de qmd.
+
+    def do_GET(self):
+        if self.headers.get_all("Host") != [self.server.hote]:
+            return self.envoyer("", 403)
+        if self.path in ["/session.css", *("/" + s for s in self.server.rendu().styles)]:
+            return self.envoyer((ICI / self.path[1:]).read_text(encoding="utf-8"), mime="text/css")
+        session = self.server.session
+        with session.verrou:
+            html = session.page(self.path)
+        self.envoyer(html or "", 200 if html else 404)
+
+    def do_POST(self):
+        hote = self.server.hote
+        # Avec no-referrer, le navigateur peut transmettre Origin: null. Le jeton reste obligatoire.
+        if (self.path != "/" or self.headers.get_all("Host") != [hote]
+                or self.headers.get("Origin") not in (None, "null", "http://" + hote)
+                or self.headers.get("Sec-Fetch-Site") not in (None, "same-origin")):
+            return self.envoyer("", 403)
+        try:
+            taille = int(self.headers.get("Content-Length", "0"))
+            if (not 0 < taille <= 65536 or self.headers.get("Transfer-Encoding")
+                    or self.headers.get_content_type() != "application/x-www-form-urlencoded"):
+                return self.envoyer("", 400)
+            corps = self.rfile.read(taille)
+            params = parse_qs(corps.decode("ascii"), keep_blank_values=True, strict_parsing=True,
+                              errors="strict", max_num_fields=8)
+            if len(corps) != taille or any(len(v) != 1 for v in params.values()):
+                return self.envoyer("", 400)
+        except ValueError:
+            return self.envoyer("", 400)
+        session = self.server.session
+        with session.verrou:
+            code, page = session.agir({k: v[0] for k, v in params.items()})
+        self.envoyer(page, code)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8789)
     parser.add_argument("--extrait", type=Path, default=EXTRAIT, help="extrait à lire (défaut : celui du pilote)")
     parser.add_argument("--base", type=Path, help="base dont le wiki ouvre le parcours B (défaut : parcours A, sans wiki)")
+    parser.add_argument("--session", type=Path, help="dossier privé des traces, hors Git")
+    parser.add_argument("--taches", type=Path, help="fichier des questions fictives")
+    parser.add_argument("--ids", nargs="+", help="identifiants des tâches dans l'ordre de présentation")
+    parser.add_argument("--delai", type=int, help="secondes par tâche")
     args = parser.parse_args()
+    if any(v is not None for v in (args.session, args.taches, args.ids, args.delai)):
+        if not (args.session and args.taches and args.ids and args.delai and args.delai > 0):
+            parser.error("--session, --taches, --ids et --delai positif sont requis ensemble")
+        try:
+            fiches = taches(args.taches, args.ids)
+            prive(args.session, creer=True)
+        except (OSError, ValueError) as erreur:
+            parser.error(str(erreur))
     if not shutil.which("qmd"):
         parser.error("installer d'abord qmd (essayé avec la version 2.9.0)")
     try:
@@ -447,7 +529,8 @@ def main():
             rendu = partial(RenduB, Wiki(args.base, extrait), extrait)
         except (OSError, ValueError) as erreur:
             parser.error(f"wiki illisible : {erreur}")
-    with tempfile.TemporaryDirectory() as base, Serveur(("127.0.0.1", args.port), Requete) as serveur:
+    gestionnaire = RequeteSession if args.session else Requete
+    with tempfile.TemporaryDirectory() as base, Serveur(("127.0.0.1", args.port), gestionnaire) as serveur:
         serveur.hote = "127.0.0.1:" + str(serveur.server_port)
         serveur.rendu = rendu
         print("Indexation des passages avec qmd. La première fois, le modèle peut se télécharger…", flush=True)
@@ -455,8 +538,15 @@ def main():
             serveur.recherche = Recherche(Path(base), extrait)
         except subprocess.CalledProcessError as erreur:
             parser.error(erreur.stderr or "indexation impossible")
+        if args.session:
+            serveur.session = Session(args.session, fiches, args.delai, rendu, serveur.recherche)
         print(f"Ouvrir http://{serveur.hote}   (Ctrl+C pour arrêter)", flush=True)
-        serveur.serve_forever()
+        try:
+            serveur.serve_forever()
+        finally:
+            if serveur.session:
+                with serveur.session.verrou:
+                    serveur.session.fermer()
 
 
 if __name__ == "__main__":

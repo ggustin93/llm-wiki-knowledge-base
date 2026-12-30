@@ -1,0 +1,17 @@
+/* Les ouvertures mesurées passent par un formulaire, avec le même repère visuel qu'un lien. */
+button[form="navigation"] {
+  font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--bleu);
+  text-align: left; text-decoration: underline; text-underline-offset: 3px;
+}
+#sommaire li li button { display: block; padding: 4px 0 4px 14px; color: inherit }
+nav > ul > li > button { display: block; padding: 4px 0 }
+#tache { overflow-wrap: anywhere }
+#tache textarea { box-sizing: border-box; width: 100%; font: inherit }
+#tache select { font: inherit }
+#navigation [role="search"] { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 8px }
+#tache [role="alert"] { font-weight: 600 }
+header button[form="navigation"] { min-height: 44px }
+header button.marque { font-weight: 650; color: inherit; text-decoration: none }
+@media (max-width: 480px) {
+  header { gap: 0 8px; padding-inline: 10px }
+}

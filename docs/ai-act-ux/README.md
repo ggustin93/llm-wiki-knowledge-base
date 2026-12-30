@@ -15,6 +15,8 @@ Both journeys of the [reader](lecteur/README.md) display the version (consolidat
 
 The text is that of the archive, errors included (“carried out by provider”, Article 27(2)). The only changes are that HTML layout whitespace is reduced to a single space and spacing around numbers is removed. Non-breaking spaces remain.
 
+The reader also supports [timed sessions with invented tasks](lecteur/README.md#timed-sessions). It records task outcomes and effort locally and exports answers for blind marking. This is a functional check. No reader study or comparison of performance has taken place. Human verification of the answer key is still required before any session with readers.
+
 A first wiki was written from this extract, in a base outside the repository. [ingestion.md](ingestion.md) records how, with its limits. No human has reviewed it.
 
 ## Identifiers
