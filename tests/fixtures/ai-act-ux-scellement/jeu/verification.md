@@ -1,0 +1,19 @@
+# FIXTURE : vérification fictive
+
+Date : 2026-01-15
+Statut : humain
+SHA-256 taches.md : 525ba8e10e6a71e2189aeaf167b10d3e81577b69fdf3ec61d1e5b476969a5523
+SHA-256 corrige.md : 6116ad1c6ca8c0e640517962355685d52b459c73c7d140e08f123833352d8b83
+
+- T-QZ1A
+- T-M4TB
+- T-7KPC
+- T-R2VD
+- T-H8WE
+- T-3NXF
+- T-9DLG
+- T-B5YH
+- T-C6JJ
+- T-V7MK
+- T-X3SL
+- T-N4FM

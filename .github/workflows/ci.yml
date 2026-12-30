@@ -5,6 +5,7 @@ on:
     branches: [main]
     # Prose that no suite reads does not start a run. docs/example, docs/atlas-search,
     # docs/assets and AGENTS.md stay out of this list: the Atlas suite checks them.
+    # So does docs/ai-act-ux: the AI Act suites read it.
     paths-ignore:
       - README.md
       - LICENSE
@@ -40,7 +41,7 @@ jobs:
           shellcheck --version
           shellcheck -S warning scripts/*.sh scripts/hooks/* tests/*.sh
       - name: ruff
-        run: pipx run ruff==0.14.7 check scripts tests
+        run: pipx run ruff==0.14.7 check scripts tests docs
 
   tests:
     if: github.event_name != 'schedule'

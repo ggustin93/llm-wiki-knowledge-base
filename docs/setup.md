@@ -45,6 +45,14 @@ Compliance with data protection law has not been assessed.
 
 From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
 
+Five suites cover the [AI Act pilot](ai-act-ux/README.md):
+
+- `ai_act_ux` checks the corpus extraction on an invented archive: identifiers, order, text, byte positions, cross-references and repeatability.
+- `ai_act_ux_archive` checks the published extract. It compares the extract with the real EUR-Lex archive only when that archive is present locally, and otherwise reports the comparison as skipped. The archive stays outside the repository, so CI never makes this comparison.
+- `ai_act_ux_scellement` checks the validation and sealing of the test set on an invented set: structure, human verification, changes after sealing and refused locations.
+- `ai_act_ux_lecteur` checks the [reader](ai-act-ux/lecteur/README.md) over HTTP, also with a stand-in for qmd.
+- `ai_act_ux_ingestion` checks the [conversion to Markdown and the citation checker](ai-act-ux/ingestion.md) on an invented extract and invented pages.
+
 ```sh
 tests/run.sh                   # all offline suites
 tests/run.sh hooks lint_wiki   # selected suites

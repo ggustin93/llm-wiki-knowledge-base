@@ -1,0 +1,2808 @@
+{
+ "source": {
+  "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng",
+  "celex": "02024R1689-20260727",
+  "date_collecte": "2026-12-30",
+  "langue": "en",
+  "sha256": "5e7719f77e8a606b257dc25958ee3222c4383300a5a34270a5b850a2ce8b8715"
+ },
+ "unites": [
+  {
+   "id": "art_3",
+   "numero": "Article 3",
+   "titre": "Definitions",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#art_3",
+   "octets": [
+    24270,
+    69100
+   ],
+   "passages": [
+    {
+     "id": "art_3.al_1",
+     "type": "alinéa",
+     "parent": "art_3",
+     "texte": "For the purposes of this Regulation, the following definitions apply:",
+     "octets": [
+      24573,
+      24662
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_1",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(1)",
+     "texte": "‘AI system’ means a machine-based system that is designed to operate with varying levels of autonomy and that may exhibit adaptiveness after deployment, and that, for explicit or implicit objectives, infers, from the input it receives, how to generate outputs such as predictions, content, recommendations, or decisions that can influence physical or virtual environments;",
+     "octets": [
+      24910,
+      25306
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_2",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(2)",
+     "texte": "‘risk’ means the combination of the probability of an occurrence of harm and the severity of that harm;",
+     "octets": [
+      25601,
+      25728
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_3",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(3)",
+     "texte": "‘provider’ means a natural or legal person, public authority, agency or other body that develops an AI system or a general-purpose AI model or that has an AI system or a general-purpose AI model developed and places it on the market or puts the AI system into service under its own name or trademark, whether for payment or free of charge;",
+     "octets": [
+      26023,
+      26386
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_4",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(4)",
+     "texte": "‘deployer’ means a natural or legal person, public authority, agency or other body using an AI system under its authority except where the AI system is used in the course of a personal non-professional activity;",
+     "octets": [
+      26681,
+      26916
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_5",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(5)",
+     "texte": "‘authorised representative’ means a natural or legal person located or established in the Union who has received and accepted a written mandate from a provider of an AI system or a general-purpose AI model to, respectively, perform and carry out on its behalf the obligations and procedures established by this Regulation;",
+     "octets": [
+      27211,
+      27557
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_6",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(6)",
+     "texte": "‘importer’ means a natural or legal person located or established in the Union that places on the market an AI system that bears the name or trademark of a natural or legal person established in a third country;",
+     "octets": [
+      27852,
+      28087
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_7",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(7)",
+     "texte": "‘distributor’ means a natural or legal person in the supply chain, other than the provider or the importer, that makes an AI system available on the Union market;",
+     "octets": [
+      28382,
+      28568
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_8",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(8)",
+     "texte": "‘operator’ means a provider, product manufacturer, deployer, authorised representative, importer or distributor;",
+     "octets": [
+      28863,
+      28999
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_9",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(9)",
+     "texte": "‘placing on the market’ means the first making available of an AI system or a general-purpose AI model on the Union market;",
+     "octets": [
+      29294,
+      29441
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_10",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(10)",
+     "texte": "‘making available on the market’ means the supply of an AI system or a general-purpose AI model for distribution or use on the Union market in the course of a commercial activity, whether in return for payment or free of charge;",
+     "octets": [
+      29737,
+      29989
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_11",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(11)",
+     "texte": "‘putting into service’ means the supply of an AI system for first use directly to the deployer or for own use in the Union for its intended purpose;",
+     "octets": [
+      30285,
+      30457
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_12",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(12)",
+     "texte": "‘intended purpose’ means the use for which an AI system is intended by the provider, including the specific context and conditions of use, as specified in the information supplied by the provider in the instructions for use, promotional or sales materials and statements, as well as in the technical documentation;",
+     "octets": [
+      30753,
+      31091
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_13",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(13)",
+     "texte": "‘reasonably foreseeable misuse’ means the use of an AI system in a way that is not in accordance with its intended purpose, but which may result from reasonably foreseeable human behaviour or interaction with other systems, including other AI systems;",
+     "octets": [
+      31387,
+      31662
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_14",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(14)",
+     "texte": "‘safety component’ means a component of a product or of an AI system which fulfils a safety function for that product or AI system, or the failure or malfunctioning of which endangers the health and safety of persons or property; for the purposes of this definition, a component fulfils a safety function where its intended purpose is to prevent or mitigate risks to health and safety of persons or property;",
+     "modification": "M1",
+     "octets": [
+      32234,
+      32671
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_14a",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(14a)",
+     "texte": "‘micro, small and medium-sized enterprise’ or ‘SME’ means a micro, small or medium-sized enterprise as defined in Article 2 of the Annex to Recommendation 2003/361/EC;",
+     "modification": "M1",
+     "octets": [
+      33244,
+      33442
+     ],
+     "renvois": [
+      {
+       "texte": "Article 2 of the Annex to Recommendation 2003/361/EC",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Annex to Recommendation 2003/361/EC"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_14b",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(14b)",
+     "texte": "‘small mid-cap enterprise’ or ‘SMC’ means a small mid-cap enterprise as defined in point (2) of the Annex to Recommendation (EU) 2025/1099;",
+     "modification": "M1",
+     "octets": [
+      33739,
+      33909
+     ],
+     "renvois": [
+      {
+       "texte": "point (2) of the Annex to Recommendation (EU) 2025/1099",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Annex to Recommendation (EU) 2025/1099"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_15",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(15)",
+     "texte": "‘instructions for use’ means the information provided by the provider to inform the deployer of, in particular, an AI system’s intended purpose and proper use;",
+     "octets": [
+      34470,
+      34655
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_16",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(16)",
+     "texte": "‘recall of an AI system’ means any measure aiming to achieve the return to the provider or taking out of service or disabling the use of an AI system made available to deployers;",
+     "octets": [
+      34951,
+      35153
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_17",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(17)",
+     "texte": "‘withdrawal of an AI system’ means any measure aiming to prevent an AI system in the supply chain being made available on the market;",
+     "octets": [
+      35449,
+      35606
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_18",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(18)",
+     "texte": "‘performance of an AI system’ means the ability of an AI system to achieve its intended purpose;",
+     "octets": [
+      35902,
+      36022
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_19",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(19)",
+     "texte": "‘notifying authority’ means the national authority responsible for setting up and carrying out the necessary procedures for the assessment, designation and notification of conformity assessment bodies and for their monitoring;",
+     "octets": [
+      36318,
+      36568
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_20",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(20)",
+     "texte": "‘conformity assessment’ means the process of demonstrating whether the requirements set out in Chapter III, Section 2 relating to a high-risk AI system have been fulfilled;",
+     "octets": [
+      36864,
+      37060
+     ],
+     "renvois": [
+      {
+       "texte": "Chapter III, Section 2",
+       "cible": "chap_III.sct_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_21",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(21)",
+     "texte": "‘conformity assessment body’ means a body that performs third-party conformity assessment activities, including testing, certification and inspection;",
+     "octets": [
+      37356,
+      37530
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_22",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(22)",
+     "texte": "‘notified body’ means a conformity assessment body notified in accordance with this Regulation and other relevant Union harmonisation legislation;",
+     "octets": [
+      37826,
+      37996
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_23",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(23)",
+     "texte": "‘substantial modification’ means a change to an AI system after its placing on the market or putting into service which is not foreseen or planned in the initial conformity assessment carried out by the provider and as a result of which the compliance of the AI system with the requirements set out in Chapter III, Section 2 is affected or results in a modification to the intended purpose for which the AI system has been assessed;",
+     "octets": [
+      38292,
+      38748
+     ],
+     "renvois": [
+      {
+       "texte": "Chapter III, Section 2",
+       "cible": "chap_III.sct_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_24",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(24)",
+     "texte": "‘CE marking’ means a marking by which a provider indicates that an AI system is in conformity with the requirements set out in Chapter III, Section 2 and other applicable Union harmonisation legislation providing for its affixing;",
+     "octets": [
+      39044,
+      39298
+     ],
+     "renvois": [
+      {
+       "texte": "Chapter III, Section 2",
+       "cible": "chap_III.sct_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_25",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(25)",
+     "texte": "‘post-market monitoring system’ means all activities carried out by providers of AI systems to collect and review experience gained from the use of AI systems they place on the market or put into service for the purpose of identifying any need to immediately apply any necessary corrective or preventive actions;",
+     "octets": [
+      39594,
+      39930
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_26",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(26)",
+     "texte": "‘market surveillance authority’ means the national authority carrying out the activities and taking the measures pursuant to Regulation (EU) 2019/1020;",
+     "octets": [
+      40226,
+      40401
+     ],
+     "renvois": [
+      {
+       "texte": "Regulation (EU) 2019/1020",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2019/1020"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_27",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(27)",
+     "texte": "‘harmonised standard’ means a harmonised standard as defined in Article 2(1), point (c), of Regulation (EU) No 1025/2012;",
+     "octets": [
+      40697,
+      40842
+     ],
+     "renvois": [
+      {
+       "texte": "Article 2(1), point (c), of Regulation (EU) No 1025/2012",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) No 1025/2012"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_28",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(28)",
+     "texte": "‘common specification’ means a set of technical specifications as defined in Article 2, point (4) of Regulation (EU) No 1025/2012, providing means to comply with certain requirements established under this Regulation;",
+     "octets": [
+      41138,
+      41379
+     ],
+     "renvois": [
+      {
+       "texte": "Article 2, point (4) of Regulation (EU) No 1025/2012",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) No 1025/2012"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_29",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(29)",
+     "texte": "‘training data’ means data used for training an AI system through fitting its learnable parameters;",
+     "octets": [
+      41675,
+      41798
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_30",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(30)",
+     "texte": "‘validation data’ means data used for providing an evaluation of the trained AI system and for tuning its non-learnable parameters and its learning process in order, inter alia, to prevent underfitting or overfitting;",
+     "octets": [
+      42094,
+      42335
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_31",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(31)",
+     "texte": "‘validation data set’ means a separate data set or part of the training data set, either as a fixed or variable split;",
+     "octets": [
+      42631,
+      42773
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_32",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(32)",
+     "texte": "‘testing data’ means data used for providing an independent evaluation of the AI system in order to confirm the expected performance of that system before its placing on the market or putting into service;",
+     "octets": [
+      43069,
+      43298
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_33",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(33)",
+     "texte": "‘input data’ means data provided to or directly acquired by an AI system on the basis of which the system produces an output;",
+     "octets": [
+      43594,
+      43743
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_34",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(34)",
+     "texte": "‘biometric data’ means personal data resulting from specific technical processing relating to the physical, physiological or behavioural characteristics of a natural person, such as facial images or dactyloscopic data;",
+     "octets": [
+      44039,
+      44281
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_35",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(35)",
+     "texte": "‘biometric identification’ means the automated recognition of physical, physiological, behavioural, or psychological human features for the purpose of establishing the identity of a natural person by comparing biometric data of that individual to biometric data of individuals stored in a database;",
+     "octets": [
+      44577,
+      44899
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_36",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(36)",
+     "texte": "‘biometric verification’ means the automated, one-to-one verification, including authentication, of the identity of natural persons by comparing their biometric data to previously provided biometric data;",
+     "octets": [
+      45195,
+      45423
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_37",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(37)",
+     "texte": "‘special categories of personal data’ means the categories of personal data referred to in Article 9(1) of Regulation (EU) 2016/679, Article 10 of Directive (EU) 2016/680 and Article 10(1) of Regulation (EU) 2018/1725;",
+     "octets": [
+      45719,
+      45961
+     ],
+     "renvois": [
+      {
+       "texte": "Article 9(1) of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      },
+      {
+       "texte": "Article 10 of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      },
+      {
+       "texte": "Article 10(1) of Regulation (EU) 2018/1725",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2018/1725"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_38",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(38)",
+     "texte": "‘sensitive operational data’ means operational data related to activities of prevention, detection, investigation or prosecution of criminal offences, the disclosure of which could jeopardise the integrity of criminal proceedings;",
+     "octets": [
+      46257,
+      46511
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_39",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(39)",
+     "texte": "‘emotion recognition system’ means an AI system for the purpose of identifying or inferring emotions or intentions of natural persons on the basis of their biometric data;",
+     "octets": [
+      46807,
+      47002
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_40",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(40)",
+     "texte": "‘biometric categorisation system’ means an AI system for the purpose of assigning natural persons to specific categories on the basis of their biometric data, unless it is ancillary to another commercial service and strictly necessary for objective technical reasons;",
+     "octets": [
+      47298,
+      47589
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_41",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(41)",
+     "texte": "‘remote biometric identification system’ means an AI system for the purpose of identifying natural persons, without their active involvement, typically at a distance through the comparison of a person’s biometric data with the biometric data contained in a reference database;",
+     "octets": [
+      47885,
+      48187
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_42",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(42)",
+     "texte": "‘real-time remote biometric identification system’ means a remote biometric identification system, whereby the capturing of biometric data, the comparison and the identification all occur without a significant delay, comprising not only instant identification, but also limited short delays in order to avoid circumvention;",
+     "octets": [
+      48483,
+      48830
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_43",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(43)",
+     "texte": "‘post-remote biometric identification system’ means a remote biometric identification system other than a real-time remote biometric identification system;",
+     "octets": [
+      49126,
+      49305
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_44",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(44)",
+     "texte": "‘publicly accessible space’ means any publicly or privately owned physical place accessible to an undetermined number of natural persons, regardless of whether certain conditions for access may apply, and regardless of the potential capacity restrictions;",
+     "octets": [
+      49601,
+      49880
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_45",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(45)",
+     "texte": "‘law enforcement authority’ means:",
+     "octets": [
+      50176,
+      50234
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_45.pt_a",
+     "type": "point",
+     "parent": "art_3.pt_45",
+     "numero": "(a)",
+     "texte": "any public authority competent for the prevention, investigation, detection or prosecution of criminal offences or the execution of criminal penalties, including the safeguarding against and the prevention of threats to public security; or",
+     "octets": [
+      50518,
+      50777
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_45.pt_b",
+     "type": "point",
+     "parent": "art_3.pt_45",
+     "numero": "(b)",
+     "texte": "any other body or entity entrusted by Member State law to exercise public authority and public powers for the purposes of the prevention, investigation, detection or prosecution of criminal offences or the execution of criminal penalties, including the safeguarding against and the prevention of threats to public security;",
+     "octets": [
+      51120,
+      51463
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_46",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(46)",
+     "texte": "‘law enforcement’ means activities carried out by law enforcement authorities or on their behalf for the prevention, investigation, detection or prosecution of criminal offences or the execution of criminal penalties, including safeguarding against and preventing threats to public security;",
+     "octets": [
+      51818,
+      52133
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_47",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(47)",
+     "texte": "‘AI Office’ means the Commission’s function of contributing to the implementation, monitoring and supervision of AI systems and general-purpose AI models, and AI governance, provided for in Commission Decision of 24 January 2024; references in this Regulation to the AI Office shall be construed as references to the Commission;",
+     "octets": [
+      52429,
+      52783
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_48",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(48)",
+     "texte": "‘national competent authority’ means a notifying authority or a market surveillance authority; as regards AI systems put into service or used by Union institutions, agencies, offices and bodies, references to national competent authorities or market surveillance authorities in this Regulation shall be construed as references to the European Data Protection Supervisor;",
+     "octets": [
+      53079,
+      53473
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_49",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(49)",
+     "texte": "‘serious incident’ means an incident or malfunctioning of an AI system that directly or indirectly leads to any of the following:",
+     "octets": [
+      53769,
+      53922
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_49.pt_a",
+     "type": "point",
+     "parent": "art_3.pt_49",
+     "numero": "(a)",
+     "texte": "the death of a person, or serious harm to a person’s health;",
+     "octets": [
+      54206,
+      54288
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_49.pt_b",
+     "type": "point",
+     "parent": "art_3.pt_49",
+     "numero": "(b)",
+     "texte": "a serious and irreversible disruption of the management or operation of critical infrastructure;",
+     "octets": [
+      54631,
+      54747
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_49.pt_c",
+     "type": "point",
+     "parent": "art_3.pt_49",
+     "numero": "(c)",
+     "texte": "the infringement of obligations under Union law intended to protect fundamental rights;",
+     "octets": [
+      55090,
+      55197
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_49.pt_d",
+     "type": "point",
+     "parent": "art_3.pt_49",
+     "numero": "(d)",
+     "texte": "serious harm to property or the environment;",
+     "octets": [
+      55540,
+      55604
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_50",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(50)",
+     "texte": "‘personal data’ means personal data as defined in Article 4, point (1), of Regulation (EU) 2016/679;",
+     "octets": [
+      55959,
+      56083
+     ],
+     "renvois": [
+      {
+       "texte": "Article 4, point (1), of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_51",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(51)",
+     "texte": "‘non-personal data’ means data other than personal data as defined in Article 4, point (1), of Regulation (EU) 2016/679;",
+     "octets": [
+      56379,
+      56523
+     ],
+     "renvois": [
+      {
+       "texte": "Article 4, point (1), of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_52",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(52)",
+     "texte": "‘profiling’ means profiling as defined in Article 4, point (4), of Regulation (EU) 2016/679;",
+     "octets": [
+      56819,
+      56935
+     ],
+     "renvois": [
+      {
+       "texte": "Article 4, point (4), of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_53",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(53)",
+     "texte": "‘real-world testing plan’ means a document that describes the objectives, methodology, geographical, population and temporal scope, monitoring, organisation and conduct of testing in real-world conditions;",
+     "octets": [
+      57231,
+      57460
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_54",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(54)",
+     "texte": "‘sandbox plan’ means a document agreed between the participating provider and the competent authority describing the objectives, conditions, timeframe, methodology and requirements for the activities carried out within the sandbox;",
+     "octets": [
+      57756,
+      58011
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_55",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(55)",
+     "texte": "‘AI regulatory sandbox’ means a controlled framework set up by a competent authority which offers providers or prospective providers of AI systems the possibility to develop, train, validate and test, where appropriate in real-world conditions, an innovative AI system, pursuant to a sandbox plan for a limited time under regulatory supervision;",
+     "octets": [
+      58307,
+      58676
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_56",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(56)",
+     "texte": "‘AI literacy’ means skills, knowledge and understanding that allow providers, deployers and affected persons, taking into account their respective rights and obligations in the context of this Regulation, to make an informed deployment of AI systems, as well as to gain awareness about the opportunities and risks of AI and possible harm it can cause;",
+     "octets": [
+      58972,
+      59347
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_57",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(57)",
+     "texte": "‘testing in real-world conditions’ means the temporary testing of an AI system for its intended purpose in real-world conditions outside a laboratory or otherwise simulated environment, with a view to gathering reliable and robust data and to assessing and verifying the conformity of the AI system with the requirements of this Regulation and it does not qualify as placing the AI system on the market or putting it into service within the meaning of this Regulation, provided that all the conditions laid down in Article 57 or 60 are fulfilled;",
+     "octets": [
+      59643,
+      60213
+     ],
+     "renvois": [
+      {
+       "texte": "Article 57 or 60",
+       "cible": "art_57",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Article 57 or 60",
+       "cible": "art_60",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_58",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(58)",
+     "texte": "‘subject’, for the purpose of real-world testing, means a natural person who participates in testing in real-world conditions;",
+     "octets": [
+      60509,
+      60659
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_59",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(59)",
+     "texte": "‘informed consent’ means a subject’s freely given, specific, unambiguous and voluntary expression of his or her willingness to participate in a particular testing in real-world conditions, after having been informed of all aspects of the testing that are relevant to the subject’s decision to participate;",
+     "octets": [
+      60955,
+      61288
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_60",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(60)",
+     "texte": "‘deep fake’ means AI-generated or manipulated image, audio or video content that resembles existing persons, objects, places, entities or events and would falsely appear to a person to be authentic or truthful;",
+     "octets": [
+      61584,
+      61818
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(61)",
+     "texte": "‘widespread infringement’ means any act or omission contrary to Union law protecting the interest of individuals, which:",
+     "octets": [
+      62114,
+      62258
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61.pt_a",
+     "type": "point",
+     "parent": "art_3.pt_61",
+     "numero": "(a)",
+     "texte": "has harmed or is likely to harm the collective interests of individuals residing in at least two Member States other than the Member State in which:",
+     "octets": [
+      62542,
+      62710
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61.pt_a.pt_i",
+     "type": "point",
+     "parent": "art_3.pt_61.pt_a",
+     "numero": "(i)",
+     "texte": "the act or omission originated or took place;",
+     "octets": [
+      63030,
+      63095
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61.pt_a.pt_ii",
+     "type": "point",
+     "parent": "art_3.pt_61.pt_a",
+     "numero": "(ii)",
+     "texte": "the provider concerned, or, where applicable, its authorised representative is located or established; or",
+     "octets": [
+      63487,
+      63612
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61.pt_a.pt_iii",
+     "type": "point",
+     "parent": "art_3.pt_61.pt_a",
+     "numero": "(iii)",
+     "texte": "the deployer is established, when the infringement is committed by the deployer;",
+     "octets": [
+      64005,
+      64105
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_61.pt_b",
+     "type": "point",
+     "parent": "art_3.pt_61",
+     "numero": "(b)",
+     "texte": "has caused, causes or is likely to cause harm to the collective interests of individuals and has common features, including the same unlawful practice or the same interest being infringed, and is occurring concurrently, committed by the same operator, in at least three Member States;",
+     "octets": [
+      64519,
+      64823
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_62",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(62)",
+     "texte": "‘critical infrastructure’ means critical infrastructure as defined in Article 2, point (4), of Directive (EU) 2022/2557;",
+     "octets": [
+      65178,
+      65322
+     ],
+     "renvois": [
+      {
+       "texte": "Article 2, point (4), of Directive (EU) 2022/2557",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2022/2557"
+      }
+     ]
+    },
+    {
+     "id": "art_3.pt_63",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(63)",
+     "texte": "‘general-purpose AI model’ means an AI model, including where such an AI model is trained with a large amount of data using self-supervision at scale, that displays significant generality and is capable of competently performing a wide range of distinct tasks regardless of the way the model is placed on the market and that can be integrated into a variety of downstream systems or applications, except AI models that are used for research, development or prototyping activities before they are placed on the market;",
+     "octets": [
+      65618,
+      66159
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_64",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(64)",
+     "texte": "‘high-impact capabilities’ means capabilities that match or exceed the capabilities recorded in the most advanced general-purpose AI models;",
+     "octets": [
+      66455,
+      66619
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_65",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(65)",
+     "texte": "‘systemic risk’ means a risk that is specific to the high-impact capabilities of general-purpose AI models, having a significant impact on the Union market due to their reach, or due to actual or reasonably foreseeable negative effects on public health, safety, public security, fundamental rights, or the society as a whole, that can be propagated at scale across the value chain;",
+     "octets": [
+      66915,
+      67320
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_66",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(66)",
+     "texte": "‘general-purpose AI system’ means an AI system which is based on a general-purpose AI model and which has the capability to serve a variety of purposes, both for direct use as well as for integration in other AI systems;",
+     "octets": [
+      67616,
+      67860
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_67",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(67)",
+     "texte": "‘floating-point operation’ means any mathematical operation or assignment involving floating-point numbers, which are a subset of the real numbers typically represented on computers by an integer of fixed precision scaled by an integer exponent of a fixed base;",
+     "octets": [
+      68156,
+      68441
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_3.pt_68",
+     "type": "point",
+     "parent": "art_3",
+     "numero": "(68)",
+     "texte": "‘downstream provider’ means a provider of an AI system, including a general-purpose AI system, which integrates an AI model, regardless of whether the AI model is provided by themselves and vertically integrated or provided by another entity based on contractual relations.",
+     "octets": [
+      68737,
+      69034
+     ],
+     "renvois": []
+    }
+   ],
+   "renvois": []
+  },
+  {
+   "id": "art_6",
+   "numero": "Article 6",
+   "titre": "Classification rules for high-risk AI systems",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#art_6",
+   "octets": [
+    103968,
+    113908
+   ],
+   "passages": [
+    {
+     "id": "art_6.par_1",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "1.",
+     "texte": "Irrespective of whether an AI system is placed on the market or put into service independently of the products referred to in points (a) and (b), that AI system shall be considered to be high-risk where both of the following conditions are fulfilled:",
+     "octets": [
+      104476,
+      104761
+     ],
+     "renvois": [
+      {
+       "texte": "points (a) and (b)",
+       "cible": "art_6.par_1.pt_a",
+       "statut": "interne"
+      },
+      {
+       "texte": "points (a) and (b)",
+       "cible": "art_6.par_1.pt_b",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_1.pt_a",
+     "type": "point",
+     "parent": "art_6.par_1",
+     "numero": "(a)",
+     "texte": "the AI system is intended to be used as a safety component of a product, or the AI system is itself a product, covered by the Union harmonisation legislation listed in Annex I;",
+     "octets": [
+      105063,
+      105259
+     ],
+     "renvois": [
+      {
+       "texte": "Annex I",
+       "cible": "anx_I",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_1.pt_b",
+     "type": "point",
+     "parent": "art_6.par_1",
+     "numero": "(b)",
+     "texte": "the product whose safety component pursuant to point (a) is the AI system, or the AI system itself as a product, is required to undergo a third-party conformity assessment, with a view to the placing on the market or the putting into service of that product pursuant to the Union harmonisation legislation listed in Annex I.",
+     "octets": [
+      105626,
+      105970
+     ],
+     "renvois": [
+      {
+       "texte": "point (a)",
+       "cible": "art_6.par_1.pt_a",
+       "statut": "interne"
+      },
+      {
+       "texte": "Annex I",
+       "cible": "anx_I",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_1a",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "1a.",
+     "texte": "For the purposes of this Regulation, including paragraph 1 of this Article, AI systems that are solely used for non-safety related aspects of user assistance, performance optimisation, service efficiency, automation or convenience or quality control shall not qualify as safety components.",
+     "modification": "M1",
+     "octets": [
+      106497,
+      106826
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1",
+       "cible": "art_6.par_1",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_1b",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "1b.",
+     "texte": "Notwithstanding paragraph 1a, AI systems the failure or malfunctioning of which would endanger health and safety shall qualify as safety components.",
+     "modification": "M1",
+     "octets": [
+      106969,
+      107157
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1a",
+       "cible": "art_6.par_1a",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_1c",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "1c.",
+     "texte": "A product that is required to undergo a third-party conformity assessment solely due to risks other than risks to health and safety, in particular risks relating to the distribution of radio spectrum or electromagnetic interference that do not affect health and safety, shall not be considered as fulfilling the condition in paragraph 1, point (b).",
+     "modification": "M1",
+     "octets": [
+      107300,
+      107689
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1, point (b)",
+       "cible": "art_6.par_1.pt_b",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_2",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "2.",
+     "texte": "In addition to the high-risk AI systems referred to in paragraph 1, AI systems referred to in Annex III shall be considered to be high-risk.",
+     "octets": [
+      108111,
+      108290
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1",
+       "cible": "art_6.par_1",
+       "statut": "interne"
+      },
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_3",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "3.",
+     "texte": "By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
+     "octets": [
+      108432,
+      108766
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 2",
+       "cible": "art_6.par_2",
+       "statut": "interne"
+      },
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_3.al_2",
+     "type": "alinéa",
+     "parent": "art_6.par_3",
+     "texte": "The first subparagraph shall apply where any of the following conditions is fulfilled:",
+     "octets": [
+      108810,
+      108931
+     ],
+     "renvois": [
+      {
+       "texte": "first subparagraph",
+       "cible": "art_6.par_3",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_3.al_2.pt_a",
+     "type": "point",
+     "parent": "art_6.par_3.al_2",
+     "numero": "(a)",
+     "texte": "the AI system is intended to perform a narrow procedural task;",
+     "octets": [
+      109197,
+      109279
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_6.par_3.al_2.pt_b",
+     "type": "point",
+     "parent": "art_6.par_3.al_2",
+     "numero": "(b)",
+     "texte": "the AI system is intended to improve the result of a previously completed human activity;",
+     "octets": [
+      109598,
+      109707
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_6.par_3.al_2.pt_c",
+     "type": "point",
+     "parent": "art_6.par_3.al_2",
+     "numero": "(c)",
+     "texte": "the AI system is intended to detect decision-making patterns or deviations from prior decision-making patterns and is not meant to replace or influence the previously completed human assessment, without proper human review; or",
+     "octets": [
+      110026,
+      110272
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_6.par_3.al_2.pt_d",
+     "type": "point",
+     "parent": "art_6.par_3.al_2",
+     "numero": "(d)",
+     "texte": "the AI system is intended to perform a preparatory task to an assessment relevant for the purposes of the use cases listed in Annex III.",
+     "octets": [
+      110591,
+      110747
+     ],
+     "renvois": [
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_3.al_3",
+     "type": "alinéa",
+     "parent": "art_6.par_3",
+     "texte": "Notwithstanding the first subparagraph, an AI system referred to in Annex III shall always be considered to be high-risk where the AI system performs profiling of natural persons.",
+     "octets": [
+      110819,
+      111018
+     ],
+     "renvois": [
+      {
+       "texte": "first subparagraph",
+       "cible": "art_6.par_3",
+       "statut": "interne"
+      },
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_4",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "4.",
+     "texte": "A provider who considers that an AI system referred to in Annex III is not high-risk shall document its assessment before that system is placed on the market or put into service. Such provider shall be subject to the registration obligation set out in Article 49(2). Upon request of national competent authorities, the provider shall provide the documentation of the assessment.",
+     "octets": [
+      111135,
+      111552
+     ],
+     "renvois": [
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      },
+      {
+       "texte": "Article 49(2)",
+       "cible": "art_49.par_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_5",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "5.",
+     "texte": "The Commission shall, after consulting the European Artificial Intelligence Board (the ‘Board’), and no later than 2 February 2026, provide guidelines specifying the practical implementation of this Article in line with Article 96 together with a comprehensive list of practical examples of use cases of AI systems that are high-risk and not high-risk.",
+     "octets": [
+      111694,
+      112089
+     ],
+     "renvois": [
+      {
+       "texte": "Article 96",
+       "cible": "art_96",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_6",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "6.",
+     "texte": "The Commission is empowered to adopt delegated acts in accordance with Article 97 in order to amend paragraph 3, second subparagraph, of this Article by adding new conditions to those laid down therein, or by modifying them, where there is concrete and reliable evidence of the existence of AI systems that fall under the scope of Annex III, but do not pose a significant risk of harm to the health, safety or fundamental rights of natural persons.",
+     "octets": [
+      112231,
+      112718
+     ],
+     "renvois": [
+      {
+       "texte": "Article 97",
+       "cible": "art_97",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "paragraph 3, second subparagraph",
+       "cible": "art_6.par_3.al_2",
+       "statut": "interne"
+      },
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_7",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "7.",
+     "texte": "The Commission shall adopt delegated acts in accordance with Article 97 in order to amend paragraph 3, second subparagraph, of this Article by deleting any of the conditions laid down therein, where there is concrete and reliable evidence that this is necessary to maintain the level of protection of health, safety and fundamental rights provided for by this Regulation.",
+     "octets": [
+      112860,
+      113270
+     ],
+     "renvois": [
+      {
+       "texte": "Article 97",
+       "cible": "art_97",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "paragraph 3, second subparagraph",
+       "cible": "art_6.par_3.al_2",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_6.par_8",
+     "type": "paragraphe",
+     "parent": "art_6",
+     "numero": "8.",
+     "texte": "Any amendment to the conditions laid down in paragraph 3, second subparagraph, adopted in accordance with paragraphs 6 and 7 of this Article shall not decrease the overall level of protection of health, safety and fundamental rights provided for by this Regulation and shall ensure consistency with the delegated acts adopted pursuant to Article 7(1), and take account of market and technological developments.",
+     "octets": [
+      113412,
+      113861
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 3, second subparagraph",
+       "cible": "art_6.par_3.al_2",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraphs 6 and 7",
+       "cible": "art_6.par_6",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraphs 6 and 7",
+       "cible": "art_6.par_7",
+       "statut": "interne"
+      },
+      {
+       "texte": "Article 7(1)",
+       "cible": "art_7.par_1",
+       "statut": "hors_extrait"
+      }
+     ]
+    }
+   ],
+   "renvois": []
+  },
+  {
+   "id": "art_16",
+   "numero": "Article 16",
+   "titre": "Obligations of providers of high-risk AI systems",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#art_16",
+   "octets": [
+    174051,
+    180050
+   ],
+   "passages": [
+    {
+     "id": "art_16.al_1",
+     "type": "alinéa",
+     "parent": "art_16",
+     "texte": "Providers of high-risk AI systems shall:",
+     "octets": [
+      174409,
+      174469
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_16.pt_a",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(a)",
+     "texte": "ensure that their high-risk AI systems are compliant with the requirements set out in Section 2;",
+     "octets": [
+      174735,
+      174851
+     ],
+     "renvois": [
+      {
+       "texte": "Section 2",
+       "cible": "sct_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_b",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(b)",
+     "texte": "indicate on the high-risk AI system or, where that is not possible, on its packaging or its accompanying documentation, as applicable, their name, registered trade name or registered trade mark, the address at which they can be contacted;",
+     "octets": [
+      175170,
+      175428
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_16.pt_c",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(c)",
+     "texte": "have a quality management system in place which complies with Article 17;",
+     "octets": [
+      175747,
+      175840
+     ],
+     "renvois": [
+      {
+       "texte": "Article 17",
+       "cible": "art_17",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_d",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(d)",
+     "texte": "keep the documentation referred to in Article 18;",
+     "octets": [
+      176159,
+      176228
+     ],
+     "renvois": [
+      {
+       "texte": "Article 18",
+       "cible": "art_18",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_e",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(e)",
+     "texte": "when under their control, keep the logs automatically generated by their high-risk AI systems as referred to in Article 19;",
+     "octets": [
+      176547,
+      176690
+     ],
+     "renvois": [
+      {
+       "texte": "Article 19",
+       "cible": "art_19",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_f",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(f)",
+     "texte": "ensure that the high-risk AI system undergoes the relevant conformity assessment procedure as referred to in Article 43, prior to its being placed on the market or put into service;",
+     "octets": [
+      177009,
+      177210
+     ],
+     "renvois": [
+      {
+       "texte": "Article 43",
+       "cible": "art_43",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_g",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(g)",
+     "texte": "draw up an EU declaration of conformity in accordance with Article 47;",
+     "octets": [
+      177529,
+      177619
+     ],
+     "renvois": [
+      {
+       "texte": "Article 47",
+       "cible": "art_47",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_h",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(h)",
+     "texte": "affix the CE marking to the high-risk AI system or, where that is not possible, on its packaging or its accompanying documentation, to indicate conformity with this Regulation, in accordance with Article 48;",
+     "octets": [
+      177938,
+      178165
+     ],
+     "renvois": [
+      {
+       "texte": "Article 48",
+       "cible": "art_48",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_i",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(i)",
+     "texte": "comply with the registration obligations referred to in Article 49(1);",
+     "octets": [
+      178484,
+      178574
+     ],
+     "renvois": [
+      {
+       "texte": "Article 49(1)",
+       "cible": "art_49.par_1",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_j",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(j)",
+     "texte": "take the necessary corrective actions and provide information as required in Article 20;",
+     "octets": [
+      178893,
+      179001
+     ],
+     "renvois": [
+      {
+       "texte": "Article 20",
+       "cible": "art_20",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_k",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(k)",
+     "texte": "upon a reasoned request of a national competent authority, demonstrate the conformity of the high-risk AI system with the requirements set out in Section 2;",
+     "octets": [
+      179320,
+      179496
+     ],
+     "renvois": [
+      {
+       "texte": "Section 2",
+       "cible": "sct_2",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_16.pt_l",
+     "type": "point",
+     "parent": "art_16",
+     "numero": "(l)",
+     "texte": "ensure that the high-risk AI system complies with accessibility requirements in accordance with Directives (EU) 2016/2102 and (EU) 2019/882.",
+     "octets": [
+      179815,
+      179975
+     ],
+     "renvois": [
+      {
+       "texte": "Directives (EU) 2016/2102 and (EU) 2019/882",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directives (EU) 2016/2102 and (EU) 2019/882"
+      }
+     ]
+    }
+   ],
+   "renvois": []
+  },
+  {
+   "id": "art_26",
+   "numero": "Article 26",
+   "titre": "Obligations of deployers of high-risk AI systems",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#art_26",
+   "octets": [
+    225767,
+    236041
+   ],
+   "passages": [
+    {
+     "id": "art_26.par_1",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "1.",
+     "texte": "Deployers of high-risk AI systems shall take appropriate technical and organisational measures to ensure they use such systems in accordance with the instructions for use accompanying the systems, pursuant to paragraphs 3 and 6.",
+     "octets": [
+      226223,
+      226490
+     ],
+     "renvois": [
+      {
+       "texte": "paragraphs 3 and 6",
+       "cible": "art_26.par_3",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraphs 3 and 6",
+       "cible": "art_26.par_6",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_2",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "2.",
+     "texte": "Deployers shall assign human oversight to natural persons who have the necessary competence, training and authority, as well as the necessary support.",
+     "octets": [
+      226632,
+      226821
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_3",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "3.",
+     "texte": "The obligations set out in paragraphs 1 and 2, are without prejudice to other deployer obligations under Union or national law and to the deployer’s freedom to organise its own resources and activities for the purpose of implementing the human oversight measures indicated by the provider.",
+     "octets": [
+      226963,
+      227293
+     ],
+     "renvois": [
+      {
+       "texte": "paragraphs 1 and 2",
+       "cible": "art_26.par_1",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraphs 1 and 2",
+       "cible": "art_26.par_2",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_4",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "4.",
+     "texte": "Without prejudice to paragraphs 1 and 2, to the extent the deployer exercises control over the input data, that deployer shall ensure that input data is relevant and sufficiently representative in view of the intended purpose of the high-risk AI system.",
+     "octets": [
+      227435,
+      227727
+     ],
+     "renvois": [
+      {
+       "texte": "paragraphs 1 and 2",
+       "cible": "art_26.par_1",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraphs 1 and 2",
+       "cible": "art_26.par_2",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_5",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "5.",
+     "texte": "Deployers shall monitor the operation of the high-risk AI system on the basis of the instructions for use and, where relevant, inform providers in accordance with Article 72. Where deployers have reason to consider that the use of the high-risk AI system in accordance with the instructions may result in that AI system presenting a risk within the meaning of Article 79(1), they shall, without undue delay, inform the provider or distributor and the relevant market surveillance authority, and shall suspend the use of that system. Where deployers have identified a serious incident, they shall also immediately inform first the provider, and then the importer or distributor and the relevant market surveillance authorities of that incident. If the deployer is not able to reach the provider, Article 73 shall apply mutatis mutandis. This obligation shall not cover sensitive operational data of deployers of AI systems which are law enforcement authorities.",
+     "octets": [
+      227869,
+      228897
+     ],
+     "renvois": [
+      {
+       "texte": "Article 72",
+       "cible": "art_72",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Article 79(1)",
+       "cible": "art_79.par_1",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Article 73",
+       "cible": "art_73",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_5.al_2",
+     "type": "alinéa",
+     "parent": "art_26.par_5",
+     "texte": "For deployers that are financial institutions subject to requirements regarding their internal governance, arrangements or processes under Union financial services law, the monitoring obligation set out in the first subparagraph shall be deemed to be fulfilled by complying with the rules on internal governance arrangements, processes and mechanisms pursuant to the relevant financial service law.",
+     "octets": [
+      228941,
+      229359
+     ],
+     "renvois": [
+      {
+       "texte": "first subparagraph",
+       "cible": "art_26.par_5",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_6",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "6.",
+     "texte": "Deployers of high-risk AI systems shall keep the logs automatically generated by that high-risk AI system to the extent such logs are under their control, for a period appropriate to the intended purpose of the high-risk AI system, of at least six months, unless provided otherwise in applicable Union or national law, in particular in Union law on the protection of personal data.",
+     "octets": [
+      229476,
+      229896
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_6.al_2",
+     "type": "alinéa",
+     "parent": "art_26.par_6",
+     "texte": "Deployers that are financial institutions subject to requirements regarding their internal governance, arrangements or processes under Union financial services law shall maintain the logs as part of the documentation kept pursuant to the relevant Union financial service law.",
+     "octets": [
+      229940,
+      230235
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_7",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "7.",
+     "texte": "Before putting into service or using a high-risk AI system at the workplace, deployers who are employers shall inform workers’ representatives and the affected workers that they will be subject to the use of the high-risk AI system. This information shall be provided, where applicable, in accordance with the rules and procedures laid down in Union and national law and practice on information of workers and their representatives.",
+     "octets": [
+      230352,
+      230825
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_8",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "8.",
+     "texte": "Deployers of high-risk AI systems that are public authorities, or Union institutions, bodies, offices or agencies shall comply with the registration obligations referred to in Article 49. When such deployers find that the high-risk AI system that they envisage using has not been registered in the EU database referred to in Article 71, they shall not use that system and shall inform the provider or the distributor.",
+     "octets": [
+      230967,
+      231423
+     ],
+     "renvois": [
+      {
+       "texte": "Article 49",
+       "cible": "art_49",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Article 71",
+       "cible": "art_71",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_9",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "9.",
+     "texte": "Where applicable, deployers of high-risk AI systems shall use the information provided under Article 13 of this Regulation to comply with their obligation to carry out a data protection impact assessment under Article 35 of Regulation (EU) 2016/679 or Article 27 of Directive (EU) 2016/680.",
+     "octets": [
+      231565,
+      231894
+     ],
+     "renvois": [
+      {
+       "texte": "Article 13",
+       "cible": "art_13",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Article 35 of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      },
+      {
+       "texte": "Article 27 of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_10",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "10.",
+     "texte": "Without prejudice to Directive (EU) 2016/680, in the framework of an investigation for the targeted search of a person suspected or convicted of having committed a criminal offence, the deployer of a high-risk AI system for post-remote biometric identification shall request an authorisation, ex ante, or without undue delay and no later than 48 hours, by a judicial authority or an administrative authority whose decision is binding and subject to judicial review, for the use of that system, except when it is used for the initial identification of a potential suspect based on objective and verifiable facts directly linked to the offence. Each use shall be limited to what is strictly necessary for the investigation of a specific criminal offence.",
+     "octets": [
+      232037,
+      232857
+     ],
+     "renvois": [
+      {
+       "texte": "Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_10.al_2",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "If the authorisation requested pursuant to the first subparagraph is rejected, the use of the post-remote biometric identification system linked to that requested authorisation shall be stopped with immediate effect and the personal data linked to the use of the high-risk AI system for which the authorisation was requested shall be deleted.",
+     "octets": [
+      232901,
+      233263
+     ],
+     "renvois": [
+      {
+       "texte": "first subparagraph",
+       "cible": "art_26.par_10",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_10.al_3",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "In no case shall such high-risk AI system for post-remote biometric identification be used for law enforcement purposes in an untargeted way, without any link to a criminal offence, a criminal proceeding, a genuine and present or genuine and foreseeable threat of a criminal offence, or the search for a specific missing person. It shall be ensured that no decision that produces an adverse legal effect on a person may be taken by the law enforcement authorities based solely on the output of such post-remote biometric identification systems.",
+     "octets": [
+      233282,
+      233846
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_10.al_4",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "This paragraph is without prejudice to Article 9 of Regulation (EU) 2016/679 and Article 10 of Directive (EU) 2016/680 for the processing of biometric data.",
+     "octets": [
+      233865,
+      234041
+     ],
+     "renvois": [
+      {
+       "texte": "Article 9 of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      },
+      {
+       "texte": "Article 10 of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_10.al_5",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "Regardless of the purpose or deployer, each use of such high-risk AI systems shall be documented in the relevant police file and shall be made available to the relevant market surveillance authority and the national data protection authority upon request, excluding the disclosure of sensitive operational data related to law enforcement. This subparagraph shall be without prejudice to the powers conferred by Directive (EU) 2016/680 on supervisory authorities.",
+     "octets": [
+      234060,
+      234542
+     ],
+     "renvois": [
+      {
+       "texte": "Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_10.al_6",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "Deployers shall submit annual reports to the relevant market surveillance and national data protection authorities on their use of post-remote biometric identification systems, excluding the disclosure of sensitive operational data related to law enforcement. The reports may be aggregated to cover more than one deployment.",
+     "octets": [
+      234561,
+      234905
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_10.al_7",
+     "type": "alinéa",
+     "parent": "art_26.par_10",
+     "texte": "Member States may introduce, in accordance with Union law, more restrictive laws on the use of post-remote biometric identification systems.",
+     "octets": [
+      234924,
+      235084
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_26.par_11",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "11.",
+     "texte": "Without prejudice to Article 50 of this Regulation, deployers of high-risk AI systems referred to in Annex III that make decisions or assist in making decisions related to natural persons shall inform the natural persons that they are subject to the use of the high-risk AI system. For high-risk AI systems used for law enforcement purposes Article 13 of Directive (EU) 2016/680 shall apply.",
+     "octets": [
+      235202,
+      235632
+     ],
+     "renvois": [
+      {
+       "texte": "Article 50",
+       "cible": "art_50",
+       "statut": "hors_extrait"
+      },
+      {
+       "texte": "Annex III",
+       "cible": "anx_III",
+       "statut": "interne"
+      },
+      {
+       "texte": "Article 13 of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "art_26.par_12",
+     "type": "paragraphe",
+     "parent": "art_26",
+     "numero": "12.",
+     "texte": "Deployers shall cooperate with the relevant competent authorities in any action those authorities take in relation to the high-risk AI system in order to implement this Regulation.",
+     "octets": [
+      235775,
+      235994
+     ],
+     "renvois": []
+    }
+   ],
+   "renvois": []
+  },
+  {
+   "id": "art_27",
+   "numero": "Article 27",
+   "titre": "Fundamental rights impact assessment for high-risk AI systems",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#art_27",
+   "octets": [
+    236057,
+    243523
+   ],
+   "passages": [
+    {
+     "id": "art_27.par_1",
+     "type": "paragraphe",
+     "parent": "art_27",
+     "numero": "1.",
+     "texte": "Prior to deploying a high-risk AI system referred to in Article 6(2), with the exception of high-risk AI systems intended to be used in the area listed in point 2 of Annex III, deployers that are bodies governed by public law, or are private entities providing public services, and deployers of high-risk AI systems referred to in points 5 (b) and (c) of Annex III, shall perform an assessment of the impact on fundamental rights that the use of such system may produce. For that purpose, deployers shall perform an assessment consisting of:",
+     "octets": [
+      236584,
+      237160
+     ],
+     "renvois": [
+      {
+       "texte": "Article 6(2)",
+       "cible": "art_6.par_2",
+       "statut": "interne"
+      },
+      {
+       "texte": "point 2 of Annex III",
+       "cible": "anx_III.pt_2",
+       "statut": "interne"
+      },
+      {
+       "texte": "points 5 (b) and (c) of Annex III",
+       "cible": "anx_III.pt_5.pt_b",
+       "statut": "interne"
+      },
+      {
+       "texte": "points 5 (b) and (c) of Annex III",
+       "cible": "anx_III.pt_5.pt_c",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_27.par_1.pt_a",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(a)",
+     "texte": "a description of the deployer’s processes in which the high-risk AI system will be used in line with its intended purpose;",
+     "octets": [
+      237462,
+      237606
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_27.par_1.pt_b",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(b)",
+     "texte": "a description of the period of time within which, and the frequency with which, each high-risk AI system is intended to be used;",
+     "octets": [
+      237973,
+      238121
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_27.par_1.pt_c",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(c)",
+     "texte": "the categories of natural persons and groups likely to be affected by its use in the specific context;",
+     "octets": [
+      238488,
+      238610
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_27.par_1.pt_d",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(d)",
+     "texte": "the specific risks of harm likely to have an impact on the categories of natural persons or groups of persons identified pursuant to point (c) of this paragraph, taking into account the information given by the provider pursuant to Article 13;",
+     "octets": [
+      238977,
+      239240
+     ],
+     "renvois": [
+      {
+       "texte": "point (c)",
+       "cible": "art_27.par_1.pt_c",
+       "statut": "interne"
+      },
+      {
+       "texte": "Article 13",
+       "cible": "art_13",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_27.par_1.pt_e",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(e)",
+     "texte": "a description of the implementation of human oversight measures, according to the instructions for use;",
+     "octets": [
+      239607,
+      239730
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_27.par_1.pt_f",
+     "type": "point",
+     "parent": "art_27.par_1",
+     "numero": "(f)",
+     "texte": "the measures to be taken in the case of the materialisation of those risks, including the arrangements for internal governance and complaint mechanisms.",
+     "octets": [
+      240097,
+      240269
+     ],
+     "renvois": []
+    },
+    {
+     "id": "art_27.par_2",
+     "type": "paragraphe",
+     "parent": "art_27",
+     "numero": "2.",
+     "texte": "The obligation laid down in paragraph 1 applies to the first use of the high-risk AI system. The deployer may, in similar cases, rely on previously conducted fundamental rights impact assessments or existing impact assessments carried out by provider. If, during the use of the high-risk AI system, the deployer considers that any of the elements listed in paragraph 1 has changed or is no longer up to date, the deployer shall take the necessary steps to update the information.",
+     "octets": [
+      240504,
+      241022
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1",
+       "cible": "art_27.par_1",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraph 1",
+       "cible": "art_27.par_1",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_27.par_3",
+     "type": "paragraphe",
+     "parent": "art_27",
+     "numero": "3.",
+     "texte": "Once the assessment referred to in paragraph 1 of this Article has been performed, the deployer shall notify the market surveillance authority of its results, submitting the filled-out template referred to in paragraph 5 of this Article as part of the notification. In the case referred to in Article 46(1), deployers may be exempt from that obligation to notify.",
+     "octets": [
+      241164,
+      241566
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 1",
+       "cible": "art_27.par_1",
+       "statut": "interne"
+      },
+      {
+       "texte": "paragraph 5",
+       "cible": "art_27.par_5",
+       "statut": "interne"
+      },
+      {
+       "texte": "Article 46(1)",
+       "cible": "art_46.par_1",
+       "statut": "hors_extrait"
+      }
+     ]
+    },
+    {
+     "id": "art_27.par_4",
+     "type": "paragraphe",
+     "parent": "art_27",
+     "numero": "4.",
+     "texte": "If any of the obligations laid down in this Article is already met through the data protection impact assessment conducted pursuant to Article 35 of Regulation (EU) 2016/679 or Article 27 of Directive (EU) 2016/680, the deployer may, when conducting the fundamental rights impact assessment referred to in paragraph 1 of this Article, include cross-references to the relevant sections of that data protection impact assessment or include relevant parts thereof in the fundamental rights impact assessment.",
+     "modification": "M1",
+     "octets": [
+      241999,
+      242546
+     ],
+     "renvois": [
+      {
+       "texte": "Article 35 of Regulation (EU) 2016/679",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Regulation (EU) 2016/679"
+      },
+      {
+       "texte": "Article 27 of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      },
+      {
+       "texte": "paragraph 1",
+       "cible": "art_27.par_1",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "art_27.par_5",
+     "type": "paragraphe",
+     "parent": "art_27",
+     "numero": "5.",
+     "texte": "The AI Office shall develop a template for a questionnaire, including through an automated tool, to facilitate deployers in complying with their obligations under this Article in a simplified manner. This template shall, where relevant, give deployers the possibility to include cross-references to the relevant sections of the data protection impact assessment or include relevant parts thereof in the fundamental rights impact assessment pursuant to paragraph 4.",
+     "modification": "M1",
+     "octets": [
+      242688,
+      243196
+     ],
+     "renvois": [
+      {
+       "texte": "paragraph 4",
+       "cible": "art_27.par_4",
+       "statut": "interne"
+      }
+     ]
+    }
+   ],
+   "renvois": []
+  },
+  {
+   "id": "anx_III",
+   "numero": "ANNEX III",
+   "titre": "High-risk AI systems referred to in Article 6(2)",
+   "lien": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng#anx_III",
+   "octets": [
+    738178,
+    755463
+   ],
+   "passages": [
+    {
+     "id": "anx_III.al_1",
+     "type": "alinéa",
+     "parent": "anx_III",
+     "texte": "High-risk AI systems pursuant to Article 6(2) are the AI systems listed in any of the following areas:",
+     "octets": [
+      738560,
+      738682
+     ],
+     "renvois": [
+      {
+       "texte": "Article 6(2)",
+       "cible": "art_6.par_2",
+       "statut": "interne"
+      }
+     ]
+    },
+    {
+     "id": "anx_III.pt_1",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "1.",
+     "texte": "Biometrics, in so far as their use is permitted under relevant Union or national law:",
+     "octets": [
+      738893,
+      738998
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_1.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_1",
+     "numero": "(a)",
+     "texte": "remote biometric identification systems.",
+     "octets": [
+      739246,
+      739306
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_1.pt_a.al_2",
+     "type": "alinéa",
+     "parent": "anx_III.pt_1.pt_a",
+     "texte": "This shall not include AI systems intended to be used for biometric verification the sole purpose of which is to confirm that a specific natural person is the person he or she claims to be;",
+     "octets": [
+      739328,
+      739537
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_1.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_1",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used for biometric categorisation, according to sensitive or protected attributes or characteristics based on the inference of those attributes or characteristics;",
+     "octets": [
+      739832,
+      740041
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_1.pt_c",
+     "type": "point",
+     "parent": "anx_III.pt_1",
+     "numero": "(c)",
+     "texte": "AI systems intended to be used for emotion recognition.",
+     "octets": [
+      740336,
+      740411
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_2",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "2.",
+     "texte": "Critical infrastructure: AI systems intended to be used as safety components in the management and operation of critical digital infrastructure, road traffic, or in the supply of water, gas, heating or electricity.",
+     "octets": [
+      740704,
+      740938
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_3",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "3.",
+     "texte": "Education and vocational training:",
+     "octets": [
+      741184,
+      741238
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_3.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_3",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used to determine access or admission or to assign natural persons to educational and vocational training institutions at all levels;",
+     "octets": [
+      741486,
+      741665
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_3.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_3",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used to evaluate learning outcomes, including when those outcomes are used to steer the learning process of natural persons in educational and vocational training institutions at all levels;",
+     "octets": [
+      741960,
+      742196
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_3.pt_c",
+     "type": "point",
+     "parent": "anx_III.pt_3",
+     "numero": "(c)",
+     "texte": "AI systems intended to be used for the purpose of assessing the appropriate level of education that an individual will receive or will be able to access, in the context of or within educational and vocational training institutions at all levels;",
+     "octets": [
+      742491,
+      742756
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_3.pt_d",
+     "type": "point",
+     "parent": "anx_III.pt_3",
+     "numero": "(d)",
+     "texte": "AI systems intended to be used for monitoring and detecting prohibited behaviour of students during tests in the context of or within educational and vocational training institutions at all levels.",
+     "octets": [
+      743051,
+      743268
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_4",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "4.",
+     "texte": "Employment, workers’ management and access to self-employment:",
+     "octets": [
+      743561,
+      743645
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_4.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_4",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used for the recruitment or selection of natural persons, in particular to place targeted job advertisements, to analyse and filter job applications, and to evaluate candidates;",
+     "octets": [
+      743893,
+      744116
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_4.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_4",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used to make decisions affecting terms of work-related relationships, the promotion or termination of work-related contractual relationships, to allocate tasks based on individual behaviour or personal traits or characteristics or to monitor and evaluate the performance and behaviour of persons in such relationships.",
+     "octets": [
+      744411,
+      744775
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_5",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "5.",
+     "texte": "Access to and enjoyment of essential private services and essential public services and benefits:",
+     "octets": [
+      745068,
+      745185
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_5.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_5",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used by public authorities or on behalf of public authorities to evaluate the eligibility of natural persons for essential public assistance benefits and services, including healthcare services, as well as to grant, reduce, revoke, or reclaim such benefits and services;",
+     "octets": [
+      745433,
+      745749
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_5.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_5",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used to evaluate the creditworthiness of natural persons or establish their credit score, with the exception of AI systems used for the purpose of detecting financial fraud;",
+     "octets": [
+      746044,
+      746263
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_5.pt_c",
+     "type": "point",
+     "parent": "anx_III.pt_5",
+     "numero": "(c)",
+     "texte": "AI systems intended to be used for risk assessment and pricing in relation to natural persons in the case of life and health insurance;",
+     "octets": [
+      746558,
+      746713
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_5.pt_d",
+     "type": "point",
+     "parent": "anx_III.pt_5",
+     "numero": "(d)",
+     "texte": "AI systems intended to evaluate and classify emergency calls by natural persons or to be used to dispatch, or to establish priority in the dispatching of, emergency first response services, including by police, firefighters and medical aid, as well as of emergency healthcare patient triage systems.",
+     "octets": [
+      747008,
+      747327
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_6",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "6.",
+     "texte": "Law enforcement, in so far as their use is permitted under relevant Union or national law:",
+     "octets": [
+      747620,
+      747730
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_6.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_6",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used by or on behalf of law enforcement authorities, or by Union institutions, bodies, offices or agencies in support of law enforcement authorities or on their behalf to assess the risk of a natural person becoming the victim of criminal offences;",
+     "octets": [
+      747978,
+      748272
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_6.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_6",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used by or on behalf of law enforcement authorities or by Union institutions, bodies, offices or agencies in support of law enforcement authorities as polygraphs or similar tools;",
+     "octets": [
+      748567,
+      748792
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_6.pt_c",
+     "type": "point",
+     "parent": "anx_III.pt_6",
+     "numero": "(c)",
+     "texte": "AI systems intended to be used by or on behalf of law enforcement authorities, or by Union institutions, bodies, offices or agencies, in support of law enforcement authorities to evaluate the reliability of evidence in the course of the investigation or prosecution of criminal offences;",
+     "octets": [
+      749087,
+      749394
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_6.pt_d",
+     "type": "point",
+     "parent": "anx_III.pt_6",
+     "numero": "(d)",
+     "texte": "AI systems intended to be used by law enforcement authorities or on their behalf or by Union institutions, bodies, offices or agencies in support of law enforcement authorities for assessing the risk of a natural person offending or re-offending not solely on the basis of the profiling of natural persons as referred to in Article 3(4) of Directive (EU) 2016/680, or to assess personality traits and characteristics or past criminal behaviour of natural persons or groups;",
+     "octets": [
+      749689,
+      750182
+     ],
+     "renvois": [
+      {
+       "texte": "Article 3(4) of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "anx_III.pt_6.pt_e",
+     "type": "point",
+     "parent": "anx_III.pt_6",
+     "numero": "(e)",
+     "texte": "AI systems intended to be used by or on behalf of law enforcement authorities or by Union institutions, bodies, offices or agencies in support of law enforcement authorities for the profiling of natural persons as referred to in Article 3(4) of Directive (EU) 2016/680 in the course of the detection, investigation or prosecution of criminal offences.",
+     "octets": [
+      750477,
+      750848
+     ],
+     "renvois": [
+      {
+       "texte": "Article 3(4) of Directive (EU) 2016/680",
+       "cible": null,
+       "statut": "hors_extrait",
+       "acte": "Directive (EU) 2016/680"
+      }
+     ]
+    },
+    {
+     "id": "anx_III.pt_7",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "7.",
+     "texte": "Migration, asylum and border control management, in so far as their use is permitted under relevant Union or national law:",
+     "octets": [
+      751141,
+      751283
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_7.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_7",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used by or on behalf of competent public authorities or by Union institutions, bodies, offices or agencies as polygraphs or similar tools;",
+     "octets": [
+      751531,
+      751715
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_7.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_7",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used by or on behalf of competent public authorities or by Union institutions, bodies, offices or agencies to assess a risk, including a security risk, a risk of irregular migration, or a health risk, posed by a natural person who intends to enter or who has entered into the territory of a Member State;",
+     "octets": [
+      752010,
+      752360
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_7.pt_c",
+     "type": "point",
+     "parent": "anx_III.pt_7",
+     "numero": "(c)",
+     "texte": "AI systems intended to be used by or on behalf of competent public authorities or by Union institutions, bodies, offices or agencies to assist competent public authorities for the examination of applications for asylum, visa or residence permits and for associated complaints with regard to the eligibility of the natural persons applying for a status, including related assessments of the reliability of evidence;",
+     "octets": [
+      752655,
+      753089
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_7.pt_d",
+     "type": "point",
+     "parent": "anx_III.pt_7",
+     "numero": "(d)",
+     "texte": "AI systems intended to be used by or on behalf of competent public authorities, or by Union institutions, bodies, offices or agencies, in the context of migration, asylum or border control management, for the purpose of detecting, recognising or identifying natural persons, with the exception of the verification of travel documents.",
+     "octets": [
+      753384,
+      753738
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_8",
+     "type": "point",
+     "parent": "anx_III",
+     "numero": "8.",
+     "texte": "Administration of justice and democratic processes:",
+     "octets": [
+      754031,
+      754102
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_8.pt_a",
+     "type": "point",
+     "parent": "anx_III.pt_8",
+     "numero": "(a)",
+     "texte": "AI systems intended to be used by a judicial authority or on their behalf to assist a judicial authority in researching and interpreting facts and the law and in applying the law to a concrete set of facts, or to be used in a similar way in alternative dispute resolution;",
+     "octets": [
+      754350,
+      754642
+     ],
+     "renvois": []
+    },
+    {
+     "id": "anx_III.pt_8.pt_b",
+     "type": "point",
+     "parent": "anx_III.pt_8",
+     "numero": "(b)",
+     "texte": "AI systems intended to be used for influencing the outcome of an election or referendum or the voting behaviour of natural persons in the exercise of their vote in elections or referenda. This does not include AI systems to the output of which natural persons are not directly exposed, such as tools used to organise, optimise or structure political campaigns from an administrative or logistical point of view.",
+     "octets": [
+      754937,
+      755368
+     ],
+     "renvois": []
+    }
+   ],
+   "renvois": [
+    {
+     "texte": "Article 6(2)",
+     "cible": "art_6.par_2",
+     "statut": "interne"
+    }
+   ]
+  }
+ ]
+}

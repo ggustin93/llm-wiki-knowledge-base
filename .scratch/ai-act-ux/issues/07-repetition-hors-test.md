@@ -12,3 +12,8 @@ Blocked by: 06
 - [ ] Vérifier qu’une réussite exige une conclusion exacte et complète dans le délai avec les références nécessaires. Les abandons et dépassements des tâches décidables restent au dénominateur. Compter les abstentions justifiées séparément.
 - [ ] Figer et dater les consignes, le délai, la grille, l’ordre, les versions et les modalités de traitement des données. Consigner les corrections de répétition et revérifier les points corrigés.
 - [ ] Produire un bilan fonctionnel distinguant les simulations de toute observation humaine. Ne faire aucune affirmation de gain UX à ce stade.
+
+## Comments
+
+- 2026-12-30 — Revue de code des tickets 01 à 03, à reprendre ici : `exemples-dev.md` contient quatre exemples de développement et une tâche d'entraînement que l'outil de contrôle ne distingue pas ; désigner la tâche d'entraînement au moment de figer le protocole.
+- 2026-12-30 — Reporté par décision de l'humain : étape ultérieure et souhaitable, après la livraison du prototype (spec, « Livraison en deux temps »). Quatre lecteurs au minimum au lieu de huit.

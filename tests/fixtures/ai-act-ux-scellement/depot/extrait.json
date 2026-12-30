@@ -1,0 +1,43 @@
+{
+ "unites": [
+  {
+   "id": "art_1",
+   "passages": [
+    {
+     "id": "art_1.par_1",
+     "texte": "Texte inventé art_1.par_1."
+    },
+    {
+     "id": "art_1.par_2",
+     "texte": "Texte inventé art_1.par_2."
+    }
+   ]
+  },
+  {
+   "id": "art_2",
+   "passages": [
+    {
+     "id": "art_2.pt_1",
+     "texte": "Texte inventé art_2.pt_1."
+    },
+    {
+     "id": "art_2.pt_2",
+     "texte": "Texte inventé art_2.pt_2."
+    }
+   ]
+  },
+  {
+   "id": "art_3",
+   "passages": [
+    {
+     "id": "art_3.par_1",
+     "texte": "Texte inventé art_3.par_1."
+    },
+    {
+     "id": "art_3.par_1.pt_a",
+     "texte": "Texte inventé art_3.par_1.pt_a."
+    }
+   ]
+  }
+ ]
+}

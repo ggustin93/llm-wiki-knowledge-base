@@ -1,0 +1,38 @@
+{
+ "date": "2026-12-30T13:45:06+00:00",
+ "questions": {
+  "fichier": "taches.md",
+  "sha256": "e54a1c3db3b6f645814f76155ce7570aee34b16a04a15711a3d75888ee08ef93"
+ },
+ "corrige": {
+  "fichier": "corrige.md",
+  "sha256": "2af04eef05622f05b55e095d603e2aa722faef42d29e4254359131a48fbfcdca"
+ },
+ "corpus": {
+  "fichier": "manifeste.json",
+  "sha256": "102f496cb06bc0f1fc9e56e4c01b6d91fc83e5f60210e4aecba32ed1f205d9da"
+ },
+ "extrait": {
+  "fichier": "extrait.json",
+  "sha256": "dfd4cae07be33779a869c489bfbfea91f49245d5d964867be07aea815ad5e7bd"
+ },
+ "verification": {
+  "fichier": "verification.md",
+  "sha256": "86772fbccd2e2108852261a194c0b70194e4c947a75b6b0865e2106b10d7ac31"
+ },
+ "statut": "LLM",
+ "taches": [
+  "T-JYQL",
+  "T-RLMJ",
+  "T-NLDY",
+  "T-6J7R",
+  "T-6REC",
+  "T-3PEC",
+  "T-XHTN",
+  "T-3ZWX",
+  "T-E9BF",
+  "T-QZTB",
+  "T-6J5K",
+  "T-E44T"
+ ]
+}

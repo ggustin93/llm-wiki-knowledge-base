@@ -11,3 +11,7 @@ Blocked by: 03, 04
 - [ ] Chaque citation précise ouvre le bon paragraphe. Depuis ce paragraphe, afficher une seule fois chaque synthèse qui le cite et atteindre la citation correspondante. Une référence globale ne crée pas de lien vers un paragraphe particulier.
 - [ ] Vérifier le parcours complet au clavier et sur écran étroit, y compris le retour à la même recherche, le focus, les passages sans synthèse et les numéros de paragraphes identiques dans des articles différents.
 - [ ] Sur les mêmes requêtes de développement, A et B rendent les mêmes passages dans le même ordre. A ne donne aucun accès aux synthèses. Aucune réponse n’est générée à la consultation.
+
+## Comments
+
+- 2026-12-30 — Revue de code des tickets 01 à 03, à reprendre ici : le parcours B réutilise la classe `Recherche` du lecteur et sa collection limitée aux passages, sans y ajouter les synthèses, pour que A et B rendent les mêmes passages dans le même ordre ; le seuil de similarité, s'il est gardé, est le même dans les deux parcours.

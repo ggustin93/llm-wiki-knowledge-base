@@ -1,0 +1,102 @@
+:root {
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #17213a;
+  --bleu: #3449c8;
+  --gris: #56627b;
+  --trait: #dde2ec;
+  --fond: #f2f5ff;
+  scroll-padding-top: 76px;
+}
+body { margin: 0 }
+a { color: var(--bleu); text-underline-offset: 3px }
+:focus-visible { outline: 3px solid #718bfa; outline-offset: 3px }
+h1 { font-size: 28px; line-height: 1.25; margin: 28px 0 16px }
+h1 span { font-size: 20px; font-weight: 500 }
+h2 { font-size: 20px; line-height: 1.3 }
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  padding: 4px max(20px, calc((100vw - 1140px) / 2));
+  background: white;
+  border-bottom: 1px solid var(--trait);
+  font-size: 16px;
+}
+header a { display: inline-flex; align-items: center; min-height: 44px }
+.marque { color: inherit; font-weight: 650; text-decoration: none; margin-right: auto }
+
+.colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 48px;
+  max-width: 1140px;
+  margin: auto;
+  padding: 0 20px 60px;
+}
+#avis {
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: var(--fond);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#avis p { margin: 0 }
+#avis p + p { margin-top: 6px }
+
+form { display: flex; flex-wrap: wrap; gap: 8px }
+form label { flex-basis: 100%; color: var(--gris); font-size: 15px }
+form input, form button { font: inherit; min-height: 46px; box-sizing: border-box; border-radius: 8px }
+form input { flex: 1; min-width: 0; padding: 0 14px; border: 1px solid #7d89a3; color: inherit }
+form button { padding: 0 20px; border: 0; background: var(--bleu); color: white; cursor: pointer }
+ol { padding: 0; list-style: none }
+ol li { padding: 14px 0; border-top: 1px solid var(--trait) }
+ol p { margin: 4px 0 0; overflow-wrap: anywhere }
+.resultat, .disposition { font-weight: 600 }
+.non-resolu { font-style: italic }
+.proches { color: var(--gris); font-size: 15px }
+
+.passage { margin: 0 0 4px; padding: 6px 12px; border-left: 4px solid transparent; overflow-wrap: break-word }
+.passage p { margin: 0 }
+.n1 { margin-left: 26px }
+.n2 { margin-left: 52px }
+.n3 { margin-left: 78px }
+.numero { font-weight: 600 }
+.marque-m { color: var(--gris); font-size: 14px }
+.direct { display: inline-block; min-width: 24px; text-align: center; text-decoration: none }
+.renvois { font-size: 15px; color: var(--gris) }
+.renvois a { display: inline-block }
+.passage:target { background: var(--fond); border-color: var(--bleu) }
+.passage .suite { display: none }
+.passage:target .suite { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; font-size: 15px }
+
+#sommaire { font-size: 15px; line-height: 1.45 }
+#sommaire ul { list-style: none; padding: 0 }
+#sommaire > ul > li { padding: 10px 0; border-top: 1px solid var(--trait) }
+#sommaire summary { padding: 6px 0; color: var(--gris); cursor: pointer }
+#sommaire li li a { display: block; padding: 4px 0 4px 14px; color: inherit; text-decoration: none }
+#sommaire li li a:hover { text-decoration: underline }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (min-width: 901px) {
+  #sommaire { position: sticky; top: 54px; max-height: calc(100vh - 54px); overflow: auto; align-self: start; padding: 0 6px }
+}
+/* Sur écran étroit, la table des matières suit le texte ; l'en-tête y mène. */
+@media (max-width: 900px) {
+  .colonnes { display: block }
+  #sommaire { margin-top: 40px }
+  #sommaire li li a { padding-block: 10px }
+}
+@media (max-width: 480px) {
+  :root { font-size: 16px; scroll-padding-top: 64px }
+  header { gap: 0 14px; font-size: 14px }
+  .marque span { display: none }
+  .n1 { margin-left: 14px }
+  .n2 { margin-left: 28px }
+  .n3 { margin-left: 42px }
+}
