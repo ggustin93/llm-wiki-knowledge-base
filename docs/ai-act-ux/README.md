@@ -10,7 +10,7 @@ Six units of the [English EUR-Lex consolidation of 27 July 2026](https://eur-lex
 
 **Absence from the extract says nothing about the rest of the law.** The recitals, the other articles and annexes, the amending acts and the other acts cited are not included. Nor are the notes at the top of the page. The extract does not say when an obligation starts to apply. It is a consolidated version, for documentation only: only the text published in the Official Journal is authentic.
 
-Both journeys of the pilot must display the version (consolidation of 27 July 2026) and these limits.
+Both journeys of the [reader](lecteur/README.md) display the version (consolidation of 27 July 2026) and these limits: A has the legal text only, B adds the wiki below.
 
 The text is that of the archive, errors included (“carried out by provider”, Article 27(2)). The only changes are that HTML layout whitespace is reduced to a single space and spacing around numbers is removed. Non-breaking spaces remain.
 

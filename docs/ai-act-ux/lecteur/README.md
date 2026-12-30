@@ -1,11 +1,12 @@
-# Reference reader (journey A)
+# Reader (journeys A and B)
 
-Search and read the [frozen extract](../README.md) of the AI Act, with no wiki and no generated answers. The reader displays passages exactly as they appear in [extrait.json](../extrait.json). Its interface is in British English, like the extract; command-line messages are in French.
+Search and read the [frozen extract](../README.md) of the AI Act, with no generated answers. Journey A has the legal text only. Journey B adds the pages of a [wiki](../ingestion.md), linked to the passages they cite. The reader displays passages exactly as they appear in [extrait.json](../extrait.json). Its interface is in British English, like the extract; command-line messages are in French.
 
 With Python 3.9 or later and [qmd](https://github.com/tobi/qmd) (tried with version 2.9.0), from the repository root:
 
 ```sh
-python3 -I docs/ai-act-ux/lecteur/serve.py
+python3 -I docs/ai-act-ux/lecteur/serve.py                                               # journey A
+python3 -I docs/ai-act-ux/lecteur/serve.py --port 8790 --base ~/orca/data/ai-act-base    # journey B
 ```
 
 Open <http://127.0.0.1:8789> (`--port` changes the port, `--extrait` reads another file in the same format). On first use, qmd may download its embedding model. Ctrl+C stops the server and deletes the index.
@@ -20,9 +21,24 @@ Open <http://127.0.0.1:8789> (`--port` changes the port, `--extrait` reads anoth
 
 The [server](serve.py) builds the pages, without JavaScript: links, focus and back navigation are the browser's own.
 
+## Journey B
+
+`--base` names a knowledge base. Its `wiki/roles/` and `wiki/topics/` pages, the syntheses, are read once at startup: restart the server after an edit. Everything in journey A stays the same, including the search, its results and their order.
+
+- **From a synthesis to the text.** Each citation opens the passage it names.
+- **From the text to the syntheses.** Below a passage, each synthesis that cites it is listed once. The link leads to its first citation of that passage, highlighted and focused, at a stable address such as `/roles/deployer#c-art_26.par_5`. An opened passage that no synthesis cites says so. A citation of a whole article or annex is listed under its heading, never under a paragraph.
+- **Go back.** The search and the rank follow through the syntheses too.
+- **Origin.** Each synthesis says that a language model wrote it, that no human has reviewed it and that the legal text prevails. This notice is fixed text: change it if the pages are reviewed.
+
+Other wiki pages: `extract-and-limits.md` opens like a synthesis, because every synthesis relies on it, but it is not listed under passages. A link to a page of `wiki/sources/` opens the article or annex itself, because the reader shows its full text. Any other link target, or a citation that does not resolve, is shown as text marked “(not in the reader)”.
+
+Without `--base`, no wiki is read and the pages contain no trace of a synthesis.
+
+Wiki pages are treated as data. The reader formats only the Markdown they use: headings, paragraphs, flat lists, `>` notes, bold and `[[links]]`. Anything else, including HTML, appears as plain text. The server refuses to start if a page or folder it would read is a symbolic link, or if a page has no `# ` title. It does not check that a citation's label matches its target: run [citations.py](../citations.py) for that.
+
 ## Search
 
-At startup, qmd indexes one file per passage, containing only its text, in a temporary folder. `INDEX_PATH` and `QMD_CONFIG_DIR` point to it, and the machine's other `QMD_` variables are ignored. Neither the global index, nor `raw/`, nor any wiki is read.
+At startup, qmd indexes one file per passage, containing only its text, in a temporary folder. `INDEX_PATH` and `QMD_CONFIG_DIR` point to it, and the machine's other `QMD_` variables are ignored. Neither the global index nor `raw/` is read, and the syntheses of journey B are not indexed.
 
 Search is hybrid: one `lex:` line and one `vec:` line, with no model-based expansion or reranking. It returns the ten nearest passages, in qmd's order. A repeated query keeps its ranking until the server stops.
 
@@ -37,4 +53,4 @@ In the harder set, “train my dog” reaches 0.32, while the first relevant pas
 
 ## Tests
 
-`tests/run.sh ai_act_ux_lecteur` checks the pages over HTTP with a stand-in for qmd, without network or browser. Real search and the keyboard journey are checked separately, on the running server.
+`tests/run.sh ai_act_ux_lecteur` checks both journeys over HTTP with a stand-in for qmd and an invented wiki, without network or browser. Real search and the keyboard journey are checked separately, on the running server.

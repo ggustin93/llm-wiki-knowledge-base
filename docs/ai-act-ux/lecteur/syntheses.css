@@ -1,0 +1,32 @@
+/* Ajouts du parcours B ; le reste est dans style.css. */
+.lateral { font-size: 15px; line-height: 1.45 }
+#syntheses ul { list-style: none; padding: 0; margin: 0 0 12px }
+#syntheses h3 { font-size: 15px; margin: 0 }
+#syntheses li a { display: block; padding: 4px 0 }
+#syntheses [aria-current] { color: inherit; font-weight: 600; text-decoration: none }
+
+#origine { border-left: 4px solid #b26a00; padding: 8px 14px; background: #fff7e8; font-size: 15px }
+.synthese { overflow-wrap: break-word }
+.synthese p, .synthese li, .synthese blockquote { white-space: pre-line }
+.synthese h3 { font-size: 17px; margin-bottom: 0 }
+.synthese ul, .synthese ol { padding-left: 24px }
+.synthese ol { list-style: decimal }
+.synthese li { padding: 4px 0; border: 0 }
+.synthese blockquote { margin: 16px 0; padding-left: 14px; border-left: 3px solid var(--trait); color: var(--gris) }
+/* La phrase que la citation appuie précède le lien : elle doit rester sous l'en-tête, pas derrière. */
+.citation { scroll-margin-top: 30vh }
+.citation:target { background: #ffe9a8; outline: 2px solid #b26a00; outline-offset: 0 }
+
+.citee { font-size: 15px; color: var(--gris) }
+.citee a { display: inline-block }
+.citee.sans { display: none }
+.passage:target .citee.sans { display: block }
+
+@media (min-width: 901px) {
+  .lateral { position: sticky; top: 54px; max-height: calc(100vh - 54px); overflow: auto; align-self: start; padding: 0 6px }
+  .lateral #sommaire { position: static; max-height: none; overflow: visible; padding: 0 }
+}
+@media (max-width: 900px) {
+  #syntheses { margin-top: 40px }
+  #syntheses li a { padding-block: 10px }
+}

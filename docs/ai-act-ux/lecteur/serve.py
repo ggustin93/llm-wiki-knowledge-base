@@ -1,4 +1,5 @@
-"""Lecteur de référence du pilote AI Act (parcours A) : lire et chercher l'extrait figé. Python 3.9+."""
+"""Lecteur du pilote AI Act : lire et chercher l'extrait figé (parcours A), avec --base les synthèses d'une
+base en plus (parcours B). Python 3.9+."""
 import argparse
 import json
 import os
@@ -7,15 +8,18 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
+from functools import partial
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
-from urllib.parse import parse_qs, unquote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 sys.path += [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]  # absents avec python3 -I
 from extraire import ORDINAUX
 from references import dispositions
+from syntheses import LIMITES, Wiki
 
 ICI = Path(__file__).resolve().parent
 EXTRAIT = ICI.parent / "extrait.json"
@@ -37,6 +41,8 @@ AVIS = """<aside id="avis" tabindex="-1" aria-label="Version and limits">
 about the rest of the law.</strong> It does not say when obligations start to apply. Consolidated text, for
 documentation only: only the text published in the Official Journal is authentic.{modifications}</p>
 </aside>"""
+ORIGINE = """<p id="origine"><strong>Written by a language model. No human has reviewed this page.</strong>
+The legal text prevails: open the passages cited.</p>"""
 # Une recherche vectorielle rend toujours des voisins, même pour « apple pie recipe » (voir README.md).
 PROCHES = "The search always returns the nearest passages, even when none of them answers the question."
 
@@ -149,6 +155,9 @@ class Recherche:
 class Rendu:
     """Les pages d'une requête HTTP. La recherche en cours et le rang ouvert suivent dans les liens."""
 
+    styles = ("style.css",)
+    entete = ""  # ce que le parcours B ajoute à l'en-tête
+
     def __init__(self, extrait, requete="", rang=None):
         self.extrait, self.requete, self.rang = extrait, requete, rang
         self.avis = AVIS.format(version=extrait.version, acte=extrait.acte, perimetre=escape(extrait.perimetre()),
@@ -158,11 +167,13 @@ class Rendu:
 
     def lien(self, ident, rang=None):
         """L'adresse stable d'une unité ou d'un passage : /art_6#art_6.par_3, recherche en cours comprise."""
-        adresse = "/" + self.extrait.unite_de[ident]
-        rang = rang or self.rang
+        return self.adresse(self.extrait.unite_de[ident], ident, rang or self.rang)
+
+    def adresse(self, chemin, ancre, rang):
+        adresse = "/" + chemin
         if self.requete:
             adresse += "?" + urlencode({"q": self.requete, "r": rang} if rang else {"q": self.requete})
-        return escape(adresse + "#" + ident)
+        return escape(adresse + "#" + ancre)
 
     def retour(self, texte="Back to results"):
         """Le lien vers le résultat ouvert, vers la liste après un passage par la table, ou vers le champ."""
@@ -173,6 +184,7 @@ class Rendu:
         return f'<a class="retour" href="{adresse}">{texte}</a> '
 
     def page(self, titre, contenu, courante=None):
+        styles = "\n".join(f'<link rel="stylesheet" href="/{s}">' for s in self.styles)
         return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -180,10 +192,10 @@ class Rendu:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(titre)} · AI Act extract</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/style.css">
+{styles}
 </head>
 <body>
-<header><a class="marque" href="/">AI Act<span>, extract</span></a> {self.retour("Results") if courante else ''}<a href="#sommaire">Table of contents</a></header>
+<header><a class="marque" href="/">AI Act<span>, extract</span></a> {self.retour("Results") if courante else ''}<a href="#sommaire">Table of contents</a>{self.entete}</header>
 <div class="colonnes">
 <main>
 {self.avis}
@@ -257,6 +269,10 @@ class Rendu:
                          + f'<h2 id="resultats" tabindex="-1">{nombre} for ‘{escape(self.requete)}’</h2>\n{self.acces()}'
                          f'<p class="proches">{PROCHES}</p>\n<ol>\n{liste}\n</ol>')
 
+    def ouvrir(self, chemin):
+        """La page à cette adresse, ou None."""
+        return self.unite(chemin) if chemin in self.extrait.unites else None
+
     def unite(self, ident):
         u = self.extrait.unites[ident]
         titre = f'<h1 id="{ident}" tabindex="-1">{escape(u["numero"])}<br><span>{escape(u["titre"])}</span></h1>\n'
@@ -293,6 +309,72 @@ class Rendu:
 </div>"""
 
 
+class RenduB(Rendu):
+    """Le parcours B : les pages de A, plus les synthèses et les liens dans les deux sens."""
+
+    styles = ("style.css", "syntheses.css")
+    entete = ' <a href="#syntheses">Syntheses</a>'
+
+    def __init__(self, wiki, *args):
+        super().__init__(*args)
+        self.wiki = wiki
+
+    def vers(self, page, ancre="titre"):
+        """L'adresse d'une synthèse : /roles/deployer#titre, ou #c-art_26.par_2 pour une citation."""
+        return self.adresse(quote(page.chemin), ancre, self.rang)
+
+    def ouvrir(self, chemin):
+        page = self.wiki.pages.get(unquote(chemin))
+        return self.synthese(page) if page else super().ouvrir(chemin)
+
+    def synthese(self, page):
+        vues = Counter()
+
+        def lien(cible, ancre, libelle):
+            genre, ident = self.wiki.resoudre(cible, ancre)
+            texte = escape(libelle or cible)
+            if genre == "citation":
+                vues[ident] += 1
+                # La première citation d'un passage porte l'ancre que visent les liens retour.
+                suffixe = f"-{vues[ident]}" if vues[ident] > 1 else ""
+                return f'<a class="citation" id="c-{ident}{suffixe}" href="{self.lien(ident)}">{texte}</a>'
+            if genre == "unite":
+                return f'<a href="{self.lien(ident)}">{texte}</a>'
+            if genre == "page":
+                return f'<a href="{self.vers(self.wiki.pages[ident])}">{texte}</a>'
+            return f'<span class="non-resolu">{texte} (not in the reader)</span>'
+
+        return self.page(page.titre, f'<h1 id="titre" tabindex="-1">{escape(page.titre)}</h1>\n{ORIGINE}\n'
+                         f'<div class="synthese">\n{page.html(lien)}\n</div>', page.chemin)
+
+    def renvois(self, element):
+        """Sous les renvois, chaque synthèse qui cite le passage, ou l'unité entière, et mène à la citation."""
+        ident, ligne = element["id"], ""
+        entiere = ident in self.extrait.unites
+        liens = [f'<a href="{self.vers(p, "c-" + ident)}">{escape(p.titre)}</a>' for p in self.wiki.citees.get(ident, [])]
+        if liens:
+            quoi = f"{self.extrait.libelles[ident]} as a whole" if entiere else "this passage"
+            ligne = f'<p class="citee">Syntheses citing {quoi}: {"; ".join(liens)}</p>\n'
+        elif not entiere:
+            ligne = '<p class="citee sans">No synthesis cites this passage.</p>\n'
+        return super().renvois(element) + ligne
+
+    def sommaire(self, courante):
+        def entree(page):
+            ici = ' aria-current="page"' if page.chemin == courante else ""
+            return f'<li><a href="{self.vers(page)}"{ici}>{escape(page.titre)}</a></li>'
+
+        def liste(pages):
+            return "<ul>\n" + "\n".join(map(entree, pages)) + "\n</ul>"
+
+        blocs = [f"<h3>{nom}</h3>\n{liste(pages)}" for nom, pages in self.wiki.groupes.items() if pages]
+        if LIMITES in self.wiki.pages:
+            blocs.append(liste([self.wiki.pages[LIMITES]]))
+        blocs = "\n".join(blocs)
+        return ('<div class="lateral">\n<nav id="syntheses" tabindex="-1" aria-labelledby="titre-syntheses">\n'
+                f'<h2 id="titre-syntheses">Syntheses</h2>\n{blocs}\n</nav>\n{super().sommaire(courante)}\n</div>')
+
+
 class Serveur(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -325,18 +407,17 @@ class Requete(BaseHTTPRequestHandler):
         requete = " ".join(champs.get("q", [""])[0].split())
         rang = champs.get("r", [""])[0]
         rang = int(rang) if rang in RANGS else None
-        rendu = Rendu(self.server.extrait, requete, rang)
+        rendu = self.server.rendu(requete, rang)
         if len(requete) > REQUETE_MAX or not requete.isprintable():
-            rendu = Rendu(self.server.extrait)
+            rendu = self.server.rendu()
             return self.envoyer(rendu.message("Request refused", f"At most {REQUETE_MAX} characters, "
                                               "with no control characters."), 400)
         if chemin == "/":
             return self.rechercher(rendu) if requete else self.envoyer(rendu.accueil())
-        if chemin == "/style.css":
-            return self.envoyer((ICI / "style.css").read_text(encoding="utf-8"), mime="text/css")
-        if chemin[1:] in rendu.extrait.unites:
-            return self.envoyer(rendu.unite(chemin[1:]))
-        return self.envoyer(rendu.absente(unquote(chemin[1:])), 404)
+        if chemin[1:] in rendu.styles:
+            return self.envoyer((ICI / chemin[1:]).read_text(encoding="utf-8"), mime="text/css")
+        page = rendu.ouvrir(chemin[1:])
+        return self.envoyer(page or rendu.absente(unquote(chemin[1:])), 200 if page else 404)
 
     def rechercher(self, rendu):
         try:
@@ -352,6 +433,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8789)
     parser.add_argument("--extrait", type=Path, default=EXTRAIT, help="extrait à lire (défaut : celui du pilote)")
+    parser.add_argument("--base", type=Path, help="base dont le wiki ouvre le parcours B (défaut : parcours A, sans wiki)")
     args = parser.parse_args()
     if not shutil.which("qmd"):
         parser.error("installer d'abord qmd (essayé avec la version 2.9.0)")
@@ -359,12 +441,18 @@ def main():
         extrait = Extrait(args.extrait)
     except (OSError, ValueError) as erreur:
         parser.error(f"extrait illisible : {erreur}")
+    rendu = partial(Rendu, extrait)
+    if args.base:
+        try:
+            rendu = partial(RenduB, Wiki(args.base, extrait), extrait)
+        except (OSError, ValueError) as erreur:
+            parser.error(f"wiki illisible : {erreur}")
     with tempfile.TemporaryDirectory() as base, Serveur(("127.0.0.1", args.port), Requete) as serveur:
         serveur.hote = "127.0.0.1:" + str(serveur.server_port)
-        serveur.extrait = extrait
+        serveur.rendu = rendu
         print("Indexation des passages avec qmd. La première fois, le modèle peut se télécharger…", flush=True)
         try:
-            serveur.recherche = Recherche(Path(base), serveur.extrait)
+            serveur.recherche = Recherche(Path(base), extrait)
         except subprocess.CalledProcessError as erreur:
             parser.error(erreur.stderr or "indexation impossible")
         print(f"Ouvrir http://{serveur.hote}   (Ctrl+C pour arrêter)", flush=True)

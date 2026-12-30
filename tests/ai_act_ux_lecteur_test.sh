@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lecteur de référence du pilote AI Act (parcours A), par HTTP, avec une doublure de qmd.
+# Lecteur du pilote AI Act, parcours A et B, par HTTP, avec une doublure de qmd et un wiki fictif.
 # Ni réseau, ni vrai qmd, ni navigateur.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -397,6 +397,213 @@ try:
     reponse, corps = brut("/style.css")
     assert reponse.status == 200 and "url(" not in corps and "@import" not in corps
     print("serveur : hôte, échappement et ressources conformes")
+
+    # Parcours B : le même lecteur, avec les synthèses d'une base fictive.
+    base = tmp / "base"
+
+    def ecrire(nom, corps, racine=base):
+        fichier = racine / "wiki" / (nom + ".md")
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        fichier.write_text('---\ntitle: "In the frontmatter"\nsources: []\n---\n' + corps, encoding="utf-8")
+
+    ecrire("roles/deployer", """# Deployer & co
+
+> A remark: see [[extract-and-limits|the limits]].
+
+A **deployer** uses a system ([[raw/md/article-3#art_3.pt_4|Article 3, point (4)]]).
+
+## Duties
+
+- **Oversight.** Assign it ([[raw/md/article-26#art_26.par_2|Article 26(2)]]).
+- Assign it well ([[raw/md/article-26#art_26.par_2|Article 26(2)]]; [[raw/md/article-6#art_6.par_3.al_2.pt_a|Article 6(3)(a)]]).
+
+1. First.
+2. Second ([[raw/md/annex-iii#anx_III.pt_5.pt_b|Annex III, point 5(b)]]).
+
+### Elsewhere
+
+All of [[raw/md/article-16|Article 16]]. See [[topics/oversight|Oversight]], [[sources/article-27|Article 27]] and
+[[roles/absent|an absent page]].
+""")
+    ecrire("topics/oversight", """# Oversight
+
+By natural persons ([[raw/md/article-26#art_26.par_2|Article 26(2)]]; [[raw/md/article-27#art_27.par_3|Article 27(3)]]).
+""")
+    ecrire("topics/hostile", """# Hostile <b onclick="x">"title"</b>
+
+<script>alert(1)</script> <img src=x onerror=alert(1)> **<i onclick=x>bold</i>**
+[click](javascript:alert(1)) ![pixel](https://exemple.invalid/x.png) <https://exemple.invalid>
+
+- [[raw/md/article-6#art_6.par_1|<b onclick=x>label</b>]]
+  - nested item
+
+| a | b |
+
+```
+[[raw/md/article-6#art_6.par_2"><script>|broken anchor]]
+```
+
+[[../../dehors|escape]] [[raw/md/article-9#art_9.par_1|Article 9(1)]] [[raw/md/article-3#art_6.par_1|wrong file]]
+[[raw/md/article-6#art_6.par_99|Article 6(99)]] <!-- [[raw/md/article-6#art_6.par_4|Article 6(4)]] -->
+""")
+    ecrire("extract-and-limits", "# The limits\n\nOpen point ([[raw/md/article-6#art_6.par_5|Article 6(5)]]).\n")
+    ecrire("sources/article-27", "# Article 27\n\nSource page text ([[raw/md/article-27#art_27.par_4|Article 27(4)]]).\n")
+    ecrire("index", "# Index\n\nIndex text.\n")
+
+    CHEMINS = ["/", "/?q=deployer", "/?q=article+6%283%29", "/?q=apple+pie", "/art_49", "/art_3?q=deployer&r=2"]
+    CHEMINS += ["/" + u["id"] for u in extrait["unites"]]
+    pages_a = {c: brut(c)[1] for c in CHEMINS}
+    # A ne laisse voir ni synthèse, ni lien, ni feuille de style de B.
+    for chemin, corps in pages_a.items():
+        assert not re.search(r"synthes[ie]s|/roles|/topics|extract-and-limits", corps, re.IGNORECASE), chemin
+    for chemin in ("/roles/deployer", "/topics/oversight", "/extract-and-limits", "/syntheses.css"):
+        assert brut(chemin)[0].status == 404, chemin
+    print("parcours A : aucune trace des synthèses")
+
+    serveur.terminate()
+    serveur.wait()
+    recherches_a = requetes()
+    avant = len(journal.read_text(encoding="utf-8").splitlines())
+    serveur, hote = demarrer("--base", str(base))
+
+    # B n'indexe que les passages, comme A, et passe les mêmes recherches à qmd.
+    indexation = [json.loads(ligne) for ligne in journal.read_text(encoding="utf-8").splitlines()[avant:]]
+    assert [a["args"][0] for a in indexation] == ["collection", "embed"]
+    assert indexation[0]["indexes"] == appels[0]["indexes"]
+    for chemin, corps in pages_a.items():
+        p = brut(chemin)[1]
+        # Hors des ajouts de B, la page est celle de A : version, limites, texte, résultats et leur ordre.
+        for ajout in (r'\n<link rel="stylesheet" href="/syntheses.css">', r' <a href="#syntheses">Syntheses</a>',
+                      r'<div class="lateral">\n<nav id="syntheses".*?</nav>\n', r'<p class="citee[^"]*">.*?</p>\n'):
+            p = re.sub(ajout, "", p, flags=re.DOTALL)
+        assert p.replace("</nav>\n</div>\n</div>", "</nav>\n</div>") == corps, chemin
+    assert classement(page("/?q=deployer")) == attendu
+    recherches_b = requetes()[len(recherches_a):]
+    assert len(recherches_b) == 3 and all(r in recherches_a for r in recherches_b), recherches_b
+    assert brut("/syntheses.css")[0].status == 200 and "url(" not in brut("/syntheses.css")[1]
+    print("parcours B : mêmes pages et même classement que A, synthèses non indexées")
+
+    def citee(p, ident):
+        """Les synthèses annoncées sous un passage : (titre, adresse)."""
+        return [(e["texte"], e["attrs"]["href"]) for bloc in p.dans(p.id(ident), "citee") for e in p.dans(bloc, tag="a")]
+
+    # Du passage aux synthèses : une fois chacune, et le lien atteint la citation elle-même.
+    p = page("/art_26")
+    assert citee(p, "art_26.par_2") == [("Deployer & co", "/roles/deployer#c-art_26.par_2"),
+                                        ("Oversight", "/topics/oversight#c-art_26.par_2")]
+    # Même numéro dans un autre article, passage voisin : rien. La page le dit au lieu de se taire.
+    for ident in ("art_26.par_1", "art_26.par_3"):
+        assert citee(p, ident) == [] and "No synthesis cites this passage" in p.id(ident)["texte"], ident
+    for unite, ident in (("art_27", "art_27.par_2"), ("art_6", "art_6.par_2"), ("art_6", "art_6.par_3"),
+                         ("art_6", "art_6.par_3.al_2")):
+        assert citee(page("/" + unite), ident) == [], ident
+    assert citee(page("/art_6"), "art_6.par_3.al_2.pt_a") == [("Deployer & co", "/roles/deployer#c-art_6.par_3.al_2.pt_a")]
+    # Ni la page des limites, ni les pages de sources ne sont des synthèses.
+    assert citee(page("/art_6"), "art_6.par_5") == [] and citee(page("/art_27"), "art_27.par_4") == []
+    # Une unité citée en entier ne vaut pour aucun de ses paragraphes.
+    p = page("/art_16")
+    for q in [u for u in extrait["unites"] if u["id"] == "art_16"][0]["passages"]:
+        assert citee(p, q["id"]) == [], q["id"]
+    entete = [e for e in p.elements if "citee" in e["attrs"].get("class", "").split()][0]
+    assert "whole" in entete["texte"] and liens(p, entete) == ["/roles/deployer#c-art_16"]
+
+    # Chaque citation ouvre son passage. Les ancres sont stables, et uniques dans la page.
+    p = page("/roles/deployer")
+    citations = [(e["attrs"]["id"], e["texte"], e["attrs"]["href"]) for e in p.elements
+                 if "citation" in e["attrs"].get("class", "").split()]
+    assert citations == [
+        ("c-art_3.pt_4", "Article 3, point (4)", "/art_3#art_3.pt_4"),
+        ("c-art_26.par_2", "Article 26(2)", "/art_26#art_26.par_2"),
+        ("c-art_26.par_2-2", "Article 26(2)", "/art_26#art_26.par_2"),
+        ("c-art_6.par_3.al_2.pt_a", "Article 6(3)(a)", "/art_6#art_6.par_3.al_2.pt_a"),
+        ("c-anx_III.pt_5.pt_b", "Annex III, point 5(b)", "/anx_III#anx_III.pt_5.pt_b"),
+        ("c-art_16", "Article 16", "/art_16#art_16")], citations
+    for _, _, lien in citations:
+        assert suivre(lien)[1]["attrs"]["tabindex"] == "-1"
+    # Titre, listes, remarque et gras. Le frontmatter ne s'affiche pas.
+    assert p.id("titre")["texte"] == "Deployer & co" and "frontmatter" not in p.texte
+    corps = p.dans(p.elements[0], "synthese")[0]
+    assert [e["tag"] for e in p.dans(corps) if e["parents"][-1] is corps] == [
+        "blockquote", "p", "h2", "ul", "ol", "h3", "p"]
+    assert [len(p.dans(corps, tag=t)) for t in ("li", "strong")] == [4, 2]
+    # Un lien interne mène à une page servie ; une page de source, à l'unité ; une page absente reste du texte.
+    for texte, lien in {"the limits": "/extract-and-limits#titre", "Oversight": "/topics/oversight#titre",
+                        "Article 27": "/art_27#art_27"}.items():
+        assert [e["attrs"]["href"] for e in p.dans(corps, tag="a") if e["texte"] == texte] == [lien]
+        suivre(lien)
+    assert "an absent page (not in the reader)" in p.texte
+    assert brut("/sources/article-27")[0].status == 404 and brut("/index")[0].status == 404
+    # Chaque synthèse dit d'où elle vient, avec la version et les limites de A.
+    for chemin in ("/roles/deployer", "/topics/oversight", "/topics/hostile", "/extract-and-limits"):
+        p = page(chemin)
+        for attendu_ in ("language model", "No human has reviewed", "legal text prevails"):
+            assert attendu_ in p.id("origine")["texte"], (chemin, attendu_)
+        assert p.id("avis")["texte"] == Page(pages_a["/"]).id("avis")["texte"]
+        p.id("sommaire")
+    # Le menu des synthèses est sur chaque page, celle des limites à part.
+    p = page("/")
+    menu = liens(p, p.id("syntheses"))
+    assert menu == ["/roles/deployer#titre", "/topics/hostile#titre", "/topics/oversight#titre",
+                    "/extract-and-limits#titre"], menu
+    print("parcours B : citations, liens retour, ancres et pages conformes")
+
+    # Recherche, passage, synthèse, autre disposition, puis retour au même résultat.
+    p, vise = suivre(page("/?q=deployer").id("r2")["attrs"]["href"])
+    lien = citee(p, "art_3.pt_4")[0][1]
+    assert lien == "/roles/deployer?q=deployer&r=2#c-art_3.pt_4"
+    p, vise = suivre(lien)
+    assert vise["tag"] == "a" and vise["texte"] == "Article 3, point (4)"
+    for e in p.elements:
+        if e["tag"] == "a" and e["attrs"]["href"].startswith("/") and e["attrs"]["href"] != "/":
+            assert "q=deployer" in e["attrs"]["href"], e["attrs"]["href"]
+    p, vise = suivre(p.id("c-art_26.par_2-2")["attrs"]["href"])
+    assert vise["attrs"]["id"] == "art_26.par_2"
+    p, _ = suivre(citee(p, "art_26.par_2")[1][1])
+    retours = {e["attrs"]["href"] for e in p.elements if "retour" in e["attrs"].get("class", "").split()}
+    assert retours == {"/?q=deployer#r2"}, retours
+    p, vise = suivre(retours.pop())
+    assert vise["attrs"]["id"] == "r2" and classement(p) == attendu
+    print("parcours B : recherche, rang et focus conservés d'une synthèse à l'autre")
+
+    # Une page hostile : tout s'affiche en texte. Seuls les liens du lecteur sont cliquables.
+    p = page("/topics/hostile")
+    corps = p.dans(p.elements[0], "synthese")[0]
+    assert {e["tag"] for e in p.dans(corps)} <= {"p", "ul", "li", "strong", "a", "span"}
+    for e in p.elements:
+        assert not [a for a in e["attrs"] if a.startswith("on")], e["attrs"]
+    assert liens(p, corps) == ["/art_6#art_6.par_1", "/art_6#art_6.par_4"]
+    for texte in ("<script>alert(1)</script>", "onerror=alert(1)", "<i onclick=x>bold</i>", "[click](javascript:alert(1))",
+                  "![pixel](https://exemple.invalid/x.png)", "<b onclick=x>label</b>", "- nested item", "| a | b |", "```",
+                  "escape (not in the reader)", "Article 9(1) (not in the reader)", "wrong file (not in the reader)",
+                  "Article 6(99) (not in the reader)"):
+        assert texte in corps["texte"], texte
+    assert p.id("titre")["texte"] == 'Hostile <b onclick="x">"title"</b>'
+    assert citee(page("/art_6"), "art_6.par_1") == [('Hostile <b onclick="x">"title"</b>', "/topics/hostile#c-art_6.par_1")]
+    for chemin in ("/roles/../roles/deployer", "/roles/deployer.md", "/roles/", "/roles%2Fdeployer%00"):
+        assert brut(chemin)[0].status == 404, chemin
+    print("parcours B : Markdown et HTML hostiles affichés en texte")
+
+    # Un lien symbolique, une page sans titre ou une base sans synthèse : refus au démarrage.
+    (tmp / "dehors").mkdir()
+    (tmp / "dehors/secret.md").write_text("# SECRET\n", encoding="utf-8")
+
+    def refuser(nom, motif):
+        refus = subprocess.run([sys.executable, "-I", "docs/ai-act-ux/lecteur/serve.py", "--port", "0", "--base",
+                                str(tmp / nom)], env=env, capture_output=True, text=True, timeout=60)
+        assert refus.returncode != 0 and motif in refus.stderr, (nom, refus.stderr)
+        assert "SECRET" not in refus.stderr and "Traceback" not in refus.stderr, refus.stderr
+
+    for nom, lien, cible in (("lien1", "roles/lien.md", "secret.md"), ("lien2", "topics", ""),
+                             ("lien3", "extract-and-limits.md", "secret.md")):
+        ecrire("roles/deployer", "# Deployer\n", tmp / nom)
+        (tmp / nom / "wiki" / lien).symlink_to(tmp / "dehors" / cible)
+        refuser(nom, "lien symbolique refusé")
+    ecrire("roles/deployer", "Text without a heading.\n", tmp / "sans-titre")
+    refuser("sans-titre", "titre")
+    ecrire("index", "# Index\n", tmp / "sans-synthese")
+    refuser("sans-synthese", "aucune synthèse")
+    refuser("absente", "aucune synthèse")
+    print("parcours B : liens symboliques, page sans titre et base vide refusés")
 
     # Un autre extrait, fictif : la notice en vient, un neuvième alinéa et un renvoi non résolu s'affichent.
     def alinea(n):

@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path += [str(Path(__file__).resolve().parents[n] / d)  # absents avec python3 -I
              for n, d in ((0, ""), (0, "lecteur"), (2, "scripts"))]
-from convertir import nom_fichier
+from extraire import nom_fichier
 from lint_wiki import name_patterns, shown
 from references import dispositions
 from serve import EXTRAIT, Extrait

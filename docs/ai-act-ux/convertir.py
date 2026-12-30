@@ -9,17 +9,10 @@ import sys
 from pathlib import Path
 
 sys.path += [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "lecteur")]  # absents avec python3 -I
-from extraire import ecarts, liste, note
+from extraire import ecarts, liste, nom_fichier, note
 from serve import EXTRAIT, Extrait
 
-NATURES = {"art": "article", "anx": "annex"}
 PASSAGE = re.compile(r"( *)- `([^`]+)` (.*?)( ⟦[^⟧]*⟧)?")
-
-
-def nom_fichier(unite):
-    """anx_III : annex-iii.md. L'identifiant, contrôlé par le lecteur, ne contient aucun chemin."""
-    nature, numero = unite["id"].split("_", 1)
-    return f"{NATURES[nature]}-{numero.lower()}.md"
 
 
 def en_markdown(unite, extrait):

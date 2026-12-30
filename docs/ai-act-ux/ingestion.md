@@ -110,7 +110,7 @@ qmd embed
 
 The launching tool reported the token figures. Whether they include cached tokens is unknown.
 
-**Common to both journeys:** the extract, its cross-references, the sealed test set, the reader and its index of passages. **Specific to the wiki:** the base, the conversion, the pages, the glossary, the citation check, the index above and the review. Journey B is to use the reader's search, so this index serves only the upkeep of the base.
+**Common to both journeys:** the extract, its cross-references, the sealed test set, the reader and its index of passages. **Specific to the wiki:** the base, the conversion, the pages, the glossary, the citation check, the index above and the review. Journey B uses the reader's search, so this index serves only the upkeep of the base.
 
 ## Points for the reviewer
 

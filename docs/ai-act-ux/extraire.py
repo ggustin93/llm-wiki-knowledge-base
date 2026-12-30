@@ -17,6 +17,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 DONNEES = "~/orca/data/ai-act-ux"
+NATURES = {"art": "article", "anx": "annex"}
 UNITES = ("art_3", "art_6", "art_16", "art_26", "art_27", "anx_III")
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"}
 BLANCS = re.compile(r"[ \t\r\n\f]+")  # les blancs du HTML : l'espace insécable est du texte
@@ -392,6 +393,12 @@ def note(element):
         if vises:
             groupes.append(f"{libelle}: {'; '.join(dict.fromkeys(vises))}")
     return f" ⟦{' | '.join(groupes)}⟧" if groupes else ""
+
+
+def nom_fichier(unite):
+    """anx_III : annex-iii.md, le nom de sa conversion. L'identifiant, contrôlé par le lecteur, ne contient aucun chemin."""
+    nature, numero = unite["id"].split("_", 1)
+    return f"{NATURES[nature]}-{numero.lower()}.md"
 
 
 def liste(unite):
