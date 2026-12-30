@@ -11,7 +11,9 @@ This project turns a private document collection into a wiki that people can bro
 
 ## Architecture
 
-![Private documents remain outside Git and the local Quartz site. The agent maintains linked wiki pages and searches sources with qmd using keywords and embeddings when needed.](docs/assets/wiki-architecture.svg)
+![Private documents remain outside Git and the local Quartz site. Conversion is local and masks e-mails only in part. The agent maintains linked wiki pages and searches sources with qmd when needed.](docs/assets/wiki-architecture.svg)
+
+Masking is partial: names in PDF and Office files, and some in e-mails, reach the model, and converted sources and wiki pages may still contain personal data.
 
 The [wiki schema](AGENTS.md) instructs the agent to [summarise each source](scripts/templates/page-source.md), update related pages and flag conflicting claims for human review.
 
@@ -31,7 +33,7 @@ To answer a question, the agent reads the [wiki index](wiki/index.md) and releva
 ### What the adaptation adds
 
 - **Local conversion.** A [conversion script](scripts/convert.sh) turns PDF, Office files and e-mails into Markdown on the machine. It relies on [Docling](https://github.com/docling-project/docling), with OCR for scanned pages.
-- **Privacy safeguards.** Source files stay outside Git. People are referred to by initials, and [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
+- **Privacy safeguards.** Source files stay outside Git. People are referred to by initials; a [local directory](scripts/annuaire.py), never committed, links these to names. [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
 - **Checked citations.** Each fact in the wiki cites its converted source. A [lint script](scripts/lint-wiki.sh) reports broken links, citations to missing sources and pages without incoming links; it does not verify the claims themselves.
 - **Local search.** [qmd](https://github.com/tobi/qmd) builds a local index of the wiki and the sources, in two separate collections. It stores keywords and embeddings, so a search can match exact terms or passages with a similar meaning. The index is a single local file, with no vector database server, and search uses a small local embedding model.
 - **Local reading.** [Quartz](docs/example/web-interface.md) serves the wiki as a local site with links between pages. A [demo interface](docs/atlas-search/README.md) adds source previews on citations and a network view of the pages. Reading requires no model; a capable LLM is needed only to write the wiki and to answer questions.

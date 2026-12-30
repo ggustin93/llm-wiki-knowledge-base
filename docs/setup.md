@@ -57,7 +57,7 @@ tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 
 ## Architecture
 
-![Ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
+![Local conversion, which masks e-mails only in part, then ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
 
 **Ingestion.** The agent [converts the documents](../scripts/convert.sh), writes a [summary per source](../scripts/templates/page-source.md) and links related pages. The [instructions](../AGENTS.md) ask the agent to cite factual claims and flag contradictions for human review.
 

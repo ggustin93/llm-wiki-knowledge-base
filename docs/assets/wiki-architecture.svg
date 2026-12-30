@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="542" viewBox="0 0 960 542" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="593" viewBox="0 0 960 593" role="img" aria-labelledby="title desc">
   <title id="title">Wiki architecture and review process</title>
-  <desc id="desc">Original files remain unchanged and outside Git. Quartz lets readers follow links between wiki pages locally without serving the source files. The agent consults the wiki first, then searches sources with qmd using keywords and embeddings if needed. Reviewers record revisions in Git.</desc>
+  <desc id="desc">Original files remain unchanged and outside Git. Conversion to Markdown is local and masks e-mails only in part. The agent updates the wiki, which Quartz displays locally without the source files, and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 17px; fill: #142944 }
@@ -23,7 +23,7 @@
     </g>
   </defs>
 
-  <rect x=".5" y=".5" width="959" height="541" rx="18" fill="#f7f9fd" stroke="#dbe4f3"/>
+  <rect x=".5" y=".5" width="959" height="592" rx="18" fill="#f7f9fd" stroke="#dbe4f3"/>
   <!-- The schema applies to all three operations. -->
   <rect class="sheet" x="24" y="20" width="912" height="58" rx="11"/>
   <path class="ink" d="M52 38h-3q-4 0-4 4v3q0 4-5 4 5 0 5 4v3q0 4 4 4h3m8-22h3q4 0 4 4v3q0 4 5 4-5 0-5 4v3q0 4-4 4h-3"/>
@@ -40,47 +40,51 @@
   </g>
   <text class="bold" x="81" y="169">Private documents</text>
   <text class="note" x="81" y="192">Unchanged, outside Git</text>
-  <path class="flow" d="M46 204v28"/>
-  <path class="ink" d="M29 253h34v24H29zM35 271v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
-  <text class="bold" x="81" y="261">Markdown sources</text>
-  <text class="note" x="81" y="284">Kept off the local site</text>
-  <path class="flow" d="M46 296v28"/>
+  <path class="flow" d="M46 201v22"/>
+  <path class="ink" d="M51 249v-6l-7-7H30v30h21v-6M44 236v7h7M40 254h22m-6-6 6 6-6 6"/>
+  <text class="bold" x="81" y="247">Local conversion</text>
+  <text class="note" x="81" y="270">Only e-mails partly masked</text>
+  <path class="flow" d="M46 279v22"/>
+  <path class="ink" d="M29 317h34v24H29zM35 335v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
+  <text class="bold" x="81" y="325">Markdown sources</text>
+  <text class="note" x="81" y="348">Kept off the local site</text>
+  <path class="flow" d="M46 357v22"/>
   <g class="ink">
-    <rect x="33" y="343" width="26" height="26" rx="5"/>
-    <path d="M41 338v5m10-5v5m-10 26v5m10-5v5m-23-23h5m-5 10h5m26-10h5m-5 10h5"/>
-    <path d="M46 348q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8z" fill="#3156bb"/>
+    <rect x="33" y="394" width="26" height="26" rx="5"/>
+    <path d="M41 389v5m10-5v5m-10 26v5m10-5v5m-23-23h5m-5 10h5m26-10h5m-5 10h5"/>
+    <path d="M46 399q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8z" fill="#3156bb"/>
   </g>
-  <text class="bold" x="81" y="352">LLM agent</text>
-  <text class="note" x="81" y="375">Updates linked pages</text>
-  <path class="flow" d="M265 356h48"/>
+  <text class="bold" x="81" y="403">LLM agent</text>
+  <text class="note" x="81" y="426">Updates linked pages</text>
+  <path class="flow" d="M265 407h48"/>
 
   <!-- The linked pages survive each session. -->
-  <rect x="316" y="101" width="328" height="293" rx="15" fill="#193661"/>
+  <rect x="316" y="101" width="328" height="344" rx="15" fill="#193661"/>
   <path d="M340 125q8-3 15 2 7-5 15-2v20q-8-3-15 2-7-5-15-2zM355 127v20" fill="none" stroke="#accbff" stroke-width="2" stroke-linejoin="round"/>
   <text class="heading" x="384" y="143" style="fill:white">Persistent wiki</text>
   <g stroke="#98b9fa" stroke-width="2" fill="none">
-    <path d="M351 188v106m0-106h24m-24 53h24m-24 53h24"/>
+    <path d="M351 188v146m0-146h24m-24 73h24m-24 73h24"/>
     <circle cx="351" cy="188" r="5" fill="#193661"/>
-    <circle cx="351" cy="241" r="5" fill="#193661"/>
-    <circle cx="351" cy="294" r="5" fill="#193661"/>
+    <circle cx="351" cy="261" r="5" fill="#193661"/>
+    <circle cx="351" cy="334" r="5" fill="#193661"/>
   </g>
   <g fill="#f4f8ff">
-    <rect x="374" y="167" width="249" height="42" rx="7"/>
-    <rect x="374" y="220" width="249" height="42" rx="7"/>
-    <rect x="374" y="273" width="249" height="42" rx="7"/>
+    <rect x="374" y="163" width="249" height="50" rx="7"/>
+    <rect x="374" y="236" width="249" height="50" rx="7"/>
+    <rect x="374" y="309" width="249" height="50" rx="7"/>
   </g>
   <use href="#file" transform="translate(386 177) scale(.73)"/>
-  <g class="ink" transform="translate(396 241)">
+  <g class="ink" transform="translate(396 261)">
     <circle cy="-5" r="4"/><path d="M-8 9v-1a8 7 0 0 1 16 0v1z"/>
   </g>
-  <path class="ink" d="M388 288h17v13h-17zM392 284h17v13"/>
+  <path class="ink" d="M388 328h17v13h-17zM392 324h17v13"/>
   <text class="bold" x="418" y="194">Source summaries</text>
-  <text class="bold" x="418" y="247">Organisations</text>
-  <text class="bold" x="418" y="300">Projects and concepts</text>
-  <path d="M338 333h284" stroke="#49678e"/>
-  <text x="340" y="370" style="fill:#e2edff">Page index</text>
-  <text x="492" y="370" style="fill:#e2edff">Activity log</text>
-  <path d="M472 350v23" stroke="#6582ab"/>
+  <text class="bold" x="418" y="267">Actors</text>
+  <text class="bold" x="418" y="340">Projects and concepts</text>
+  <path d="M338 384h284" stroke="#49678e"/>
+  <text x="340" y="421" style="fill:#e2edff">Page index</text>
+  <text x="492" y="421" style="fill:#e2edff">Activity log</text>
+  <path d="M472 401v23" stroke="#6582ab"/>
 
   <!-- Query -->
   <path class="flow" d="M645 188h42"/>
@@ -91,30 +95,30 @@
   </g>
   <text class="bold" x="744" y="169">Read the wiki first</text>
   <text class="note" x="744" y="192">Follow links from the index</text>
-  <path class="flow" d="M713 204v28"/>
+  <path class="flow" d="M713 210v44"/>
   <g class="ink green">
-    <ellipse cx="713" cy="254" rx="13" ry="5"/>
-    <path d="M700 254v20a13 5 0 0 0 26 0v-20m-26 10a13 5 0 0 0 26 0"/>
+    <ellipse cx="713" cy="280" rx="13" ry="5"/>
+    <path d="M700 280v20a13 5 0 0 0 26 0v-20m-26 10a13 5 0 0 0 26 0"/>
   </g>
-  <text class="bold" x="744" y="261">Use qmd if needed</text>
-  <text class="note" x="744" y="284">Keywords + embeddings</text>
-  <path class="flow" d="M713 296v28"/>
-  <path class="ink green" d="M701 343h25v20h-13l-8 7v-7h-4zM708 353l4 4 8-8"/>
-  <text class="bold" x="744" y="352">Cite the evidence</text>
-  <text class="note" x="744" y="375">or flag a gap</text>
+  <text class="bold" x="744" y="286">Use qmd if needed</text>
+  <text class="note" x="744" y="309">Keywords + embeddings</text>
+  <path class="flow" d="M713 327v44"/>
+  <path class="ink green" d="M701 394h25v20h-13l-8 7v-7h-4zM708 404l4 4 8-8"/>
+  <text class="bold" x="744" y="403">Cite the evidence</text>
+  <text class="note" x="744" y="426">or flag a gap</text>
 
   <!-- Review loop. A proposed addition is not an automatic edit. -->
-  <rect x="24" y="445" width="912" height="77" rx="11" fill="#e8f5f2" stroke="#bdded8"/>
-  <path class="flow" d="M353 395v12q0 12-12 12H154q-12 0-12 12v13"/>
-  <path class="flow" d="M480 445v-49"/>
-  <path class="flow" stroke-dasharray="5 4" d="M819 390v54"/>
-  <path class="ink green" d="M47 484l6 6 12-14M47 469h24v30H47z"/>
-  <text class="bold teal" x="85" y="478">Lint</text>
-  <text class="note" x="85" y="502">Flag broken links</text>
-  <path class="flow" d="M289 484h47"/>
-  <text class="bold teal" x="480" y="478" text-anchor="middle">Human review in Quartz</text>
-  <text class="note" x="480" y="502" text-anchor="middle">Record revisions in Git</text>
-  <path class="flow" d="M671 484h-47"/>
-  <text class="bold teal" x="698" y="478">Suggest a wiki edit</text>
-  <text class="note" x="698" y="502">If sources fill a gap</text>
+  <rect x="24" y="496" width="912" height="77" rx="11" fill="#e8f5f2" stroke="#bdded8"/>
+  <path class="flow" d="M353 446v12q0 12-12 12H154q-12 0-12 12v13"/>
+  <path class="flow" d="M480 496v-49"/>
+  <path class="flow" stroke-dasharray="5 4" d="M819 441v54"/>
+  <path class="ink green" d="M47 535l6 6 12-14M47 520h24v30H47z"/>
+  <text class="bold teal" x="85" y="529">Lint</text>
+  <text class="note" x="85" y="553">Flag broken links</text>
+  <path class="flow" d="M289 535h47"/>
+  <text class="bold teal" x="480" y="529" text-anchor="middle">Human review in Quartz</text>
+  <text class="note" x="480" y="553" text-anchor="middle">Record revisions in Git</text>
+  <path class="flow" d="M671 535h-47"/>
+  <text class="bold teal" x="698" y="529">Suggest a wiki edit</text>
+  <text class="note" x="698" y="553">If sources fill a gap</text>
 </svg>
