@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Atlas · Document search</title>
+  <title>$title</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
+  <script src="/corpus.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/network.js" defer></script>
   <script src="/wiki.js" defer></script>
@@ -26,21 +27,22 @@
   </svg>
   <main>
     <header>
-      <a class="brand" href="#search" aria-label="Atlas home">
-        <svg viewBox="0 0 40 36" aria-hidden="true"><path fill="#3449C8" d="M1 30 15 3h10L11 30z"/><path fill="#8898ff" d="m21 15 6-11 12 26H28z"/><path fill="#3449C8" d="m14 30 6-12 5 12z"/></svg>Atlas
+      <a class="brand" href="#search" aria-label="$name home">
+        <svg viewBox="0 0 40 36" aria-hidden="true"><path fill="#3449C8" d="M1 30 15 3h10L11 30z"/><path fill="#8898ff" d="m21 15 6-11 12 26H28z"/><path fill="#3449C8" d="m14 30 6-12 5 12z"/></svg>$name
       </a>
-      <nav class="views" aria-label="Atlas">
+      <nav class="views" aria-label="$name">
         <a href="#search" aria-current="page"><svg aria-hidden="true"><use href="#lens"/></svg>Search</a>
         <a href="#wiki"><svg aria-hidden="true"><use href="#book"/></svg>Wiki</a>
         <a href="#network"><svg aria-hidden="true"><use href="#graph"/></svg>Network</a>
       </nav>
-      <button id="library" aria-label="2 documents"><svg aria-hidden="true"><use href="#file"/></svg><span>2 documents</span></button>
+      <button id="library" aria-label="$library"><svg aria-hidden="true"><use href="#file"/></svg><span>$library</span></button>
+      $notice
     </header>
     <section id="search-view">
-    <h1 class="visually-hidden" tabindex="-1">Search source documents</h1>
-    <form role="search" aria-label="Source documents">
+    <h1 class="visually-hidden" tabindex="-1">$search</h1>
+    <form role="search" aria-label="$sources">
       <svg aria-hidden="true"><use href="#lens"/></svg>
-      <textarea rows="1" aria-label="Search source documents" placeholder="Search source documents" maxlength="240" required autocomplete="off" enterkeyhint="search"></textarea>
+      <textarea rows="1" aria-label="$search" placeholder="$search" maxlength="240" required autocomplete="off" enterkeyhint="search"></textarea>
       <button class="clear" type="button" aria-label="Clear search"><svg><use href="#close"/></svg></button>
       <button class="submit" aria-label="Search"><svg><use href="#arrow"/></svg></button>
     </form>
@@ -61,7 +63,7 @@
         <nav id="breadcrumbs" aria-label="Breadcrumb"></nav>
         <button id="browse" title="Browse pages" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"><svg aria-hidden="true"><use href="#list"/></svg>Browse pages</button>
       </div>
-      <div id="page" lang="fr"></div>
+      <div id="page" lang="$lang"></div>
     </section>
     <section id="network-view" hidden>
       <h1 tabindex="-1">Page network</h1>
@@ -69,39 +71,35 @@
       <div id="map" role="group" aria-label="Linked wiki pages">
         <svg id="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
-      <div class="legend">
-        <span data-kind="projets"><svg aria-hidden="true"><use href="#folder"/></svg>Project</span>
-        <span data-kind="acteurs"><svg aria-hidden="true"><use href="#building"/></svg>Organisation</span>
-        <span data-kind="concepts"><svg aria-hidden="true"><use href="#concept"/></svg>Concept</span>
-        <span data-kind="sources"><svg aria-hidden="true"><use href="#file"/></svg>Source</span>
-      </div>
+      <div class="legend"></div>
       <div id="selection" aria-live="polite">
-        <h2 lang="fr"></h2>
+        <h2 lang="$lang"></h2>
         <a id="open-page">Open page <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <p id="neighbours"></p>
       </div>
     </section>
-    <footer>Fictional project archive · Local search with qmd</footer>
+    <footer>$footer</footer>
   </main>
   <div id="link-preview" role="tooltip" hidden>
     <div><svg aria-hidden="true"><use href="#book"/></svg><span></span></div>
-    <strong lang="fr"></strong>
-    <p lang="fr"></p>
+    <strong lang="$lang"></strong>
+    <p lang="$lang"></p>
   </div>
   <template id="result">
     <button class="result" aria-haspopup="dialog">
       <span class="byline"><svg><use href="#file"/></svg><span></span></span>
-      <strong lang="fr"></strong>
-      <span class="excerpt" lang="fr"></span>
+      <strong lang="$lang"></strong>
+      <span class="excerpt" lang="$lang"></span>
       <svg class="open"><use href="#arrow"/></svg>
     </button>
   </template>
   <dialog aria-labelledby="reader-title">
     <header>
-      <h2 id="reader-title">Documents</h2>
+      <h2 id="reader-title">$documents</h2>
       <button aria-label="Close" autofocus><svg><use href="#close"/></svg></button>
     </header>
-    <article lang="fr"></article>
+    <article lang="$lang"></article>
+    $source_notice
   </dialog>
   <dialog id="page-browser" aria-labelledby="browse-title">
     <header>

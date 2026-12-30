@@ -45,17 +45,24 @@ for cible in liens:
 
 # La démo locale n'utilise que les pages et les sections publiées.
 demo = runpy.run_path("../atlas-search/serve.py")
-pages = demo["wiki_pages"]()
+corpus = demo["corpora"].atlas()
+pages = corpus["pages"]
 assert set(pages) == {str(p.relative_to("wiki").with_suffix("")) for p in Path("wiki").rglob("*.md")}
 contenu = set(pages) - {"index", "log"}
 paires = {frozenset((page, cible)) for page in contenu for cible in pages[page]["links"]
           if cible in contenu and cible != page}
 assert len(paires) == 17
+assert {node["slug"] for node in corpus["settings"]["layout"]} == contenu
+
+# L'accueil reste celui d'Atlas : rien de l'autre corpus, aucune variable oubliée.
+accueil = demo["contents"](corpus)["/"][0].decode("utf-8")
+assert "<title>Atlas · Document search</title>" in accueil and "2 documents" in accueil
+assert "notice" not in accueil and "AI Act" not in accueil and "$" not in accueil
 
 # Vérifier la construction des requêtes sans appeler qmd ni toucher à son index.
 with tempfile.TemporaryDirectory() as dossier, patch.object(demo["Search"], "run") as qmd:
-    recherche = demo["Search"](Path(dossier))
-    sections = [s["id"] for doc in recherche.documents for s in doc["sections"]]
+    recherche = demo["Search"](Path(dossier), corpus)
+    sections = [s["id"] for doc in corpus["documents"] for s in doc["sections"]]
     assert len(sections) == 10
     assert set(sections) == {p.name for p in (Path(dossier) / "sections").iterdir()}
     qmd.return_value = "#id,1.00,qmd://atlas/" + sections[0] + "\n"

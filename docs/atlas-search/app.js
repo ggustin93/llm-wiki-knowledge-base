@@ -1,3 +1,4 @@
+// corpus comes from corpora.py: names, examples, categories and network layout.
 const select = selector => document.querySelector(selector);
 const input = select("textarea");
 const statusLine = select(".modes [role=status]");
@@ -5,7 +6,6 @@ const suggestions = select("#suggestions");
 const results = select("#results");
 const reader = select("dialog[aria-labelledby=reader-title]");
 const article = select("article");
-const examples = ["Which delivery deadline was approved?", "29 mai 2026", "contrôle qualité"];
 let mode = "hybrid";
 let activeRequest;
 let documents = [];
@@ -14,6 +14,10 @@ function element(tag, value) {
   const node = document.createElement(tag);
   node.textContent = value;
   return node;
+}
+
+function count(number, noun) {
+  return number + " " + noun + (number === 1 ? "" : "s");
 }
 
 function action(text, onClick) {
@@ -25,13 +29,8 @@ function action(text, onClick) {
 
 function showExamples(message) {
   suggestions.hidden = false;
-  const hints = {
-    hybrid: "Search by meaning and keywords. Try a question, date or phrase.",
-    semantic: "Search by meaning, even across languages.",
-    keyword: "Find words that appear in the French documents."
-  };
-  select("#suggestions p").textContent = message || hints[mode];
-  select("#suggestions div").replaceChildren(...examples.map(text => action(text, () => {
+  select("#suggestions p").textContent = message || corpus.hints[mode];
+  select("#suggestions div").replaceChildren(...corpus.examples.map(text => action(text, () => {
     input.value = text;
     search();
   })));
@@ -40,7 +39,8 @@ function showExamples(message) {
 // Compare complete words, preserving the original spelling and accents on screen.
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
 const fold = word => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const common = new Set("a au aux avec ce ces d de des du en et la le les l ou pour un une the and of to in is on".split(" "));
+const common = new Set(("a au aux avec ce ces d de des du en et la le les l ou pour un une the and of to in is on "
+  + "are as at be by can do does for has have how if it its must or that this what when where which who with").split(" "));
 
 function queryTerms(query) {
   const tokens = (query.match(words) || []).map(fold);
@@ -70,7 +70,7 @@ function preview(body, terms) {
   return candidates.reduce((best, text) => score(text) > score(best) ? text : best);
 }
 
-// The two Atlas documents contain prose and simple Markdown tables.
+// The documents contain prose and simple Markdown tables.
 function makeTable(text) {
   const table = document.createElement("table");
   const rows = text.split("\n");
@@ -91,6 +91,7 @@ function openDocument(doc, selected, terms) {
     const section = document.createElement("section");
     section.append(element("h3", part.title));
     if (part === selected) section.className = "current";
+    if (part.level !== undefined) section.dataset.level = part.level;
     for (const block of part.body.split("\n\n")) {
       section.append(block.startsWith("|") ? makeTable(block) : element("p", block));
     }
@@ -105,8 +106,9 @@ function openDocument(doc, selected, terms) {
   reader.querySelector("button").focus({preventScroll: true});
 }
 
+const libraryTitle = select("#reader-title").textContent;
 select("#library").onclick = () => {
-  select("#reader-title").textContent = "Documents";
+  select("#reader-title").textContent = libraryTitle;
   article.replaceChildren(...documents.map(doc => action(doc.title, () => openDocument(doc))));
   reader.showModal();
 };
@@ -117,10 +119,10 @@ function render(id, terms) {
   if (!doc) return;
   const section = doc.sections.find(s => s.id === id);
   const result = select("#result").content.firstElementChild.cloneNode(true);
-  const [number, title] = section.title.split(". ");
+  const [, number, title] = section.title.match(/^(?:(\d+)\. )?(.+)$/);
   const source = result.querySelector(".byline span");
-  source.lang = "fr";
-  source.textContent = doc.title + " · § " + number;
+  source.lang = corpus.lang;
+  source.textContent = doc.title + (number ? " · § " + number : "");
   result.querySelector("strong").textContent = title;
   result.querySelector(".excerpt").textContent = preview(section.body, terms);
   result.querySelectorAll(".byline span, strong, .excerpt").forEach(node => highlight(node, terms));
@@ -155,9 +157,9 @@ async function search() {
     if (controller.signal.aborted) return;
     const terms = queryTerms(query);
     matches.forEach(id => render(id, terms));
-    statusLine.textContent = matches.length === 1 ? "1 section" : matches.length + " sections";
+    statusLine.textContent = count(matches.length, corpus.units[mode]);
     if (!matches.length) showExamples(mode === "keyword"
-      ? "No keyword matches. Switch to Hybrid or try a French phrase."
+      ? corpus.noKeyword
       : "No matches. Try another question.");
   } catch {
     if (!controller.signal.aborted) {

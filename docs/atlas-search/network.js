@@ -1,22 +1,35 @@
-// The short labels and positions belong to this small example, not to the wiki format.
-// Edges come from the wiki itself. Index and log are navigation, not subject pages.
-const layout = [
-  ["projets/atlas", "Atlas", 50, 47],
-  ["acteurs/alpha", "Alpha", 29, 14],
-  ["acteurs/beta", "Beta", 71, 14],
-  ["concepts/remises", "Remises", 13, 47],
-  ["concepts/controle-qualite", "Contrôle qualité", 87, 47],
-  ["sources/atlas/atlas-comite-2026-04-23", "Compte rendu", 29, 80],
-  ["sources/atlas/atlas-rapport-t1-2026", "Rapport T1", 71, 80]
-];
+// Labels and positions come with the corpus. Edges come from the wiki itself.
+// Index and log are navigation, not subject pages. The first page is the one selected by default.
+const [centre] = corpus.layout;
 const nodes = new Map();
 const edges = [];
 
+// Keep each line clear of the other circles.
+function bend(node, other) {
+  if (node.side) { // On the ellipse, lines curve towards the centre.
+    const inwards = axis => (node[axis] + other[axis]) * .2 + 30;
+    return "Q " + inwards("x") + " " + inwards("y");
+  }
+  // Route opposite outer nodes around the page in the middle.
+  return node.x + other.x === 2 * centre.x && node.y + other.y === 2 * centre.y
+    ? "Q " + node.x + " " + other.y : "L";
+}
+
 function buildNetwork(wiki) {
-  for (const [slug, label, x, y] of layout) {
+  for (const [kind, {name, icon}] of Object.entries(corpus.kinds)) {
+    if (!icon) continue;
+    const item = element("span", name);
+    item.dataset.kind = kind;
+    item.prepend(select("#open-page svg").cloneNode(true));
+    item.querySelector("use").setAttribute("href", "#" + icon);
+    select(".legend").append(item);
+  }
+  select("#map").style.setProperty("--count", corpus.layout.length);
+  for (const {slug, label, x, y, side} of corpus.layout) {
     const node = element("div", "");
     node.className = "node";
-    node.dataset.kind = slug.split("/")[0];
+    node.dataset.kind = wiki[slug].kind;
+    if (side) node.dataset.side = side;
     node.style.left = x + "%";
     node.style.top = y + "%";
     const category = select('.legend [data-kind="' + node.dataset.kind + '"]');
@@ -29,11 +42,11 @@ function buildNetwork(wiki) {
     link.href = "#wiki/" + slug;
     link.setAttribute("aria-label", "Open " + label + " in Wiki");
     const name = element("span", label);
-    name.lang = "fr";
+    name.lang = corpus.lang;
     link.append(name, select("#open-page svg").cloneNode(true));
     node.append(button, link);
     select("#map").append(node);
-    nodes.set(slug, {label, button, x, y, links: new Set()});
+    nodes.set(slug, {label, button, x, y, side, links: new Set()});
   }
 
   for (const [slug, node] of nodes) {
@@ -43,10 +56,7 @@ function buildNetwork(wiki) {
       node.links.add(target);
       other.links.add(slug);
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      // Route opposite outer nodes around the project in the middle.
-      const bend = node.x + other.x === 100 && node.y + other.y === 94
-        ? "Q " + node.x + " " + other.y : "L";
-      path.setAttribute("d", ["M", node.x, node.y, bend, other.x, other.y].join(" "));
+      path.setAttribute("d", ["M", node.x, node.y, bend(node, other), other.x, other.y].join(" "));
       select("#edges").append(path);
       edges.push({path, slug, target});
     }
@@ -54,7 +64,7 @@ function buildNetwork(wiki) {
 }
 
 function selectNode(slug) {
-  if (!nodes.has(slug)) slug = "projets/atlas";
+  if (!nodes.has(slug)) slug = centre.slug;
   const current = nodes.get(slug);
   networkLink.href = "#network/" + slug;
   if (location.hash !== networkLink.hash) history.replaceState(null, "", networkLink.hash);
@@ -69,10 +79,10 @@ function selectNode(slug) {
   select("#selection h2").textContent = pages[slug].title;
   select("#open-page").href = "#wiki/" + slug;
   const neighbours = select("#neighbours");
-  neighbours.replaceChildren(current.links.size + " linked pages · ");
+  neighbours.replaceChildren(count(current.links.size, "linked page") + (current.links.size ? " · " : ""));
   for (const id of current.links) {
     const link = element("a", nodes.get(id).label);
-    link.lang = "fr";
+    link.lang = corpus.lang;
     link.href = "#wiki/" + id;
     if (neighbours.childElementCount) neighbours.append(", ");
     neighbours.append(link);

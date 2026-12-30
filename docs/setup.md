@@ -43,7 +43,7 @@ Compliance with data protection law has not been assessed.
 
 ## Tests
 
-From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
+From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. `atlas_ai_act` checks the same interface on the AI Act extract and an invented wiki. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
 
 Five suites cover the [AI Act pilot](ai-act-ux/README.md):
 

@@ -18,6 +18,22 @@ Open [Atlas](http://127.0.0.1:8787). The first run may download the embedding mo
 
 The [server](serve.py) binds to loopback and builds a separate qmd index from the ten numbered sections of the [two conversions](../example/conversions/atlas/). Each section becomes one search document. Front matter, document headers, wiki pages and the question files are outside this index. The demo never indexes the repository’s private `raw/` folder.
 
+## Show the AI Act pilot
+
+The same interface can show the [AI Act extract](../ai-act-ux/README.md) and the wiki written from it, kept in a base outside the repository:
+
+```sh
+python3 -I docs/atlas-search/serve.py --port 8788 --ai-act ~/orca/data/ai-act-base
+```
+
+- **Search** covers the 179 legal passages of the extract, never the wiki. Each result carries its designation, such as *Article 6(3), second subparagraph, point (a)*, and opens in its article. Hybrid and Semantic return the ten nearest passages, even when none answers. A provision typed by its number may not come first: open **Legal text** and choose the article instead.
+- **Wiki** starts at the index of the base. A dotted citation opens the exact passage. Restart the server after editing a page.
+- **Network** places the pages on an ellipse, in the order of the index. The [layout](corpora.py) is computed the same way each time. The index and the log stay out, as in Atlas.
+
+The header states the version, the limits of the extract and the origin of the pages in every view. That a language model wrote the wiki and that no human reviewed it is fixed text in [corpora.py](corpora.py): change it if the pages are reviewed. The server reads the published extract and the base's `wiki/`, never its `raw/`, and refuses a wiki that contains a symbolic link.
+
+This demo is separate from the [reader](../ai-act-ux/lecteur/README.md), which compares reading with and without the wiki. The rest of this page is about Atlas.
+
 ## Find a wiki page
 
 Open **Browse pages** in Wiki (list icon on a small screen, ⌘K or Ctrl+K on a keyboard). Type *qualite* and press Enter. The [reader](wiki.js) opens *Contrôle qualité des plans*. In the breadcrumb **Index › Concepts › Contrôle qualité**, choose **Concepts** to see related titles or **Index** to return to the [annotated catalogue](http://127.0.0.1:8787/#wiki/index).
@@ -28,7 +44,7 @@ Hover over a wiki link or focus it with Tab to [preview](previews.js) the openin
 
 The browser receives titles and links at startup. It fetches each wiki page the first time you preview or open it. The list groups titles by category and displays 30 at a time. Filtering ignores accents and case. Use the arrow keys to move through results.
 
-In a browser check with 10,000 synthetic titles added to the nine Atlas entries, **Show more pages** expanded the list from 30 to 60. Filtering found the last synthetic title. Opening two real pages and returning to the first requested two page bodies. This checked navigation only. The server still reads all nine published pages at startup and the graph has a fixed layout.
+In a browser check with 10,000 synthetic titles added to the nine Atlas entries, **Show more pages** expanded the list from 30 to 60. Filtering found the last synthetic title. Opening two real pages and returning to the first requested two page bodies. This checked navigation only. The server still reads all nine published pages at startup and the Atlas graph has a fixed layout.
 
 ## Page network
 
@@ -36,7 +52,7 @@ In a browser check with 10,000 synthetic titles added to the nine Atlas entries,
 
 Try [Alpha](http://127.0.0.1:8787/#network/acteurs/alpha) and [Beta](http://127.0.0.1:8787/#network/acteurs/beta). Only Beta connects directly to the quality control page. Hover over the name or focus it with Tab to preview the page. The opening arrow ↗ stays visible on touchscreens and on the selected node.
 
-The [network view](network.js) reads the wiki links and draws one line per pair, even when both pages link to each other. Atlas has 17 such pairs. The index and log link to every content page, so they stay in Wiki. Raw document citations open in the reader and do not create extra nodes. The short labels and layout are specific to these seven pages.
+The [network view](network.js) reads the wiki links and draws one line per pair, even when both pages link to each other. Atlas has 17 such pairs. The index and log link to every content page, so they stay in Wiki. Raw document citations open in the reader and do not create extra nodes. The short [labels and layout](corpora.py) are specific to these seven pages.
 
 ## Matching words in context
 

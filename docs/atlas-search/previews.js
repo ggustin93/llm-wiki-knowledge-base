@@ -1,4 +1,4 @@
-// Previews use existing Atlas content. No model calls or external link requests.
+// Previews use the content already served. No model calls or external link requests.
 (() => {
   const card = select("#link-preview");
   const targets = "#page a, .citation, #breadcrumbs a, #page-list a, #map a, #neighbours a, #open-page";
@@ -13,12 +13,15 @@
     const slug = link.hash.slice("#wiki/".length);
     if (!Object.hasOwn(pages, slug)) return;
     const body = await readPage(slug);
-    const first = body.split("\n\n").find(block => !block.startsWith("## "));
-    const text = first.replace(/ \(\[\[raw\/md\/[^\]]+\]\]\)/g, "")
-      .replace(/\[\[[^|]+\|([^\]]+)\]\]/g, "$1").replace(/\*\*|\x60|^- /gm, "")
+    // Headings and reader's notes come before the subject itself.
+    const [first = "", next = ""] = body.split("\n\n").filter(block => !/^(#|>)/.test(block));
+    // An opening that only announces a list needs its first item.
+    const opening = first.endsWith(":") ? first + "\n" + next.split("\n")[0] : first;
+    const text = opening.replace(/ \((\[\[raw\/md\/[^\]]+\]\](; )?)+\)/g, "")
+      .replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, "$1").replace(/\*\*|\x60|^- /gm, "")
       .replaceAll(" \u2014 ", " · ");
     const page = pages[slug];
-    return {title: page.title, label: "Wiki · " + categories[page.kind], text};
+    return {title: page.title, label: "Wiki · " + corpus.kinds[page.kind].group, text};
   }
 
   function dismiss() {
@@ -72,7 +75,7 @@
       (link.closest("dialog") || document.body).append(card);
       card.querySelector("use").setAttribute("href", data.source ? "#file" : "#book");
       const label = card.querySelector("span");
-      label.lang = data.source ? "fr" : "en";
+      label.lang = data.source ? corpus.lang : "en";
       label.textContent = data.label;
       card.querySelector("strong").textContent = data.title;
       card.querySelector("p").textContent = data.text;

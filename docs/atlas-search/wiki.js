@@ -1,10 +1,9 @@
-// Only the Markdown constructs used by the nine Atlas pages. No HTML interpretation.
+// Only the Markdown constructs used by the two wikis. No HTML interpretation.
 const searchView = select("#search-view");
 const wikiView = select("#wiki-view");
 const browser = select("#page-browser");
 const filter = browser.querySelector("input");
 const pageList = select("#page-list");
-const categories = {projets: "Projects", acteurs: "Organisations", concepts: "Concepts", sources: "Sources", other: "Navigation"};
 let category;
 let limit;
 let catalogue;
@@ -23,13 +22,13 @@ function filterPages() {
     (!category || category === page.kind) && terms.every(term => page.searchable.includes(term)));
   const visible = matches.slice(0, limit);
   pageList.replaceChildren();
-  for (const [kind, name] of Object.entries(categories)) {
+  for (const [kind, {group: name}] of Object.entries(corpus.kinds)) {
     const group = visible.filter(([, page]) => page.kind === kind);
     if (!group.length) continue;
     pageList.append(element("h3", name));
     for (const [slug, page] of group) {
       const link = element("a", page.title);
-      link.lang = "fr";
+      link.lang = corpus.lang;
       link.href = "#wiki/" + slug;
       if (link.hash === location.hash) link.setAttribute("aria-current", "page");
       link.onclick = () => browser.close();
@@ -54,7 +53,7 @@ function filterPages() {
 
 function browse(kind) {
   category = kind;
-  select("#browse-title").textContent = categories[kind] || "Browse pages";
+  select("#browse-title").textContent = corpus.kinds[kind]?.group || "Browse pages";
   select(".browse-info button").hidden = !kind;
   filter.value = "";
   resetFilter();
@@ -90,7 +89,7 @@ function breadcrumbs(slug) {
   const trail = select("#breadcrumbs");
   const {kind, title} = pages[slug];
   const current = element("span", nodes.get(slug)?.label || title);
-  current.lang = "fr";
+  current.lang = corpus.lang;
   current.setAttribute("aria-current", "page");
   trail.replaceChildren();
   if (slug !== "index") {
@@ -98,7 +97,7 @@ function breadcrumbs(slug) {
     index.href = "#wiki/index";
     trail.append(index);
     if (kind !== "other") {
-      const group = element("button", categories[kind]);
+      const group = element("button", corpus.kinds[kind].group);
       group.setAttribute("aria-haspopup", "dialog");
       group.onclick = () => browse(kind);
       trail.append(group);
@@ -109,14 +108,16 @@ function breadcrumbs(slug) {
 
 function wikiReference(target, label) {
   if (Object.hasOwn(pages, target)) {
-    const link = element("a", label);
+    const link = element("a", label || pages[target].title);
     link.href = "#wiki/" + target;
     return link;
   }
-  const doc = documents.find(d => target === "raw/md/atlas/" + d.slug);
-  if (!doc) return document.createTextNode(label);
-  const section = doc.sections.find(s => s.title === label);
-  const button = element("button", label.replace(/^Projet Atlas · /, ""));
+  // An anchor names the exact passage. Without one, the label may be the title of a section.
+  const [path, anchor] = target.split("#");
+  const doc = documents.find(d => d.path === path);
+  const section = doc?.sections.find(s => anchor ? s.id === anchor + ".md" : s.title === label);
+  if (!doc || (anchor && !section)) return document.createTextNode(label || target);
+  const button = element("button", (label || doc.title).replace(/^Projet Atlas · /, ""));
   button.className = "citation";
   button.setAttribute("aria-haspopup", "dialog");
   button.dataset.document = doc.slug;
@@ -127,12 +128,14 @@ function wikiReference(target, label) {
 
 function inline(node, text) {
   text = text.replaceAll(" \u2014 ", " · ");
-  const pattern = /\[\[([^|\]]+)\|([^\]]+)\]\]|\*\*(.+?)\*\*|`([^`]+)`/g;
+  const pattern = /\[\[([^|\]]+)(?:\|([^\]]+))?\]\]|\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/eur-lex\.europa\.eu\/[^)\s]+)\)/g;
   let start = 0;
   for (const match of text.matchAll(pattern)) {
-    const [token, target, label, bold, code] = match;
+    const [token, target, label, bold, code, title, address] = match;
     node.append(text.slice(start, match.index));
-    node.append(target ? wikiReference(target, label) : element(bold ? "strong" : "code", bold || code));
+    if (target) node.append(wikiReference(target, label));
+    else if (address) node.append(Object.assign(element("a", title), {href: address, rel: "noreferrer"}));
+    else node.append(element(bold ? "strong" : "code", bold || code));
     start = match.index + token.length;
   }
   node.append(text.slice(start));
@@ -152,6 +155,9 @@ function readPage(slug) {
   }
   return page.request;
 }
+
+// Any other sign is the number of an ordered list.
+const blocks = {p: "p", "##": "h2", "###": "h3", ">": "blockquote", "-": "ul"};
 
 async function showPage(slug) {
   const page = pages[slug];
@@ -173,23 +179,22 @@ async function showPage(slug) {
     message.remove();
   }
   for (const block of page.body.split("\n\n")) {
-    if (block.startsWith("- ")) {
-      const list = document.createElement("ul");
+    const [marker, sign] = block.match(/^(###?|>|-|\d+\.) /) || ["", "p"];
+    const node = document.createElement(blocks[sign] || "ol");
+    if (node.matches("ul, ol")) {
       for (const line of block.split("\n")) {
-        inline(list.appendChild(document.createElement("li")), line.slice(2));
+        inline(node.appendChild(document.createElement("li")), line.replace(/^(-|\d+\.) /, ""));
       }
-      pageBody.append(list);
     } else {
-      const node = document.createElement(block.startsWith("## ") ? "h2" : "p");
-      inline(node, block.replace(/^## /, ""));
-      pageBody.append(node);
+      inline(node, block.slice(marker.length));
     }
+    pageBody.append(node);
   }
 }
 
 function switchView() {
   const [, view = "search", slug] = location.hash.match(/^#(wiki|network)(?:\/(.*))?$/) || [];
-  const page = Object.hasOwn(pages, slug) ? slug : "projets/atlas";
+  const page = Object.hasOwn(pages, slug) ? slug : corpus.home;
   const key = view === "wiki" ? page : view;
   if (reader.open) reader.close();
   if (browser.open) browser.close();
@@ -199,7 +204,7 @@ function switchView() {
   } else if (view === "wiki") {
     if (slug !== page) history.replaceState(null, "", "#wiki/" + page);
     wikiLink.href = "#wiki/" + page;
-    networkLink.href = "#network/" + (nodes.has(page) ? page : "projets/atlas");
+    networkLink.href = "#network/" + (nodes.has(page) ? page : centre.slug);
     showPage(page);
   }
   if (previousView === key) return;
@@ -209,7 +214,7 @@ function switchView() {
     else link.setAttribute("aria-current", "page");
   }
   const heading = select("#" + view + "-view h1");
-  document.title = heading.textContent + " · Atlas";
+  document.title = heading.textContent + " · " + corpus.name;
   if (previousView) heading.focus({preventScroll: true});
   previousView = key;
   window.scrollTo(0, offsets.get(key) || 0);
@@ -221,12 +226,11 @@ Promise.all([documentsReady, loadJSON("/wiki")]).then(([, data]) => {
   for (const [slug, page] of Object.entries(pages)) {
     const source = documents.find(doc => slug === "sources/atlas/" + doc.slug);
     page.title = source ? source.title : page.title.replace(/^Atlas \u2014 /, "");
-    page.kind = slug.includes("/") ? slug.split("/")[0] : "other";
     page.searchable = fold(page.title + " " + slug.split("/").pop());
   }
   // Keep the order stable when the next batch contains pages from earlier groups.
   const entries = Object.entries(pages);
-  catalogue = Object.keys(categories).flatMap(kind => entries.filter(([, page]) => page.kind === kind));
+  catalogue = Object.keys(corpus.kinds).flatMap(kind => entries.filter(([, page]) => page.kind === kind));
   buildNetwork(pages);
   window.addEventListener("hashchange", switchView);
   switchView();

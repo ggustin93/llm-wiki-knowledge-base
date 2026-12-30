@@ -1,25 +1,22 @@
-"""Local retrieval demo for the two fictional Atlas documents. Python 3.9+."""
+"""Local search, wiki and network views of the fictional Atlas archive or the AI Act pilot. Python 3.9+."""
 import argparse
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from string import Template
 from threading import Lock
 
+sys.path.append(str(Path(__file__).resolve().parent))  # absent with python3 -I
+import corpora
+
 HERE = Path(__file__).resolve().parent
-SOURCES = HERE.parent / "example" / "conversions" / "atlas"
-FILES = ("atlas-comite-2026-04-23.md", "atlas-rapport-t1-2026.md")
-WIKI_PAGES = (
-    "projets/atlas", "index", "acteurs/alpha", "acteurs/beta",
-    "concepts/controle-qualite", "concepts/remises",
-    "sources/atlas/atlas-rapport-t1-2026", "sources/atlas/atlas-comite-2026-04-23", "log",
-)
 ASSETS = {
-    "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/wiki.js": ("wiki.js", "text/javascript"),
@@ -28,49 +25,20 @@ ASSETS = {
 }
 
 
-def wiki_pages():
-    """Only serve published Atlas pages, never a path supplied by the browser."""
-    pages = {}
-    for slug in WIKI_PAGES:
-        path = HERE.parent / "example" / "wiki" / (slug + ".md")
-        if path.resolve() != path:
-            raise ValueError("Expected a regular Atlas page")
-        meta, body = path.read_text(encoding="utf-8").split("\n---\n", 1)
-        title = re.search(r'^title: "(.+)"$', meta, re.MULTILINE).group(1)
-        pages[slug] = {"title": title, "body": body.strip(),
-                       "links": re.findall(r"\[\[([^|#\]]+)", body)}
-    return pages
-
-
-def prepare(directory):
-    """Only these ten sections are written to the disposable qmd collection."""
-    documents = []
-    for filename in FILES:
-        path = SOURCES / filename
-        if path.resolve() != path:
-            raise ValueError("Expected a regular Atlas source")
-        header, *parts = path.read_text(encoding="utf-8").split("\n## ")
-        sections = []
-        for number, part in enumerate(parts, 1):
-            title, body = part.strip().split("\n", 1)
-            key = f"{path.stem}-{number}.md"
-            (directory / key).write_text("# " + part, encoding="utf-8")
-            sections.append({"id": key, "title": title, "body": body.strip()})
-        documents.append({"slug": path.stem, "title": header.split("\n# ")[1].splitlines()[0],
-                          "sections": sections})
-    return documents
-
-
 class Search:
-    def __init__(self, base):
+    def __init__(self, base, corpus):
+        self.collection, self.results = corpus["collection"], str(corpus["results"])
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("QMD_")}
-        self.env.update(QMD_CONFIG_DIR=str(base / "config"), INDEX_PATH=str(base / "atlas.sqlite"))
+        self.env.update(QMD_CONFIG_DIR=str(base / "config"), INDEX_PATH=str(base / "index.sqlite"))
         self.base = base
         self.lock = Lock()
         folder = base / "sections"
         folder.mkdir()
-        self.documents = prepare(folder)
-        self.run("collection", "add", str(folder), "--name", "atlas")
+        # Only the sections are written to the disposable qmd collection.
+        for document in corpus["documents"]:
+            for section in document["sections"]:
+                (folder / section["id"]).write_text(f"# {section['title']}\n\n{section['body']}\n", encoding="utf-8")
+        self.run("collection", "add", str(folder), "--name", self.collection)
         self.run("embed", timeout=900)
 
     def run(self, *args, timeout=60):
@@ -90,12 +58,12 @@ class Search:
                 query = "lex: " + terms + "\n" + query
             args = ["query", query, "--no-rerank"]
         with self.lock:
-            output = self.run(*args, "-c", "atlas", "-n", "3", "--files")
-        return [line.split("qmd://atlas/")[1] for line in output.splitlines()
-                if "qmd://atlas/" in line]
+            output = self.run(*args, "-c", self.collection, "-n", self.results, "--files")
+        prefix = f"qmd://{self.collection}/"
+        return [line.split(prefix)[1] for line in output.splitlines() if prefix in line]
 
 
-class AtlasServer(ThreadingHTTPServer):
+class DemoServer(ThreadingHTTPServer):
     # Several tabs may request the scripts and styles at the same time.
     request_queue_size = 32
 
@@ -120,12 +88,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != self.server.host:
             return self.send(b"{}", status=403)
-        if self.path == "/wiki":
-            return self.send(self.server.catalogue)
-        if self.path in self.server.bodies:
-            return self.send(self.server.bodies[self.path])
-        if self.path == "/documents":
-            return self.send(json.dumps(self.server.search.documents).encode())
+        if self.path in self.server.contents:
+            return self.send(*self.server.contents[self.path])
         if self.path not in ASSETS:
             return self.send(b"{}", status=404)
         name, mime = ASSETS[self.path]
@@ -154,23 +118,38 @@ class Handler(BaseHTTPRequestHandler):
         self.send(json.dumps(matches).encode())
 
 
+def contents(corpus):
+    """What each address serves, besides the files of the application: nothing is read from a path in a request."""
+    page = Template((HERE / "index.html").read_text(encoding="utf-8")).substitute(corpus["texts"])
+    bodies = {"/wiki/" + slug: page["body"] for slug, page in corpus["pages"].items()}
+    catalogue = {slug: {k: v for k, v in page.items() if k != "body"} for slug, page in corpus["pages"].items()}
+    data = {**bodies, "/wiki": catalogue, "/documents": corpus["documents"]}
+    return {"/": (page.encode(), "text/html"),
+            "/corpus.js": (f"const corpus = {json.dumps(corpus['settings'])};\n".encode(), "text/javascript"),
+            **{path: (json.dumps(value).encode(),) for path, value in data.items()}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--ai-act", type=Path, metavar="BASE",
+                        help="show the AI Act extract and the wiki of this knowledge base instead of Atlas")
     args = parser.parse_args()
     if not shutil.which("qmd"):
         parser.error("Install qmd first (tested with 2.9.0).")
-    with tempfile.TemporaryDirectory() as temp, AtlasServer(("127.0.0.1", args.port), Handler) as server:
-        pages = wiki_pages()
-        server.bodies = {"/wiki/" + slug: json.dumps(page.pop("body")).encode()
-                         for slug, page in pages.items()}
-        server.catalogue = json.dumps(pages).encode()
+    try:
+        corpus = corpora.ai_act(args.ai_act) if args.ai_act else corpora.atlas()
+    except (OSError, ValueError) as error:
+        parser.error(f"Could not read the corpus: {error}")
+    name = corpus["settings"]["name"]
+    with tempfile.TemporaryDirectory() as temp, DemoServer(("127.0.0.1", args.port), Handler) as server:
+        server.contents = contents(corpus)
         server.host = "127.0.0.1:" + str(server.server_port)
-        print("Indexing Atlas with qmd. The first run may download the embedding model…", flush=True)
+        print(f"Indexing {name} with qmd. The first run may download the embedding model…", flush=True)
         try:
-            server.search = Search(Path(temp))
+            server.search = Search(Path(temp), corpus)
         except subprocess.CalledProcessError as error:
-            parser.error(error.stderr or "Could not index Atlas")
+            parser.error(error.stderr or f"Could not index {name}")
         print(f"Open http://{server.host}   (Ctrl+C to stop)", flush=True)
         server.serve_forever()
 

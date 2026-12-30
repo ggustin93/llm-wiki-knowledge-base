@@ -4,6 +4,7 @@ Six units of the [English EUR-Lex consolidation of 27 July 2026](https://eur-lex
 
 - [extrait.md](extrait.md) is for reading: one list item per passage, nested as in the text.
 - [extrait.json](extrait.json) feeds the [reader](lecteur/README.md): identifiers, parents, texts, cross-references and positions in the archive.
+- The [Atlas interface](../atlas-search/README.md#show-the-ai-act-pilot) shows the extract and the wiki in three views: search, wiki and network. It is a demonstration, not part of the comparison between journeys A and B.
 - [manifeste.json](manifeste.json) identifies the archive: URL, CELEX 02024R1689-20260727, collection date, language, file name and SHA-256.
 
 ## Scope and limits

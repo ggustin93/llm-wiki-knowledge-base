@@ -236,9 +236,9 @@ h1[tabindex="-1"]:focus { outline: none }
 #edges { position: absolute; width: 100%; height: 100%; stroke: #d7ddeb }
 #edges path { vector-effect: non-scaling-stroke; stroke-width: 1.25px }
 #edges .direct { stroke: #7686e6; stroke-width: 2px }
-[data-kind="projets"] { --node: var(--blue) }
-[data-kind="acteurs"] { --node: #037765 }
-[data-kind="concepts"] { --node: #a64b13 }
+[data-kind="projets"], [data-kind="scope"] { --node: var(--blue) }
+[data-kind="acteurs"], [data-kind="roles"] { --node: #037765 }
+[data-kind="concepts"], [data-kind="topics"] { --node: #a64b13 }
 [data-kind="sources"] { --node: #8444ae }
 .node {
   position: absolute;
@@ -324,6 +324,45 @@ h1[tabindex="-1"]:focus { outline: none }
 #neighbours a { display: inline-block }
 #neighbours { grid-column: 1 / -1; color: var(--muted); font-size: 15px; line-height: 1.8 }
 [hidden] { display: none }
+/* A corpus with a notice keeps it in view, and focused links out from under it. */
+.notice { color: var(--muted); font-size: 13px; line-height: 1.5 }
+.notice span { display: block }
+main > header .notice { grid-column: 1 / -1; margin-top: 14px }
+dialog .notice { padding: 11px 24px; border-top: 1px solid var(--rule) }
+:root:has(.notice) { scroll-padding-top: 160px }
+article:has(+ .notice) { max-height: 62vh }
+/* Legal passages: nested like the text, with a glimpse of the previous one above the current one. */
+article [data-level] { padding: 12px 18px; scroll-margin-top: 84px }
+article [data-level="1"] { margin-left: 14px }
+article [data-level="2"] { margin-left: 40px }
+article [data-level] h3 { font-size: 14px; color: var(--blue) }
+article [data-level] p { margin-top: 4px }
+#page h3 { margin: 24px 0 10px; font-size: 18px; color: #17213a }
+#page blockquote { margin: 0 0 18px; padding: 10px 16px; font-size: 15px; line-height: 1.6;
+                   background: #f6f7fa; border-left: 3px solid #c3ccde; border-radius: 0 8px 8px 0 }
+/* Pages on an ellipse (corpora.py): one row per page on each side, names outwards. */
+#map:has([data-side]) {
+  --names: 172px;
+  height: calc(var(--count) * 31px);
+  margin: 72px var(--names) 40px;
+  background: none;
+}
+#map:has([data-side])::before {
+  content: "";
+  position: absolute;
+  inset: -52px calc(-1 * var(--names)) -20px;
+  background: radial-gradient(circle, #dce1ec .75px, transparent 1px) center / 18px 18px;
+}
+#map:has([data-side]) #edges { overflow: visible }
+.node[data-side="top"] a { top: auto; bottom: 100% }
+.node:is([data-side="left"], [data-side="right"]) a {
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(var(--names) - 40px);
+}
+.node[data-side="right"] a { left: 100%; text-align: left }
+.node[data-side="left"] a { left: auto; right: 100%; text-align: right }
+.node[data-side="left"] a svg { left: auto; right: 100% }
 @media (max-width: 405px) {
   main .brand { font-size: 0; gap: 0 }
 }
@@ -366,4 +405,20 @@ h1[tabindex="-1"]:focus { outline: none }
 @media (max-width: 430px) {
   #browse { min-width: 44px; font-size: 0; gap: 0 }
   #browse svg { width: 21px; height: 21px }
+}
+@media (max-width: 560px) {
+  .notice { font-size: 12px; line-height: 1.4 }
+  .notice span { display: inline }
+  main > header .notice { margin-top: 8px }
+  :root:has(.notice) { scroll-padding-top: 150px }
+  article [data-level] { padding: 10px 12px }
+  article [data-level="2"] { margin-left: 28px }
+  #map:has([data-side]) { --names: 106px; height: calc(var(--count) * 33px) }
+  .node[data-side] a { font-size: 12.5px; line-height: 1.2 }
+  .node:is([data-side="left"], [data-side="right"]) a { max-width: calc(var(--names) - 20px) }
+}
+/* The names are links: without room or a pointer for the arrow, an underline says so. */
+@media (max-width: 560px), (hover: none) {
+  .node[data-side] a svg { display: none }
+  .node[data-side] a { text-decoration: underline #b7c1d5; text-underline-offset: 3px }
 }
