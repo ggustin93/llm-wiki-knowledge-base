@@ -50,6 +50,12 @@ jobs:
       matrix:
         # Use the Intel pool to avoid macOS arm64 capacity failures before jobs start.
         os: [ubuntu-24.04, macos-15-intel] # macOS runs the scripts with its bash 3.2
+        python: [default]
+        include:
+          # The suites run again with the system Python 3.9, in a job of their own:
+          # run one after the other, the two passes no longer fit in the time limit.
+          - os: macos-15-intel
+            python: system-3.9
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -64,16 +70,16 @@ jobs:
         run: brew install --quiet webp
       - name: pandoc, pinned by checksum
         run: tests/install-pandoc.sh
-      - name: Offline test suites
-        run: tests/run.sh # each suite sets its own git identity
-      - name: Offline test suites again, with the system Python 3.9
-        if: runner.os == 'macOS'
+      - name: Use the system Python 3.9
+        if: matrix.python == 'system-3.9'
         run: |
           mkdir "$RUNNER_TEMP/python39"
           ln -s /usr/bin/python3 "$RUNNER_TEMP/python39/python3"
-          export PATH="$RUNNER_TEMP/python39:$PATH"
+          echo "$RUNNER_TEMP/python39" >> "$GITHUB_PATH"
+      - name: Offline test suites
+        run: |
           python3 --version
-          tests/run.sh
+          tests/run.sh # each suite sets its own git identity
 
   docling:
     # The only job that downloads docling and its models (about 2 GB).
