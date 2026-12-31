@@ -13,7 +13,7 @@ People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) si
 
 ## Architecture
 
-![Docling converts PDF and Office files, Crawl4AI converts web pages and a local parser reads e-mails. All three produce Markdown for the agent to summarise. The agent consults the wiki before searching sources with qmd. Reviewers check edits in Quartz.](docs/assets/wiki-architecture.svg)
+![An agent builds a wiki from documents converted locally to Markdown. It reads the wiki first, uses local hybrid search on the sources if needed and answers with citations. People review suggested edits in Quartz.](docs/assets/wiki-architecture.svg)
 
 The [conversion script](scripts/convert.sh) prepares Markdown locally. Originals stay outside Git and the local Quartz site.
 

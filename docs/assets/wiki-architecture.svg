@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="593" viewBox="0 0 960 593" role="img" aria-labelledby="title desc">
-  <title id="title">Wiki architecture and review process</title>
-  <desc id="desc">Docling converts private PDF and Office files locally. Crawl4AI converts saved HTML and web pages. A separate parser reads e-mails. All three routes produce Markdown. An optional privacy filter can mask personal data before the agent reads the sources. The agent updates the wiki and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
+  <title id="title">From documents to a linked wiki</title>
+  <desc id="desc">Unsorted documents (PDF, Office files, web pages and e-mails) are converted to Markdown on the machine. An LLM agent reads these sources and writes the linked pages of the wiki. To answer a question, the agent starts from the page index of the wiki. If needed, the agent combines keyword and semantic search on a local index of the converted sources. It answers with citations or says what is missing. Lint flags broken links. Reviewers check edits in Quartz and record revisions in Git.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 17px; fill: #142944 }
@@ -34,37 +34,24 @@
 
   <!-- Ingest -->
   <text class="heading blue" x="32" y="128">Ingest</text>
-  <!-- Each input has its own converter. -->
-  <path class="flow" d="M60 160h-6q-8 0-8 8v138"/>
-  <path d="M60 214H46m14 54H46" stroke="#567094" stroke-width="2"/>
-  <circle cx="46" cy="214" r="3.5" fill="#567094"/>
-  <circle cx="46" cy="268" r="3.5" fill="#567094"/>
-  <use href="#file" transform="translate(66 146) scale(.9)"/>
-  <text class="bold" x="106" y="156">PDF and Office files</text>
-  <text class="note" x="106" y="176">Docling</text>
-  <g class="ink" transform="translate(78 214) scale(.88)">
-    <rect x="-16" y="-14" width="32" height="28" rx="4"/>
-    <path d="M-16-6h32M-11-10h1m4 0h1m-2 10-4 4 4 4m14-8 4 4-4 4M2-1l-4 10"/>
-  </g>
-  <text class="bold" x="106" y="210">Web pages and HTML</text>
-  <text class="note" x="106" y="230">Crawl4AI</text>
   <g class="ink">
-    <rect x="65" y="258" width="26" height="20" rx="3"/>
-    <path d="M66 260l12 9 12-9"/>
+    <path d="M30 162h12l6 6v20H30z" transform="rotate(-14 39 175)"/>
+    <path d="M41 167h13l7 7v21H41zM54 167v7h7M46 181h9M46 187h9" transform="rotate(8 51 181)" style="fill:#f7f9fd"/>
   </g>
-  <text class="bold" x="106" y="264">E-mails</text>
-  <text class="note" x="106" y="284">Local parser</text>
-  <path class="ink" d="M29 317h34v24H29zM35 335v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
-  <text class="bold" x="81" y="325">Markdown sources</text>
-  <text class="note" x="81" y="348">Optional privacy filter</text>
-  <path class="flow" d="M46 357v22"/>
+  <text class="bold" x="81" y="169">Unsorted documents</text>
+  <text class="note" x="81" y="192">PDF, Office, web, e-mails</text>
+  <path class="flow" d="M46 210v44"/>
+  <path class="ink" d="M29 278h34v24H29zM35 296v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
+  <text class="bold" x="81" y="286">Markdown sources</text>
+  <text class="note" x="81" y="309">Converted locally</text>
+  <path class="flow" d="M46 327v44"/>
   <g class="ink">
     <rect x="33" y="394" width="26" height="26" rx="5"/>
     <path d="M41 389v5m10-5v5m-10 26v5m10-5v5m-23-23h5m-5 10h5m26-10h5m-5 10h5"/>
     <path d="M46 399q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8z" fill="#3156bb"/>
   </g>
   <text class="bold" x="81" y="403">LLM agent</text>
-  <text class="note" x="81" y="426">Updates linked pages</text>
+  <text class="note" x="81" y="426">Writes linked pages</text>
   <path class="flow" d="M265 407h48"/>
 
   <!-- The linked pages survive each session. -->
@@ -102,19 +89,19 @@
     <circle cx="711" cy="173" r="11"/>
     <path d="M719 181l9 9"/>
   </g>
-  <text class="bold" x="744" y="169">Read the wiki first</text>
-  <text class="note" x="744" y="192">Follow links from the index</text>
+  <text class="bold" x="739" y="169">Read the wiki first</text>
+  <text class="note" x="739" y="192">Start from the page index</text>
   <path class="flow" d="M713 210v44"/>
   <g class="ink green">
     <ellipse cx="713" cy="280" rx="13" ry="5"/>
     <path d="M700 280v20a13 5 0 0 0 26 0v-20m-26 10a13 5 0 0 0 26 0"/>
   </g>
-  <text class="bold" x="744" y="286">Use qmd if needed</text>
-  <text class="note" x="744" y="309">Keywords + embeddings</text>
+  <text class="bold" x="739" y="286">Local hybrid search</text>
+  <text class="note" x="739" y="309">Source index, if needed</text>
   <path class="flow" d="M713 327v44"/>
   <path class="ink green" d="M701 394h25v20h-13l-8 7v-7h-4zM708 404l4 4 8-8"/>
-  <text class="bold" x="744" y="403">Cite the evidence</text>
-  <text class="note" x="744" y="426">or flag a gap</text>
+  <text class="bold" x="739" y="403">Answer with citations</text>
+  <text class="note" x="739" y="426">or say what is missing</text>
 
   <!-- Review loop. A proposed addition is not an automatic edit. -->
   <rect x="24" y="496" width="912" height="77" rx="11" fill="#e8f5f2" stroke="#bdded8"/>

@@ -86,7 +86,7 @@ tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 
 ## Architecture
 
-![Local conversion with Docling, Crawl4AI and an e-mail parser, then an optional privacy filter, then ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
+![An agent builds a wiki from documents converted locally to Markdown. It reads the wiki first, uses local hybrid search on the sources if needed and answers with citations. People review suggested edits in Quartz.](assets/wiki-architecture.svg)
 
 **Ingestion.** The agent [converts the documents](../scripts/convert.sh), writes a [summary per source](../scripts/templates/page-source.md) and links related pages. The [instructions](../AGENTS.md) ask the agent to cite factual claims and flag contradictions for human review.
 
