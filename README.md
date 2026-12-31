@@ -5,15 +5,22 @@
 [![Tested on macOS and Ubuntu](https://img.shields.io/badge/tested_on-macOS_%7C_Ubuntu-526579)](.github/workflows/ci.yml)
 [![Apache 2.0 licence](https://img.shields.io/badge/license-Apache_2.0-405b78)](LICENSE)
 
-This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern: [Docling](https://github.com/docling-project/docling) converts PDF and Office files to Markdown on the machine, then an agent uses a large language model (LLM) to write linked pages, one per project, organisation, concept or source, where every fact must cite its source. Synthesis takes place at ingestion; a question then starts from these pages and falls back on a [qmd](https://github.com/tobi/qmd) search of the sources only when needed (retrieval-augmented generation, RAG). People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site.
+This project turns a private document collection into a wiki that people can browse and agents can query. It adapts Andrej Karpathy’s [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern. An agent uses a large language model (LLM) at ingestion to write linked pages about projects, organisations, concepts and sources. Each fact must cite its source.
+
+People read the wiki in a local [Quartz](https://github.com/jackyzha0/quartz) site. To answer a question, the agent starts with the wiki and uses [qmd](https://github.com/tobi/qmd) to search the underlying sources when needed (retrieval-augmented generation, RAG).
 
 [Architecture](#architecture) · [AI Act demo](#ai-act-demo) · [Atlas](#atlas-a-small-bilingual-example) · [Evaluation](#evaluation) · [Next steps](#next-steps) · [Setup](docs/setup.md)
 
 ## Architecture
 
-![Private documents remain outside Git and the local Quartz site. Conversion is local, with Docling, and a privacy filter can be added. The agent maintains linked wiki pages and searches sources with qmd when needed.](docs/assets/wiki-architecture.svg)
+![Docling converts PDF and Office files, Crawl4AI converts web pages and a local parser reads e-mails. All three produce Markdown for the agent to summarise. The agent consults the wiki before searching sources with qmd. Reviewers check edits in Quartz.](docs/assets/wiki-architecture.svg)
 
-[Docling](https://github.com/docling-project/docling) converts the documents on the machine. A local privacy filter, such as [Presidio](https://github.com/data-privacy-stack/presidio) or OpenAI’s [Privacy Filter](https://github.com/openai/privacy-filter), can then mask personal data before the model reads the sources. This step is [optional](docs/setup.md#data-protection) and not included in the template, which masks only the names, addresses and phone numbers it recognises in e-mails: other names reach the model.
+The [conversion script](scripts/convert.sh) prepares Markdown locally. Originals stay outside Git and the local Quartz site.
+
+- **Documents.** [Docling](https://github.com/docling-project/docling) converts PDF and Office files, with OCR for scanned pages. A separate parser reads e-mails.
+- **Web pages.** [Crawl4AI](https://github.com/unclecode/crawl4ai) converts saved HTML or pages from a list of public URLs. Put HTML files in `raw/originals/` or list one URL per line in `raw/urls.txt`, then run `scripts/convert.sh`. The [web importer](docs/setup.md#web-pages) keeps a dated record and an HTML snapshot for each URL. It follows no links. JavaScript rendering is optional.
+
+A local privacy filter such as [Presidio](https://github.com/data-privacy-stack/presidio) or OpenAI’s [Privacy Filter](https://github.com/openai/privacy-filter) can mask personal data before the model reads the sources. This step is [optional](docs/setup.md#data-protection). The template itself masks only the names, addresses and phone numbers it recognises in e-mails. Web pages receive no automatic masking.
 
 The [wiki schema](AGENTS.md) instructs the agent to [summarise each source](scripts/templates/page-source.md), update related pages and flag conflicting claims for human review.
 
@@ -34,8 +41,7 @@ qmd indexes each passage in two ways. A keyword index finds exact terms, such as
 
 ### What the adaptation adds
 
-- **Local conversion.** A [conversion script](scripts/convert.sh) turns PDF, Office files and e-mails into Markdown on the machine. It relies on [Docling](https://github.com/docling-project/docling), with OCR for scanned pages.
-- **Privacy safeguards.** Source files stay outside Git. People are referred to by initials; a [local directory](scripts/annuaire.py), never committed, links these to names. [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
+- **Privacy safeguards.** People are referred to by initials; a [local directory](scripts/annuaire.py), never committed, links these to names. [Git hooks](scripts/hooks/) refuse commits containing e-mail addresses, phone numbers or known full names. The model is the one step that may run elsewhere: with a hosted model, the documents the agent reads leave the machine, so choose the [provider](docs/setup.md#data-protection) accordingly. A local model could take over this step in future, which this project has not tested.
 - **Checked citations.** Each fact in the wiki must cite its converted source. A [lint script](scripts/lint-wiki.sh) reports broken links, citations to missing sources and pages without incoming links; it does not verify the claims themselves.
 - **Local search.** [qmd](https://github.com/tobi/qmd) keeps the wiki and the sources in two separate collections of a single local index file. It needs no vector database server, and it computes the embeddings on the machine.
 - **Local reading.** [Quartz](docs/example/web-interface.md) serves the wiki as a local site with links between pages. A [demo interface](docs/atlas-search/README.md) adds source previews on citations and a network view of the pages. Reading requires no model; a capable LLM is needed only to write the wiki and to answer questions.
@@ -45,6 +51,17 @@ qmd indexes each passage in two ways. A keyword index finds exact terms, such as
 The [demo](docs/atlas-search/README.md) applies the approach to an extract of the EU AI Act: Articles 3, 6, 16, 26 and 27, and Annex III. An agent wrote [19 linked pages](docs/ai-act-ux/base/README.md) by role, topic and article. You can read how the wiki summarises the duties of a deployer, open the exact paragraph behind each statement, and go from a paragraph back to the pages that cite it.
 
 **The pages are not legal advice.** A language model wrote them and no human has reviewed them. They cover part of a [consolidated version dated 27 July 2026](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), and only the Official Journal is authentic.
+
+For this demo, a [dedicated extractor](docs/ai-act-ux/extraire.py) reads an [HTML archive from Cellar](docs/ai-act-ux/README.md#reproducing-the-extract-offline), the EU Publications Office’s repository. It derives passage identifiers from the legal numbering and records the hierarchy, cross-references and byte range of each passage in the archive. The [Markdown conversion](docs/ai-act-ux/convertir.py) keeps these identifiers so readers can follow a citation to the exact paragraph.
+
+<details>
+<summary>Why does this demo use a dedicated extractor?</summary>
+
+A local check compared four conversions of the [full HTML archive](docs/ai-act-ux/manifeste.json) with the [extract](docs/ai-act-ux/extrait.json). After normalising whitespace, all 179 passage texts appeared in order in the Markdown from [Crawl4AI](https://github.com/unclecode/crawl4ai) 0.9.7, [MarkItDown](https://github.com/microsoft/markitdown) 0.1.10 and [Trafilatura](https://github.com/adbar/trafilatura) 2.4.0 (with `favor_recall=True`). The original text fields (`orig`) in [Docling](https://docling-project.github.io/docling/usage/supported_formats/) 2.155.0 also matched all 179. Its Markdown matched 103 of 179, rising to 179 when curly and straight single quotes were treated alike.
+
+This check covered text alone. In Docling’s JSON, [Article 6(1)](docs/ai-act-ux/extrait.md#article-6-classification-rules-for-high-risk-ai-systems) and point (a) both sit directly under the document body. The dedicated extractor places point (a) under paragraph 1, flags its reference to Annex I as outside the extract and records its [location in the HTML](docs/ai-act-ux/README.md#finding-a-passage-in-the-source).
+
+</details>
 
 With Python 3.9+ and qmd installed, run this command from the repository root. The first run may download the embedding model.
 
@@ -85,6 +102,8 @@ The prototype has been checked on two small text corpora: Atlas, two fictional d
 1. **A human check of the claims.** Draw 100 statements at random from the AI Act pages. Two reviewers, at least one of them human, judge whether the cited passage supports each one.
 2. **A reader study.** The [pilot](.scratch/ai-act-ux/spec.md) compares [two versions of a reader](docs/ai-act-ux/lecteur/README.md), with and without the wiki, over the same search. The tools are ready and twelve tasks were sealed before ingestion. A person must verify the answer key before anyone takes part.
 3. **Agent answers.** A [separate comparison](docs/served-rag.md#evaluate-the-current-workflow-first) would test whether starting from the wiki improves them.
+4. **A guided way to add sources.** Adding documents currently takes a script and an agent session. A local interface would let people add files or public web pages, search them straight away, and approve what a model may read before any text leaves the machine.
+5. **Detection of personal data.** Compare [Presidio](https://github.com/data-privacy-stack/presidio) and [Privacy Filter](https://github.com/openai/privacy-filter) on fictional documents in French and Dutch, counting what each one misses and what it masks by mistake, before adding either to the pipeline.
 
 ## Setup
 

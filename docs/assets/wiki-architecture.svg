@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="593" viewBox="0 0 960 593" role="img" aria-labelledby="title desc">
   <title id="title">Wiki architecture and review process</title>
-  <desc id="desc">Original files remain unchanged and outside Git. Conversion to Markdown is local, with Docling, and a privacy filter can be added to mask personal data. The agent updates the wiki, which Quartz displays locally without the source files, and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
+  <desc id="desc">Docling converts private PDF and Office files locally. Crawl4AI converts saved HTML and web pages. A separate parser reads e-mails. All three routes produce Markdown. An optional privacy filter can mask personal data before the agent reads the sources. The agent updates the wiki and consults it before searching sources with qmd. Reviewers check edits in Quartz and record revisions in Git.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 17px; fill: #142944 }
@@ -34,20 +34,29 @@
 
   <!-- Ingest -->
   <text class="heading blue" x="32" y="128">Ingest</text>
-  <g transform="translate(33 158)">
-    <path d="M-3 23h-4V-5h18" class="ink" opacity=".55"/>
-    <use href="#file"/>
+  <!-- Each input has its own converter. -->
+  <path class="flow" d="M60 160h-6q-8 0-8 8v138"/>
+  <path d="M60 214H46m14 54H46" stroke="#567094" stroke-width="2"/>
+  <circle cx="46" cy="214" r="3.5" fill="#567094"/>
+  <circle cx="46" cy="268" r="3.5" fill="#567094"/>
+  <use href="#file" transform="translate(66 146) scale(.9)"/>
+  <text class="bold" x="106" y="156">PDF and Office files</text>
+  <text class="note" x="106" y="176">Docling</text>
+  <g class="ink" transform="translate(78 214) scale(.88)">
+    <rect x="-16" y="-14" width="32" height="28" rx="4"/>
+    <path d="M-16-6h32M-11-10h1m4 0h1m-2 10-4 4 4 4m14-8 4 4-4 4M2-1l-4 10"/>
   </g>
-  <text class="bold" x="81" y="169">Private documents</text>
-  <text class="note" x="81" y="192">Unchanged, outside Git</text>
-  <path class="flow" d="M46 201v22"/>
-  <path class="ink" d="M51 249v-6l-7-7H30v30h21v-6M44 236v7h7M40 254h22m-6-6 6 6-6 6"/>
-  <text class="bold" x="81" y="247">Local conversion</text>
-  <text class="note" x="81" y="270">Docling, optional privacy filter</text>
-  <path class="flow" d="M46 279v22"/>
+  <text class="bold" x="106" y="210">Web pages and HTML</text>
+  <text class="note" x="106" y="230">Crawl4AI</text>
+  <g class="ink">
+    <rect x="65" y="258" width="26" height="20" rx="3"/>
+    <path d="M66 260l12 9 12-9"/>
+  </g>
+  <text class="bold" x="106" y="264">E-mails</text>
+  <text class="note" x="106" y="284">Local parser</text>
   <path class="ink" d="M29 317h34v24H29zM35 335v-12l5 6 5-6v12m10-12v11m-4-4 4 4 4-4"/>
   <text class="bold" x="81" y="325">Markdown sources</text>
-  <text class="note" x="81" y="348">Kept off the local site</text>
+  <text class="note" x="81" y="348">Optional privacy filter</text>
   <path class="flow" d="M46 357v22"/>
   <g class="ink">
     <rect x="33" y="394" width="26" height="26" rx="5"/>

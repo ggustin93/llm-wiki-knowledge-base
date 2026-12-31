@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Convertit raw/originals/** en Markdown dans raw/md/** (même arborescence).
 # Usage : convert.sh [<dossier source> <dossier destination>] ; par défaut ceux du repo.
+# HTML local -> Crawl4AI. Sans arguments, raw/urls.txt (facultatif, hors des originaux) ajoute
+# une page web publique par ligne. Avec deux dossiers, seule WEB_URLS peut désigner une liste.
+# WEB_JS=1 : rendu Chromium des URL ; FORCE=1 : nouvelle collecte, sinon reprise de la copie locale.
 # Saute un fichier dont l'original n'est pas plus récent que la conversion ; une sortie pdf, docx, pptx
 # ou xlsx écrite par ce script sans JSON de docling à côté (anciens outils) est refaite. FORCE=1 refait tout.
 # pdf/docx/pptx/xlsx -> docling (via uvx, rien d'installé) : Markdown, JSON à côté, images sous
@@ -30,12 +33,14 @@ if [[ -z ${OCR_LANG+x} && -f $scripts/../kb.env ]]; then
 fi
 ocr_lang=${OCR_LANG:-}
 force=${FORCE:-}
+urls=${WEB_URLS:-}
 case $# in
-  0) cd "$scripts/.."; src=raw/originals dst=raw/md ;;
+  0) cd "$scripts/.."; src=raw/originals dst=raw/md
+     if [[ -z $urls && ( -e raw/urls.txt || -L raw/urls.txt ) ]]; then urls=raw/urls.txt; fi ;;
   2) src=${1%/} dst=${2%/} ;;
   *) echo "usage : $0 [<source> <destination>]" >&2; exit 2 ;;
 esac
-[[ -d "$src" ]] || { echo "dossier source introuvable : $src" >&2; exit 2; }
+[[ -d "$src" || ( -n $urls && $src == raw/originals && ! -e $src ) ]] || { echo "dossier source introuvable : $src" >&2; exit 2; }
 
 # Sous ce nombre de caractères visibles, un PDF est considéré comme scanné.
 # ponytail: seuil par fichier et non par page ; à ajuster si des scans avec en-têtes passent au travers.
@@ -504,6 +509,12 @@ produire_pdf() {
   fi
 }
 
+# Le moteur web a son propre Python, uniquement en présence de HTML ou d'une liste explicite.
+web() {
+  CRAWL4AI_NO_CLOUD_NOTICE=1 uvx --quiet --python 3.12 --from crawl4ai==0.9.7 \
+    --with 'aiohttp>=3.12' python -I "$scripts/web_sources.py" "$@"
+}
+
 # produire <fichier> <source citée> <extension> <dossier vide> : y écrit doc.md, et selon l'outil doc.json et
 # doc_artifacts/. Pose repli=pandoc si pandoc a remplacé docling.
 produire() {
@@ -518,6 +529,7 @@ produire() {
         rm -rf "$dir" && mkdir "$dir" && pandoc_vers "$f" "$dir"
       fi ;;
     odt)    pandoc_vers "$f" "$dir" ;;
+    html|htm|xhtml) web html "$f" "$dir/doc.md" ;;
     md|txt) cat "$f" > "$dir/doc.md" ;;
     eml)    eml2md "$f" "$dst/noms-connus.txt" > "$dir/doc.md" ;;
     bpmn)   bpmn2md "$f" > "$dir/doc.md" ;;
@@ -699,6 +711,7 @@ convert_file() {
       mkdir -p "$stage" "$(dirname "$dst/$sortie")"
       # Un document illisible ne bloque pas les autres ; il sera retenté au prochain passage.
       if ! { produire "$f" "$source" "$ext" "$stage" && ranger "$stage" "$stem"; }; then
+        case "$ext" in html|htm|xhtml) echo "attention : web, échec de conversion : $source" >> "$inventory" ;; esac
         echo "échec de conversion : $source" >&2
         status=1
         return 1
@@ -807,6 +820,11 @@ collect_tree() {
 # retirer_orphelines [copies] : avec la liste des copies relevées par convert_all (source et sortie
 # convertie, séparées par NUL), ne retire que leurs anciennes sorties.
 retirer_orphelines() {
+  # Une base de pages web peut ne contenir aucun fichier local.
+  if [[ -n $urls && ! -s $work/fichiers && ! -e $work/parcours-incomplet && $exclus_n == 0 ]] \
+    && [[ -z $(find "$dst" -name '*.md' ! -path "$dst/web/page-*.md" -print -quit) ]]; then
+    return 0
+  fi
   if [[ -e $work/parcours-incomplet || ! -s $work/fichiers ]]; then
     echo "attention : purge suspendue, aucune conversion retirée : sources illisibles ou aucune source retenue" \
       | tee -a "$inventory" >&2
@@ -1028,7 +1046,7 @@ convert_all() {
       fi
       ext=$(extension "$source")
       case "$ext" in
-        docx|pptx|xlsx|odt|pdf|md|txt|eml|bpmn|jpg|jpeg|png) ;;
+        docx|pptx|xlsx|odt|pdf|html|htm|xhtml|md|txt|eml|bpmn|jpg|jpeg|png) ;;
         *)
           if ((pass == 3)); then
             echo "$source" >> "$inventory"
@@ -1085,13 +1103,23 @@ exclus=$(exclusions "$work/avertissements")
 cat "$work/avertissements" >&2
 cp "$work/avertissements" "$inventory"
 exclus_n=0
-collect_tree "$src" "" "" ""
+if [[ -d $src ]]; then collect_tree "$src" "" "" ""; fi
 ((!exclus_n)) || echo "exclus par .kbignore : $exclus_n" >&2
 empreintes > "$work/liste"
 # Avant de convertir : une sortie retirée libère son nom.
 retirer_orphelines || status=1
 convert_all
 [[ ! -s $work/copies ]] || retirer_orphelines "$work/copies" || status=1
+if [[ -n $urls ]]; then
+  if ! web urls "$urls" "$dst" 2>"$work/web.log"; then
+    grep -q '^attention : web' "$work/web.log" || echo "attention : web, vérifier uvx et les dépendances" >>"$work/web.log"
+    status=1
+  fi
+  grep -E '^(attention : web|retiré : web/)' "$work/web.log" >> "$inventory" || true
+  cat "$work/web.log" >&2
+elif [[ -d $dst/web ]] && grep -qs '^web: crawl4ai$' "$dst"/web/page-*.md; then
+  echo "attention : web, liste absente, conversions conservées" | tee -a "$inventory" >&2
+fi
 # La liste des noms connus existe dès qu'une conversion a eu lieu, même vide : les hooks l'exigent.
 [[ -f "$dst/noms-connus.txt" ]] || : > "$dst/noms-connus.txt"
 python3 -I "$scripts/sort_images.py" "$dst" || status=1

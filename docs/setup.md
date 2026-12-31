@@ -1,6 +1,6 @@
 # Working with a private knowledge base
 
-[Project overview](../README.md) · [Architecture](#architecture) · [Setup](#setup) · [Document conversion](#document-conversion) · [Data protection](#data-protection) · [Tests](#tests)
+[Project overview](../README.md) · [Architecture](#architecture) · [Setup](#setup) · [Document conversion](#document-conversion) · [Web pages](#web-pages) · [Data protection](#data-protection) · [Tests](#tests)
 
 ## Setup
 
@@ -16,7 +16,7 @@ cd ../my-kb
 The instructions and script messages are in French. For another wiki language, adapt the [page template](../scripts/templates/page-source.md) and [review checklist](../scripts/templates/grille-relecture.md). The linter reads mandatory headings from the template.
 
 1. Run `scripts/setup.sh`. It checks prerequisites, installs Git hooks, prepares [Quartz](https://github.com/jackyzha0/quartz) and installs qmd globally if missing. It runs `qmd update` and `qmd embed` across **all collections on the machine**. Check any remote embedding or reranking endpoints first.
-2. Copy documents into `raw/originals/`. Ask the agent to ingest them following `AGENTS.md`.
+2. Copy documents into `raw/originals/` or [list public web pages](#web-pages). Ask the agent to ingest them following `AGENTS.md`.
 3. Run `scripts/site.sh` and open [the local wiki](http://localhost:8080). The [Quartz site](assets/web-interface.png) keeps source documents off the site. Follow citations in `raw/md/` on disk and verify important figures, dates and tables against the originals.
 4. After corrections, run `scripts/lint-wiki.sh` and refresh the index with `qmd update && qmd embed`. Review the changes before committing or pushing.
 
@@ -29,6 +29,23 @@ The instructions and script messages are in French. For another wiki language, a
 | Mixed PDFs | OCR depends on the average text per page across the file. Inspect scanned pages for missing text even if there is no warning. |
 | Office files | If Docling fails, pandoc takes over. Look for `repli: pandoc` and check locations and figures manually because page markers and image metadata are lost. |
 | Email | Extract any attachments you need separately. The converter reads the message only. |
+
+## Web pages
+
+For a saved page, put a UTF-8 `.html`, `.htm` or `.xhtml` file in `raw/originals/`. The converter reads the file without executing scripts or fetching linked resources. To collect public pages, create **`raw/urls.txt`** yourself, outside the imported documents. For example,
+
+```text
+# One public page per line
+https://example.org/
+```
+
+Run `scripts/convert.sh` as usual. The first web conversion uses uvx to obtain Python 3.12 and [Crawl4AI](https://github.com/unclecode/crawl4ai) 0.9.7 in an isolated environment. No account or API key is needed. The [importer](../scripts/web_sources.py) fetches HTML with aiohttp and uses Crawl4AI’s Markdown generator locally. An export or ZIP containing a file named `urls.txt` never initiates a crawl. With explicit source and destination directories, set `WEB_URLS` to the list path to opt in.
+
+- **Scope.** Only list pages you may collect. Use public HTTP or HTTPS addresses on ports 80 or 443. Avoid secrets and personal data in URLs. Requests disclose your IP address to the sites. The importer skips blank lines, comments starting with `#` and repeated URLs after stripping fragments. It follows up to five redirects and accepts HTML responses up to 8 MiB. It does not follow page links or download images.
+- **JavaScript.** For pages that need it, run `WEB_JS=1 scripts/convert.sh`. This runs page code in a fresh Chromium context per URL and installs the headless browser on first use if needed. The browser has no direct network access. The importer forwards only same-origin GET requests for scripts and data, up to 40 per page. Pages requiring login, third-party scripts or interaction may be incomplete. Check the result before ingestion.
+- **Evidence.** Each `raw/md/web/page-….md` records the requested and final URLs, UTC collection time, rendering mode and SHA-256 of the UTF-8 HTML snapshot in `raw/md/.web/<sha256>.html`. With JavaScript this is the rendered DOM. Treat snapshots as untrusted data and cite the Markdown in the wiki. Public page content may still include personal data.
+- **Updates.** A repeat run reuses the saved conversion and snapshot. An explicit change of mode (`WEB_JS=0` or `WEB_JS=1`) requests a new capture. To refresh pages, run `FORCE=1 scripts/convert.sh` for static HTML or `FORCE=1 WEB_JS=1 scripts/convert.sh` for rendered HTML. `FORCE=1` also reconverts local documents. On failure the previous conversion remains, the command returns a non-zero status and `raw/md/inventaire.txt` identifies the line to check.
+- **Removal.** Removing a URL from a valid list retires its Markdown on the next run. Removal is suspended on errors, when none of the previous URLs remain, or when more than `PURGE_MAX` per cent would be removed (20 by default). A missing or empty list leaves previous conversions in place. Old HTML snapshots remain local.
 
 ## Data protection
 
@@ -43,7 +60,9 @@ Compliance with data protection law has not been assessed.
 
 ## Tests
 
-From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. `atlas_ai_act` checks the same interface on the AI Act extract with an invented wiki, and that the published one starts without a path. Both check which pages each passage lists under **Cited in**. No suite opens a browser. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
+From the template clone, run `tests/run.sh atlas` to recheck the published example offline. It lints the wiki, scans for personal data, verifies the digest of the original questions and answer key, and checks the guide’s relative links. It also checks the network, section index inputs and commands for all three search modes with a stand-in for qmd. `atlas_ai_act` checks the same interface on the AI Act extract with an invented wiki, and that the published one starts without a path. Both check which pages each passage lists under **Cited in**. The default suites run without a browser. [Replay the retrieval check](atlas-search/README.md#how-the-modes-retrieve-sections) separately with the local model.
+
+The `web` suite uses a stand-in for network access and conversion. Run `REAL_WEB=1 tests/run.sh web` to exercise Crawl4AI and Chromium against a temporary loopback server, including redirection, rendering, link handling and snapshot checks. A hostile page also tries to reach local listeners through the browser. The first run may download dependencies.
 
 Seven suites cover the [AI Act pilot](ai-act-ux/README.md):
 
@@ -67,7 +86,7 @@ tests/linux.sh                 # offline suites in Ubuntu 24.04 via Docker
 
 ## Architecture
 
-![Local conversion with Docling and an optional privacy filter, then ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
+![Local conversion with Docling, Crawl4AI and an e-mail parser, then an optional privacy filter, then ingestion, review, indexing and source retrieval in the private knowledge base](assets/wiki-architecture.svg)
 
 **Ingestion.** The agent [converts the documents](../scripts/convert.sh), writes a [summary per source](../scripts/templates/page-source.md) and links related pages. The [instructions](../AGENTS.md) ask the agent to cite factual claims and flag contradictions for human review.
 
