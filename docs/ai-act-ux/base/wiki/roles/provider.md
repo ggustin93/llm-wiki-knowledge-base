@@ -2,7 +2,7 @@
 title: "Provider"
 type: acteur
 sources: ["raw/md/article-16.md", "raw/md/article-26.md", "raw/md/article-27.md", "raw/md/article-3.md", "raw/md/article-6.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Provider
 
@@ -38,7 +38,7 @@ Whether a system is high-risk is a separate question: see [[topics/high-risk-cla
 
 Related terms:
 
-- Conformity assessment is the process of demonstrating whether the requirements of Chapter III, Section 2 have been fulfilled ([[raw/md/article-3#art_3.pt_20|Article 3, point (20)]]).
+- Conformity assessment is the process of demonstrating whether the requirements of Chapter III, Section 2 relating to a high-risk AI system have been fulfilled ([[raw/md/article-3#art_3.pt_20|Article 3, point (20)]]).
 - CE marking is the marking by which the provider indicates conformity with those requirements and with other applicable Union harmonisation legislation providing for its affixing ([[raw/md/article-3#art_3.pt_24|Article 3, point (24)]]).
 - A substantial modification is a change to an AI system after its placing on the market or putting into service “which is not foreseen or planned in the initial conformity assessment carried out by the provider and as a result of which the compliance of the AI system with the requirements set out in Chapter III, Section 2 is affected or results in a modification to the intended purpose for which the AI system has been assessed” ([[raw/md/article-3#art_3.pt_23|Article 3, point (23)]]). The extract defines the term but does not state its consequences ([[raw/md/article-3#art_3.pt_23|Article 3, point (23)]]).
 - A post-market monitoring system covers all activities carried out by providers to collect and review experience from the use of their systems, for the purpose of identifying any need to immediately apply any necessary corrective or preventive actions ([[raw/md/article-3#art_3.pt_25|Article 3, point (25)]]).
@@ -51,8 +51,8 @@ A provider who considers that an AI system referred to in Annex III is not high-
 
 - The instructions for use are the information the provider supplies to inform the deployer of, in particular, the system's intended purpose and proper use ([[raw/md/article-3#art_3.pt_15|Article 3, point (15)]]).
 - The deployer takes appropriate technical and organisational measures to ensure it uses the system in accordance with those instructions ([[raw/md/article-26#art_26.par_1|Article 26(1)]]). It is free to organise its own resources and activities to implement the human oversight measures indicated by the provider ([[raw/md/article-26#art_26.par_3|Article 26(3)]]).
-- Deployers monitor the system and, where relevant, inform the provider in accordance with Article 72, outside the extract. Without undue delay, they inform the provider or distributor, and the relevant market surveillance authority, when they have reason to consider that use in accordance with the instructions may result in the system presenting a risk within the meaning of Article 79(1), outside the extract. When they have identified a serious incident, they immediately inform first the provider, and then the importer or distributor and the relevant market surveillance authorities ([[raw/md/article-26#art_26.par_5|Article 26(5)]]). See [[topics/monitoring-incidents-and-logs|Monitoring, incidents and logs]].
-- A deployer that is a public authority, or a Union institution, body, office or agency, and finds that a system it envisages using has not been registered in the EU database, shall not use it and shall inform the provider or the distributor ([[raw/md/article-26#art_26.par_8|Article 26(8)]]).
+- Deployers monitor the operation of the high-risk system on the basis of the instructions for use and, where relevant, inform the provider in accordance with Article 72, outside the extract. Without undue delay, they inform the provider or distributor, and the relevant market surveillance authority, when they have reason to consider that use in accordance with the instructions may result in the system presenting a risk within the meaning of Article 79(1), outside the extract, and they suspend the use of that system. When they have identified a serious incident, they immediately inform first the provider, and then the importer or distributor and the relevant market surveillance authorities ([[raw/md/article-26#art_26.par_5|Article 26(5)]]). See [[topics/monitoring-incidents-and-logs|Monitoring, incidents and logs]].
+- A deployer of a high-risk system that is a public authority, or a Union institution, body, office or agency, and finds that the high-risk system it envisages using has not been registered in the EU database, shall not use it and shall inform the provider or the distributor ([[raw/md/article-26#art_26.par_8|Article 26(8)]]).
 - In similar cases, a deployer may rely on an existing impact assessment carried out by the provider ([[raw/md/article-27#art_27.par_2|Article 27(2)]]). See [[topics/fundamental-rights-impact-assessment|Fundamental rights impact assessment]].
 
 ## Related pages

@@ -2,7 +2,7 @@
 title: "Deployer"
 type: acteur
 sources: ["raw/md/article-26.md", "raw/md/article-27.md", "raw/md/article-3.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Deployer
 
@@ -36,7 +36,7 @@ Before putting into service or using a high-risk system at the workplace, deploy
 ### Public authorities and Union institutions, bodies, offices or agencies
 
 - They shall comply with the registration obligations referred to in Article 49, outside the extract ([[raw/md/article-26#art_26.par_8|Article 26(8)]]).
-- If they find that the system they envisage using has not been registered in the EU database of Article 71, outside the extract, they shall not use it and shall inform the provider or the distributor ([[raw/md/article-26#art_26.par_8|Article 26(8)]]).
+- If they find that the high-risk system they envisage using has not been registered in the EU database of Article 71, outside the extract, they shall not use it and shall inform the provider or the distributor ([[raw/md/article-26#art_26.par_8|Article 26(8)]]).
 
 ### Decisions about natural persons with an Annex III system
 

@@ -2,7 +2,7 @@
 title: "When an Annex III system is not high-risk"
 type: concept
 sources: ["raw/md/annex-iii.md", "raw/md/article-3.md", "raw/md/article-6.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # When an Annex III system is not high-risk
 
@@ -56,7 +56,7 @@ These limit what an entry covers. They do not depend on the test of Article 6(3)
 
 > A use excluded from one entry may still fall under another entry or under the product route. The exclusions are worded for their own entry only ([[raw/md/annex-iii#anx_III.al_1|Annex III, introductory wording]]; [[raw/md/article-6#art_6.par_1|Article 6(1)]]).
 
-Three areas, biometrics, law enforcement, and migration, asylum and border control, cover the listed uses only in so far as they are permitted under relevant Union or national law ([[raw/md/annex-iii#anx_III.pt_1|Annex III, point 1]]; [[raw/md/annex-iii#anx_III.pt_6|Annex III, point 6]]; [[raw/md/annex-iii#anx_III.pt_7|Annex III, point 7]]). Whether a use is permitted cannot be decided from the extract.
+Three areas, biometrics, law enforcement, and migration, asylum and border control, cover the listed uses only in so far as they are permitted under relevant Union or national law ([[raw/md/annex-iii#anx_III.pt_1|Annex III, point 1]]; [[raw/md/annex-iii#anx_III.pt_6|Annex III, point 6]]; [[raw/md/annex-iii#anx_III.pt_7|Annex III, point 7]]). Whether a use is permitted cannot be decided from the extract, which holds only the limits that Article 26(10) sets on post-remote biometric identification ([[raw/md/article-26#art_26.par_10.al_3|Article 26(10), third subparagraph]]).
 
 ## Related pages
 

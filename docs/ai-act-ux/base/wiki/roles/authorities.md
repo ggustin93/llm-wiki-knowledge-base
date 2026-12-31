@@ -2,7 +2,7 @@
 title: "Authorities and the Commission"
 type: acteur
 sources: ["raw/md/article-16.md", "raw/md/article-26.md", "raw/md/article-27.md", "raw/md/article-3.md", "raw/md/article-6.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Authorities and the Commission
 
@@ -30,7 +30,7 @@ Market surveillance authorities:
 
 - information from the deployer when it has reason to consider that use in accordance with the instructions may result in the system presenting a risk within the meaning of Article 79(1), outside the extract, and when it has identified a serious incident. “This obligation shall not cover sensitive operational data of deployers of AI systems which are law enforcement authorities”, and the reach of “this obligation” is an open point ([[raw/md/article-26#art_26.par_5|Article 26(5)]]);
 - the results of a fundamental rights impact assessment, with the filled-out template, unless the possible exemption in the case of Article 46(1) applies ([[raw/md/article-27#art_27.par_3|Article 27(3)]]);
-- upon request, the documentation of each use of a post-remote biometric identification system, which is also available to the national data protection authority ([[raw/md/article-26#art_26.par_10.al_5|Article 26(10), fifth subparagraph]]);
+- upon request, the documentation of each use of a high-risk system for post-remote biometric identification, which is also available to the national data protection authority, excluding the disclosure of sensitive operational data related to law enforcement ([[raw/md/article-26#art_26.par_10.al_5|Article 26(10), fifth subparagraph]]);
 - annual reports from deployers on their use of those systems, also submitted to the national data protection authorities ([[raw/md/article-26#art_26.par_10.al_6|Article 26(10), sixth subparagraph]]).
 
 The documentation of uses and the annual reports exclude the disclosure of sensitive operational data related to law enforcement ([[raw/md/article-26#art_26.par_10.al_5|Article 26(10), fifth subparagraph]]; [[raw/md/article-26#art_26.par_10.al_6|Article 26(10), sixth subparagraph]]).

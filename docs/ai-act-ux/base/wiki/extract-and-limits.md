@@ -2,13 +2,13 @@
 title: "The extract and its limits"
 type: projet
 sources: ["raw/md/annex-iii.md", "raw/md/article-16.md", "raw/md/article-26.md", "raw/md/article-27.md", "raw/md/article-3.md", "raw/md/article-6.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # The extract and its limits
 
 > **Version.** Regulation (EU) 2024/1689, consolidated version of 27 July 2026, CELEX 02024R1689-20260727, English. A consolidated text is for documentation only: only the text published in the Official Journal is authentic.
 
-> **Included.** Articles 3, 6, 16, 26 and 27, and Annex III, in full. **Not included:** the recitals, all other articles and annexes, the amending acts and the other acts cited. Absence from the extract says nothing about the rest of the law. The extract does not say when an obligation starts to apply.
+> **Included.** Articles 3, 6, 16, 26 and 27, and Annex III, in full. **Not included:** the recitals, all other articles and annexes, the amending acts and the other acts cited. Absence from the extract says nothing about the rest of the law. The extract gives no date from which its obligations apply.
 
 > **Reading the pages.** Each statement ends with a link to the passage that supports it. Blockquotes such as this one hold reader's notes: limits, or points the text leaves open. They are not provisions.
 
@@ -49,7 +49,7 @@ These are observations on the wording of the extract, for the reader to check. N
 - **“Without proper human review”.** The position of these words at the end of the third condition leaves some doubt about what they qualify ([[raw/md/article-6#art_6.par_3.al_2.pt_c|Article 6(3), second subparagraph, point (c)]]).
 - **Guidelines due by 2 February 2026.** The date is earlier than this consolidated version. The extract does not say whether the guidelines were issued ([[raw/md/article-6#art_6.par_5|Article 6(5)]]).
 - **Two wordings on safety components.** The definition speaks of endangering “the health and safety of persons or property”, the rule in Article 6 of endangering “health and safety” ([[raw/md/article-3#art_3.pt_14|Article 3, point (14)]]; [[raw/md/article-6#art_6.par_1b|Article 6(1b)]]).
-- **“Pursuant to paragraphs 3 and 6”.** Deployers must take appropriate technical and organisational measures to ensure they use systems in accordance with the instructions, pursuant to paragraphs 3 and 6. Paragraph 3 is a “without prejudice” clause and paragraph 6 is about logs, so the function of the reference is not obvious ([[raw/md/article-26#art_26.par_1|Article 26(1)]]; [[raw/md/article-26#art_26.par_3|Article 26(3)]]; [[raw/md/article-26#art_26.par_6|Article 26(6)]]).
+- **“Pursuant to paragraphs 3 and 6”.** Deployers of high-risk systems must take appropriate technical and organisational measures to ensure they use such systems in accordance with the instructions, pursuant to paragraphs 3 and 6. Paragraph 3 is a “without prejudice” clause and paragraph 6 is about logs, so the function of the reference is not obvious ([[raw/md/article-26#art_26.par_1|Article 26(1)]]; [[raw/md/article-26#art_26.par_3|Article 26(3)]]; [[raw/md/article-26#art_26.par_6|Article 26(6)]]).
 - **“This obligation” in the last sentence on incidents.** The exclusion of sensitive operational data may refer to the duty to report serious incidents only, or to all the information duties of the paragraph ([[raw/md/article-26#art_26.par_5|Article 26(5)]]).
 - **Financial institutions.** Compliance with financial services law is deemed to fulfil “the monitoring obligation”. The text does not say whether this covers the duties to inform and to suspend use ([[raw/md/article-26#art_26.par_5|Article 26(5)]]; [[raw/md/article-26#art_26.par_5.al_2|Article 26(5), second subparagraph]]).
 - **48 hours.** The authorisation is requested in advance, or “without undue delay and no later than 48 hours”. The starting point of the 48 hours is not stated ([[raw/md/article-26#art_26.par_10|Article 26(10)]]).

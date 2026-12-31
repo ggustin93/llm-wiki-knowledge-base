@@ -2,7 +2,7 @@
 title: "Biometric systems"
 type: concept
 sources: ["raw/md/annex-iii.md", "raw/md/article-26.md", "raw/md/article-3.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Biometric systems
 
@@ -12,7 +12,7 @@ updated: 2026-12-30
 
 - **Biometric data.** Personal data resulting from specific technical processing relating to the physical, physiological or behavioural characteristics of a natural person, such as facial images or dactyloscopic data ([[raw/md/article-3#art_3.pt_34|Article 3, point (34)]]).
 - **Identification.** Automated recognition of human features to establish a person's identity by comparing their biometric data with those of individuals stored in a database ([[raw/md/article-3#art_3.pt_35|Article 3, point (35)]]).
-- **Verification.** Automated one-to-one verification, including authentication, of a person's identity by comparing their biometric data with data previously provided ([[raw/md/article-3#art_3.pt_36|Article 3, point (36)]]).
+- **Verification.** Automated one-to-one verification, including authentication, of a person's identity by comparing their biometric data with previously provided biometric data ([[raw/md/article-3#art_3.pt_36|Article 3, point (36)]]).
 - **Remote biometric identification system.** Identifies persons without their active involvement, typically at a distance, by comparison with a reference database ([[raw/md/article-3#art_3.pt_41|Article 3, point (41)]]).
 - **Real-time.** Capture, comparison and identification all occur without a significant delay. This includes limited short delays in order to avoid circumvention ([[raw/md/article-3#art_3.pt_42|Article 3, point (42)]]).
 - **Post-remote.** A remote biometric identification system other than a real-time one ([[raw/md/article-3#art_3.pt_43|Article 3, point (43)]]).

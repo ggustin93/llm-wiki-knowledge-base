@@ -6,7 +6,7 @@ Start here. This wiki explains six units of the EU AI Act by role and by topic, 
 
 > **Version.** Regulation (EU) 2024/1689, [consolidated version of 27 July 2026](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), CELEX 02024R1689-20260727, English text collected on 30 December 2026. Only the text published in the Official Journal is authentic.
 
-> **Limits.** The extract holds Articles 3, 6, 16, 26 and 27, and Annex III, and nothing else. **Absence from the extract says nothing about the rest of the law.** The extract does not say when an obligation starts to apply. A language model wrote these pages. Two other agents running a model of the same family checked a first version against the extract, and a third checked the corrections. The last corrections, made after that third check, were not checked again. No human has reviewed the pages, and they are not legal advice.
+> **Limits.** The extract holds Articles 3, 6, 16, 26 and 27, and Annex III, and nothing else. **Absence from the extract says nothing about the rest of the law.** The extract gives no date from which its obligations apply. A language model wrote these pages. Two other agents running a model of the same family checked a first version against the extract, and a third checked the corrections. A model of another family then reviewed all the pages. The corrections that followed were not checked again. No human has reviewed the pages, and they are not legal advice.
 
 ## Scope
 

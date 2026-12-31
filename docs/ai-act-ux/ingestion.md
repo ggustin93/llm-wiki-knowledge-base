@@ -53,6 +53,8 @@ The writer reopened the passage for each finding and agreed with all of them. Th
 
 Almost all the findings had the same cause: a short summary had lost a trigger, a qualifier, an addressee or part of a deadline. The three critical ones were loose summary sentences, contradicted by the correct rule elsewhere in the wiki. The writer then reread every page for the same fault and made about 45 further edits. A third agent then compared the 195 changed passages with the extract: no critical error, two important findings and seven minor ones, both important ones the loss of the word “high-risk”. All nine were corrected, with one more case of the same fault. These last edits have not been checked again.
 
+On 31 December 2026, a model of another family, GPT Astra 6.3, read the eighteen pages and the glossary against the extract, without the earlier findings. It reported 14: 3 it rated critical, 10 important and 1 minor. The writer checked each against its passage, corrected 13 and rejected 1, a proposal to state what the extract leaves unsaid about assessments based solely on profiling. Of the three rated critical, one presented a duty as an option and two had lost “high-risk”. A second family thus found, after three checks by the first, points that the first had read past. These corrections have not been checked again.
+
 Only these totals are published. The list of findings is not in this repository, so the counts cannot be recomputed from it.
 
 **What the automatic checks had not seen.** Before the review, the lint and the citation checker passed, every passage was cited and no factual paragraph was reported without a citation. None of the 42 findings came from them. A citation can point to the right passage under a sentence that misreports it. One critical sentence had no citation at all: the checker skips a sentence that ends with a colon, because it takes it for the introduction to a list.
@@ -62,11 +64,11 @@ Only these totals are published. The list of findings is not in this repository,
 | Pages | Number | Citations |
 | --- | ---: | ---: |
 | Sources, one per unit | 6 | 307 |
-| Roles: provider, deployer, other operators, authorities | 4 | 108 |
-| Topics: classification, exceptions, Annex III areas, fundamental rights impact assessment, monitoring and incidents, biometric systems | 6 | 204 |
+| Roles: provider, deployer, other operators, authorities | 4 | 109 |
+| Topics: classification, exceptions, Annex III areas, fundamental rights impact assessment, monitoring and incidents, biometric systems | 6 | 206 |
 | Scope and limits | 1 | 67 |
 | Index and log | 2 | 0 |
-| **Total** | **19** | **686** |
+| **Total** | **19** | **689** |
 
 These counts describe the corrected version. The wiki has about 14,200 words without the citation links, frontmatter included. `GLOSSARY.md` quotes 32 definitions and adds three short entries. Each of the 179 passages is cited by at least one page, 144 of them by a page other than a source page. The other 35 are all in Article 3: its opening words and definitions that no role or topic page uses. This is coverage, not quality: being cited does not mean being well summarised.
 
@@ -110,6 +112,7 @@ qmd embed
 | Writer, corrections after the review | about 4 minutes by the clock, tokens unknown |
 | Third reviewer | 171,748 tokens, about 2 minutes |
 | Writer, last corrections | 82,669 tokens, about 1.5 minutes |
+| Reviewer of another family | 92,308 tokens |
 | Number of model calls, tokens per step | unknown |
 | Human review time | none so far |
 | Energy | not measured |
@@ -135,7 +138,7 @@ The text leaves these points open. The pages say so and settle none of them. The
 
 ## Known limits
 
-- The same family of models may have written the wiki, its review and the answer key, and could share a reading error.
+- The same family of models may have written the wiki, its first three reviews and the answer key, and could share a reading error. The review by another family found 14 further points, and nothing shows that it found them all.
 - The writer probably knew the Act from training. The pages were written from the extract, but an unsupported addition can only be found by rereading.
 - Most pages condense the text, sometimes strongly in the source pages. The passage remains the reference.
 - The linter's page types stay in French (`acteur`, `concept`), as the tooling requires.

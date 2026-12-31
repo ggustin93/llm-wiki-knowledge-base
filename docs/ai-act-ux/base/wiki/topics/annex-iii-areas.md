@@ -2,11 +2,11 @@
 title: "Annex III areas"
 type: concept
 sources: ["raw/md/annex-iii.md", "raw/md/article-26.md", "raw/md/article-27.md", "raw/md/article-3.md", "raw/md/article-6.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Annex III areas
 
-> Consolidated version of 27 July 2026. This page condenses the entries: open the passage before relying on a wording. Whether a use is permitted at all is outside the extract. See [[extract-and-limits|the limits]].
+> Consolidated version of 27 July 2026. This page condenses the entries: open the passage before relying on a wording. The rules that permit or prohibit a use are outside the extract, apart from the limits that Article 26(10) sets on post-remote biometric identification ([[raw/md/article-26#art_26.par_10.al_3|Article 26(10), third subparagraph]]). See [[extract-and-limits|the limits]].
 
 High-risk systems pursuant to Article 6(2) are those listed in any of the eight areas below ([[raw/md/annex-iii#anx_III.al_1|Annex III, introductory wording]]; [[raw/md/article-6#art_6.par_2|Article 6(2)]]). A listed system may still be outside the high-risk category under the derogation, except where it performs profiling of natural persons ([[raw/md/article-6#art_6.par_3|Article 6(3)]]; [[raw/md/article-6#art_6.par_3.al_3|Article 6(3), third subparagraph]]): see [[topics/annex-iii-exceptions|When an Annex III system is not high-risk]].
 

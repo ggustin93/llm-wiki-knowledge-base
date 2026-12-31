@@ -28,3 +28,12 @@ A third agent, running a model of the same family, checked the corrections of th
 
 - Important, corrected: [[topics/high-risk-classification]] and [[sources/article-26]] (“high-risk” missing before the systems referred to in Annex III and in Article 6(2)). The same omission was found and corrected in a note of [[roles/deployer]].
 - Minor, corrected: [[extract-and-limits]], [[sources/article-3]], [[sources/article-6]], [[sources/article-26]], [[sources/article-27]], [[sources/annex-iii]], and the limits stated in the index.
+
+## 2026-12-31 review | Review by a model of another family
+
+A model of another family than the writer (GPT Astra 6.3) read the eighteen pages and the glossary against the extract. It reported 14 findings: 3 it rated critical, 10 important, 1 minor. The writer checked each against its passage, accepted 13 and rejected 1. Most were again a lost qualifier, often “high-risk”. These corrections were not checked again. No human review.
+
+- Rated critical, corrected: [[sources/article-27]] (the provider's information must be taken into account, its assessments may be relied on), [[roles/provider]], [[roles/other-operators]] and [[roles/deployer]] (the registration duty concerns high-risk systems), [[roles/authorities]] (documentation of each use of a high-risk system, without sensitive operational data).
+- Also corrected: [[sources/article-26]], [[sources/article-16]], [[topics/annex-iii-areas]], [[topics/annex-iii-exceptions]], [[topics/biometric-systems]], [[extract-and-limits]] and the limits stated in the index.
+- Rejected: a proposal to state how an assessment based solely on profiling is treated. The extract does not say, and [[topics/annex-iii-areas]] already says so.
+

@@ -2,7 +2,7 @@
 title: "article-27"
 type: source
 sources: ["raw/md/article-27.md"]
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 # Article 27: Fundamental rights impact assessment for high-risk AI systems
 
@@ -29,7 +29,7 @@ Article 27 of Regulation (EU) 2024/1689 requires certain deployers to assess the
 ## Actors mentioned
 
 - Deployers ([[raw/md/article-27#art_27.par_1|Article 27(1)]]): see [[roles/deployer|Deployer]].
-- Provider, whose information and existing impact assessments may be used ([[raw/md/article-27#art_27.par_1.pt_d|Article 27(1), point (d)]]; [[raw/md/article-27#art_27.par_2|Article 27(2)]]): see [[roles/provider|Provider]].
+- Provider, whose information under Article 13, outside the extract, the deployer takes into account, and whose existing impact assessments it may rely on in similar cases ([[raw/md/article-27#art_27.par_1.pt_d|Article 27(1), point (d)]]; [[raw/md/article-27#art_27.par_2|Article 27(2)]]): see [[roles/provider|Provider]].
 - Market surveillance authority ([[raw/md/article-27#art_27.par_3|Article 27(3)]]) and AI Office ([[raw/md/article-27#art_27.par_5|Article 27(5)]]): see [[roles/authorities|Authorities and the Commission]].
 
 ## Decisions and dates
