@@ -40,7 +40,7 @@ AVIS = """<aside id="avis" tabindex="-1" aria-label="Version and limits">
 <p><strong>Consolidated version of {version}</strong> of Regulation (EU) {acte}, CELEX {celex},
 <a href="{url}">on EUR-Lex</a>. Text collected on {date}.</p>
 <p>The extract contains {perimetre}. <strong>Absence from the extract says nothing
-about the rest of the law.</strong> It does not say when obligations start to apply. Consolidated text, for
+about the rest of the law.</strong> It gives no date from which obligations apply. Consolidated text, for
 documentation only: only the text published in the Official Journal is authentic.{modifications}</p>
 </aside>"""
 ORIGINE = """<p id="origine"><strong>Written by a language model. No human has reviewed this page.</strong>

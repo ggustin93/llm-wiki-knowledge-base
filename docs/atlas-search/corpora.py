@@ -101,6 +101,7 @@ def atlas():
         },
         "settings": {
             "name": "Atlas", "lang": "fr", "home": "projets/atlas", "units": dict.fromkeys(("hybrid", "semantic", "keyword"), "section"),
+            "guide": "Open a section to read it in its document and see the wiki pages that cite it.",
             "nearest": "The nearest sections are always shown, even when none answers.",
             "examples": ["Which delivery deadline was approved?", "29 mai 2026", "contrôle qualité"],
             "hints": {
@@ -231,6 +232,7 @@ def ai_act(base, extract=None):
             "name": "AI Act", "lang": "en-GB", "home": "index",
             # A vector search returns neighbours for any query, even an unrelated one.
             "units": {"hybrid": "nearest passage", "semantic": "nearest passage", "keyword": "passage"},
+            "guide": "Open a passage to read it in context and see the wiki pages that cite it.",
             "nearest": "The nearest passages are always shown, even when none answers.",
             "examples": ["Which systems count as high-risk?", "How long must logs be kept?", "emotion recognition"],
             "hints": {

@@ -181,6 +181,13 @@ function render(id, terms) {
   const [, number, title] = section.title.match(/^(?:(\d+)\. )?(.+)$/);
   const source = result.querySelector(".byline span");
   source.lang = corpus.lang;
+  // The title names the button. A screen reader gives the document and the excerpt as its description.
+  const [name, excerpt] = result.querySelectorAll("strong, .excerpt");
+  name.id = "result-" + results.childElementCount;
+  source.id = name.id + "-source";
+  excerpt.id = name.id + "-excerpt";
+  result.setAttribute("aria-labelledby", name.id);
+  result.setAttribute("aria-describedby", source.id + " " + excerpt.id);
   source.textContent = doc.title + (number ? " · § " + number : "");
   result.querySelector("strong").textContent = title;
   result.querySelector(".excerpt").textContent = preview(section.body, terms);
@@ -218,9 +225,13 @@ async function search() {
     const matches = await response.json();
     if (controller.signal.aborted) return;
     const terms = queryTerms(query);
-    if (matches.length && mode !== "keyword") results.append(element("p", corpus.nearest));
+    const guide = element("p", mode === "keyword" ? corpus.guide : corpus.guide + " " + corpus.nearest);
+    guide.tabIndex = -1;
+    if (matches.length) results.append(guide);
     matches.forEach(id => render(id, terms));
     statusLine.textContent = count(matches.length, corpus.units[mode]);
+    // The field lost the focus, and an example that started the search is now hidden: the results take it.
+    if (matches.length && document.activeElement === document.body) guide.focus({preventScroll: true});
     if (!matches.length) showExamples(mode === "keyword"
       ? corpus.noKeyword
       : "No matches. Try another question.");
